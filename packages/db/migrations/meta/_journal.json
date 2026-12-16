@@ -57,6 +57,13 @@
       "when": 1797458511358,
       "tag": "0007_anzahlung",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797459176913,
+      "tag": "0008_zahlungsfrist",
+      "breakpoints": true
     }
   ]
 }

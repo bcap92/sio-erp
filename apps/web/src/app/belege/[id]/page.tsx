@@ -118,6 +118,9 @@ export default async function Beleg({ params }: { params: Promise<{ id: string }
         </table>
       )}
 
+      {b.faellig && (
+        <p className="mt-4 text-sm">{`Zahlbar innert ${b.zahlungsfristTage} Tagen, bis ${b.faellig}`}</p>
+      )}
       {b.schluss && !bearbeiten && <p className="mt-4 max-w-3xl text-sm whitespace-pre-line">{b.schluss}</p>}
 
       {folgen.length > 0 && (
