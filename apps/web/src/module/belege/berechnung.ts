@@ -2,7 +2,7 @@
  * Belegberechnung ohne Gleitkomma (CLAUDE.md Regel 5): Beträge in Rappen, Mengen in Tausendsteln der Einheit,
  * Prozentsätze in Hundertstelprozent (810 = 8.10 %). Gerundet wird kaufmännisch (halbe Rappen weg von null).
  * Reihenfolge: Positionsbetrag (Menge × Preis − Positionsrabatt, je auf Rappen) → Zwischensumme → Rabatt Fachpartner
- * → Netto → MWST → Total → Total auf 5 Rappen (Entscheid Burak 16.12.2026, Frage 24) mit ausgewiesener Rundungsdifferenz.
+ * → abzüglich Anzahlungen (netto) → Netto → MWST → Total → Total auf 5 Rappen (Entscheid Burak 16.12.2026, Frage 24) mit ausgewiesener Rundungsdifferenz.
  */
 
 /** a / b kaufmännisch gerundet (b > 0), nur mit Ganzzahlen. */
@@ -21,6 +21,8 @@ export interface PositionWerte {
   einzelpreisRappen: number;
   /** Positionsrabatt in Hundertstelprozent, 0 = kein Rabatt */
   rabattBp: number;
+  /** Abzug einer Anzahlung in der Schlussrechnung: zählt zum Total, aber nicht zur Basis des Belegrabatts */
+  anzahlungBelegId?: string | null;
 }
 
 export function positionsbetrag(p: PositionWerte): number {
@@ -31,6 +33,8 @@ export function positionsbetrag(p: PositionWerte): number {
 export interface Belegtotal {
   zwischensumme: number;
   rabatt: number;
+  /** Summe der abgezogenen Anzahlungen (netto, negativ) */
+  anzahlungen: number;
   netto: number;
   mwst: number;
   total: number;
@@ -40,13 +44,16 @@ export interface Belegtotal {
 
 export function belegtotal(positionen: PositionWerte[], rabattBp: number, mwstSatzBp: number): Belegtotal {
   for (const v of [rabattBp, mwstSatzBp]) if (!Number.isSafeInteger(v) || v < 0 || v > 10000) throw new Error("Satz ausserhalb 0 bis 100 %");
-  const zwischensumme = positionen.reduce((s, p) => s + positionsbetrag(p), 0);
+  const leistungen = positionen.filter((p) => !p.anzahlungBelegId);
+  const abzuege = positionen.filter((p) => p.anzahlungBelegId);
+  const zwischensumme = leistungen.reduce((s, p) => s + positionsbetrag(p), 0);
   const rabatt = teileGerundet(zwischensumme * rabattBp, 10000);
-  const netto = zwischensumme - rabatt;
+  const anzahlungen = abzuege.reduce((s, p) => s + positionsbetrag(p), 0);
+  const netto = zwischensumme - rabatt + anzahlungen;
   const mwst = teileGerundet(netto * mwstSatzBp, 10000);
   const total = netto + mwst;
   const totalGerundet = teileGerundet(total, 5) * 5;
-  return { zwischensumme, rabatt, netto, mwst, total, rundung: totalGerundet - total, totalGerundet };
+  return { zwischensumme, rabatt, anzahlungen, netto, mwst, total, rundung: totalGerundet - total, totalGerundet };
 }
 
 /** «2,5» -> 2500 Tausendstel; höchstens 3 Nachkommastellen. */

@@ -27,3 +27,4 @@
 | 23 | Belegnummern: Format und Startwert? | Burak | ENTSCHIEDEN 16.12.: wie HBS 6-stellige Zahl (HBS heute ca. 126000); neues System beginnt bei 200000; Projektnummer separat im Dokument. Annahme: eine gemeinsame Folge für alle Belegarten |
 | 24 | Rundung Belegtotal: auf 5 Rappen? | Burak | ENTSCHIEDEN 16.12.: Total auf 5 Rappen gerundet, Rundungsdifferenz wird ausgewiesen |
 | 25 | Offerte: Standardtexte (Einleitung, Schluss, Gültigkeitsdauer, Zahlungsbedingungen) – welche Texte und Fristen? Vorläufig leer, von Hand erfasst | Burak | offen |
+| 26 | Abrechnung: ab welchem Betrag eine Anzahlung, und wie viel Prozent üblich? Vorläufig entscheidet die Auftragsabwicklung je Auftrag und gibt den Prozentsatz ein (Entscheid Burak 16.12.: situationsabhängig Anzahlung + Schlussrechnung oder nur Schlussrechnung; Montage nicht zwingend) | Burak | offen |

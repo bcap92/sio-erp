@@ -62,7 +62,7 @@ describe("Offerte", () => {
     expect(await positionHinzufuegen(db, avor, id, { text: "Montage pauschal", einheit: "psch", mengeTausendstel: 1000, einzelpreisRappen: 100000 })).toEqual({ ok: true, wert: null });
     const b = await belegLesen(db, id, true);
     expect(b?.positionen.map((p) => [p.pos, p.text, p.einheit, p.betragRappen])).toEqual([[10, "Profil unten", "m", 4162], [20, "Montage pauschal", "psch", 100000]]);
-    expect(b?.total).toEqual({ zwischensumme: 104162, rabatt: 13020, netto: 91142, mwst: 7383, total: 98525, rundung: 0, totalGerundet: 98525 });
+    expect(b?.total).toEqual({ zwischensumme: 104162, rabatt: 13020, anzahlungen: 0, netto: 91142, mwst: 7383, total: 98525, rundung: 0, totalGerundet: 98525 });
     const ohne = await belegLesen(db, id);
     expect(ohne?.total).toBeNull();
     expect(ohne?.positionen[0]?.einzelpreisRappen).toBeNull();
@@ -154,5 +154,61 @@ describe("Folgebelege", () => {
     if (!ab.ok) throw new Error(ab.fehler);
     await belegAbschliessen(db, avor, ab.wert.id);
     expect(await folgebelegAnlegen(db, avor, ab.wert.id, "auftragsbestaetigung")).toMatchObject({ ok: false });
+  });
+});
+
+describe("Anzahlung und Schlussrechnung", () => {
+  async function abgeschlosseneAb() {
+    await mitMwst();
+    const o = await offerteAnlegen(db, avor, projektId);
+    if (!o.ok) throw new Error(o.fehler);
+    // 2 m à 18.50 + Montage 500.00 − 5 % = 37.00 + 475.00 = 512.00; Rabatt Fachpartner 12.5 % = 64.00; Netto 448.00
+    await positionHinzufuegen(db, avor, o.wert.id, { artikelId, mengeTausendstel: 2000 });
+    await positionHinzufuegen(db, avor, o.wert.id, { text: "Montage", einheit: "Stk", mengeTausendstel: 1000, einzelpreisRappen: 50000, rabattBp: 500 });
+    await belegAbschliessen(db, avor, o.wert.id);
+    const ab = await folgebelegAnlegen(db, avor, o.wert.id, "auftragsbestaetigung");
+    if (!ab.ok) throw new Error(ab.fehler);
+    await belegAbschliessen(db, avor, ab.wert.id);
+    return ab.wert;
+  }
+
+  it("Anzahlung in % vom Netto der AB, ohne Belegrabatt", async () => {
+    const ab = await abgeschlosseneAb();
+    expect(await folgebelegAnlegen(db, avor, ab.id, "vorauszahlung")).toMatchObject({ ok: false });
+    const v = await folgebelegAnlegen(db, avor, ab.id, "vorauszahlung", { anzahlungBp: 3000 });
+    if (!v.ok) throw new Error(v.fehler);
+    const b = await belegLesen(db, v.wert.id, true);
+    expect(b).toMatchObject({ art: "vorauszahlung", rabattBp: 0 });
+    expect(b!.positionen.map((p) => [p.text, p.einzelpreisRappen])).toEqual([[`Anzahlung 30.00 % gemäss Auftragsbestätigung ${ab.nummer}`, 13440]]);
+    // 134.40 + MWST 10.89 = 145.29 → 145.30
+    expect(b!.total).toMatchObject({ netto: 13440, mwst: 1089, totalGerundet: 14530 });
+  });
+
+  it("Schlussrechnung zieht abgeschlossene Anzahlungen netto ab und setzt das Projekt auf «Abgerechnet»", async () => {
+    const ab = await abgeschlosseneAb();
+    const v = await folgebelegAnlegen(db, avor, ab.id, "vorauszahlung", { anzahlungBp: 3000 });
+    if (!v.ok) throw new Error(v.fehler);
+    expect(await folgebelegAnlegen(db, avor, ab.id, "rechnung")).toEqual({ ok: false, fehler: `Anzahlungsrechnung ${v.wert.nummer} ist noch nicht abgeschlossen.` });
+    await belegAbschliessen(db, avor, v.wert.id);
+    const r = await folgebelegAnlegen(db, avor, ab.id, "rechnung");
+    if (!r.ok) throw new Error(r.fehler);
+    const b = await belegLesen(db, r.wert.id, true);
+    expect(b!.positionen.map((p) => [p.pos, p.einzelpreisRappen, p.anzahlungBelegId])).toEqual([
+      [10, 1850, null],
+      [20, 50000, null],
+      [30, -13440, v.wert.id],
+    ]);
+    // 512.00 − 64.00 − 134.40 = 313.60; MWST 25.40; Total 339.00
+    expect(b!.total).toEqual({ zwischensumme: 51200, rabatt: 6400, anzahlungen: -13440, netto: 31360, mwst: 2540, total: 33900, rundung: 0, totalGerundet: 33900 });
+    expect(await folgebelegAnlegen(db, avor, ab.id, "rechnung")).toMatchObject({ ok: false });
+    await belegAbschliessen(db, avor, r.wert.id);
+    expect((await projektLesen(db, projektId))!.status).toBe("abgerechnet");
+  });
+
+  it("ohne Anzahlung direkt Schlussrechnung über die ganze AB", async () => {
+    const ab = await abgeschlosseneAb();
+    const r = await folgebelegAnlegen(db, avor, ab.id, "rechnung");
+    if (!r.ok) throw new Error(r.fehler);
+    expect((await belegLesen(db, r.wert.id, true))!.total).toMatchObject({ netto: 44800, anzahlungen: 0 });
   });
 });

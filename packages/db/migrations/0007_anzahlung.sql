@@ -1,0 +1,2 @@
+ALTER TABLE "beleg_position" ADD COLUMN "anzahlung_beleg_id" uuid;--> statement-breakpoint
+ALTER TABLE "beleg_position" ADD CONSTRAINT "beleg_position_anzahlung_beleg_id_beleg_id_fk" FOREIGN KEY ("anzahlung_beleg_id") REFERENCES "public"."beleg"("id") ON DELETE restrict ON UPDATE no action;

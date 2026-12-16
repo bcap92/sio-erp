@@ -2,11 +2,11 @@ import { beleg, belegPosition, protokoll, type Db } from "@sio/db";
 import { darf } from "@sio/rechte";
 import { and, asc, desc, eq, max, ne } from "drizzle-orm";
 import type { Ausfuehrend, Ergebnis } from "../../lib/typen";
-import { kontaktNamen, kontaktRabatt } from "../kontakte/kontakte";
+import { basispunkteAnzeigen, kontaktNamen, kontaktRabatt } from "../kontakte/kontakte";
 import { aktuellerPreis, artikelLesen, heute } from "../material/artikel";
 import { vorgabeWertLesen } from "../material/vorgaben";
 import { projektLesen, projektStatusSetzen } from "../projekte/projekte";
-import { belegtotal, positionsbetrag, type Belegtotal } from "./berechnung";
+import { belegtotal, positionsbetrag, teileGerundet, type Belegtotal } from "./berechnung";
 
 /**
  * Belege: Offerte (diese Etappe), danach AB, Rechnung usw. Ein Beleg ist «Entwurf», solange er bearbeitet wird;
@@ -17,7 +17,7 @@ import { belegtotal, positionsbetrag, type Belegtotal } from "./berechnung";
 export const BELEG_ART_NAMEN = {
   offerte: "Offerte",
   auftragsbestaetigung: "Auftragsbestätigung",
-  vorauszahlung: "Vorauszahlung",
+  vorauszahlung: "Anzahlungsrechnung",
   akonto: "Akontorechnung",
   lieferschein: "Lieferschein",
   rechnung: "Rechnung",
@@ -159,7 +159,13 @@ export async function belegKopfAendern(
 /** Welche Belege aus einem abgeschlossenen Beleg entstehen dürfen (Soll-Konzept: Offerte → AB → …). */
 export const FOLGEBELEGE: Partial<Record<keyof typeof BELEG_ART_NAMEN, readonly (keyof typeof BELEG_ART_NAMEN)[]>> = {
   offerte: ["offerte", "auftragsbestaetigung"],
+  // Entscheid Burak 16.12.2026: situationsabhängig Anzahlung + Schlussrechnung oder nur Schlussrechnung;
+  // die Rechnung hängt nicht an einer Montage (Hauptgeschäft Systemhersteller)
+  auftragsbestaetigung: ["vorauszahlung", "rechnung"],
 };
+
+/** Von diesen Arten darf es je Quelle mehrere geben (mehrere Anzahlungen). */
+const MEHRFACH = new Set<string>(["vorauszahlung"]);
 
 /**
  * Neuer Beleg aus einem abgeschlossenen: Kopf, Rabatt und Positionen (mit den vereinbarten Preisen) werden übernommen,
@@ -170,6 +176,7 @@ export async function folgebelegAnlegen(
   wer: Ausfuehrend,
   quelleId: string,
   art: keyof typeof BELEG_ART_NAMEN,
+  optionen: { anzahlungBp?: number } = {},
 ): Promise<Ergebnis<{ id: string; nummer: number }>> {
   if (!darf(wer.rollen, "belege", "bearbeiten")) return KEINE_BERECHTIGUNG;
   const [q] = await db.select().from(beleg).where(eq(beleg.id, quelleId)).limit(1);
@@ -177,16 +184,74 @@ export async function folgebelegAnlegen(
   if (q.status !== "abgeschlossen") return { ok: false, fehler: "Nur aus einem abgeschlossenen Beleg kann ein Folgebeleg entstehen." };
   if (!FOLGEBELEGE[q.art]?.includes(art)) return { ok: false, fehler: `Aus einer ${BELEG_ART_NAMEN[q.art]} kann keine ${BELEG_ART_NAMEN[art]} entstehen.` };
   // Doppelklick und Doppelerfassung verhindern: je Quelle höchstens ein gültiger Folgebeleg derselben Art
-  const [schon] = await db
-    .select({ nummer: beleg.nummer })
-    .from(beleg)
-    .where(and(eq(beleg.vorgaengerId, q.id), eq(beleg.art, art), ne(beleg.status, "storniert")))
-    .limit(1);
+  const [schon] = MEHRFACH.has(art)
+    ? []
+    : await db
+        .select({ nummer: beleg.nummer })
+        .from(beleg)
+        .where(and(eq(beleg.vorgaengerId, q.id), eq(beleg.art, art), ne(beleg.status, "storniert")))
+        .limit(1);
   if (schon) return { ok: false, fehler: `Aus diesem Beleg gibt es bereits die ${BELEG_ART_NAMEN[art]} ${schon.nummer}.` };
   const datum = heute();
   const satz = await mwstSatzBp(db, datum);
   if (typeof satz === "object") return { ok: false, fehler: satz.fehler };
-  const positionen = await db.select().from(belegPosition).where(eq(belegPosition.belegId, q.id)).orderBy(asc(belegPosition.pos));
+  const quellPositionen = await db.select().from(belegPosition).where(eq(belegPosition.belegId, q.id)).orderBy(asc(belegPosition.pos));
+  type Neu = Omit<typeof belegPosition.$inferInsert, "belegId" | "pos"> & { pos?: number };
+  let positionen: Neu[] = quellPositionen.map((p) => ({
+    pos: p.pos,
+    artikelId: p.artikelId,
+    text: p.text,
+    mengeTausendstel: p.mengeTausendstel,
+    einheit: p.einheit,
+    einzelpreisRappen: p.einzelpreisRappen,
+    rabattBp: p.rabattBp,
+    anzahlungBelegId: p.anzahlungBelegId,
+  }));
+  let rabattBp = q.rabattBp;
+
+  if (art === "vorauszahlung") {
+    // Anzahlung: Prozent vom Netto der AB (nach Rabatt), MWST kommt auf der Anzahlungsrechnung dazu
+    const bp = optionen.anzahlungBp;
+    if (bp === undefined || !Number.isSafeInteger(bp) || bp <= 0 || bp > 10000) return { ok: false, fehler: "Anzahlung in % (grösser 0, höchstens 100) angeben." };
+    const netto = belegtotal(quellPositionen, q.rabattBp, q.mwstSatzBp).netto;
+    positionen = [
+      {
+        pos: 10,
+        text: `Anzahlung ${basispunkteAnzeigen(bp)} gemäss ${BELEG_ART_NAMEN[q.art]} ${q.nummer}`,
+        mengeTausendstel: 1000,
+        einheit: "pauschal",
+        einzelpreisRappen: teileGerundet(netto * bp, 10000),
+        rabattBp: 0,
+      },
+    ];
+    rabattBp = 0;
+  }
+
+  if (art === "rechnung") {
+    // Schlussrechnung: abgeschlossene Anzahlungen zu dieser AB netto abziehen
+    const anz = await db
+      .select()
+      .from(beleg)
+      .where(and(eq(beleg.vorgaengerId, q.id), eq(beleg.art, "vorauszahlung"), ne(beleg.status, "storniert")))
+      .orderBy(asc(beleg.nummer));
+    const offen = anz.find((a) => a.status !== "abgeschlossen");
+    if (offen) return { ok: false, fehler: `Anzahlungsrechnung ${offen.nummer} ist noch nicht abgeschlossen.` };
+    let pos = Math.max(0, ...positionen.map((p) => p.pos ?? 0));
+    for (const a of anz) {
+      const ap = await db.select().from(belegPosition).where(eq(belegPosition.belegId, a.id));
+      pos += 10;
+      positionen.push({
+        pos,
+        text: `abzüglich Anzahlungsrechnung ${a.nummer} vom ${a.datum}`,
+        mengeTausendstel: 1000,
+        einheit: "pauschal",
+        einzelpreisRappen: -belegtotal(ap, a.rabattBp, a.mwstSatzBp).netto,
+        rabattBp: 0,
+        anzahlungBelegId: a.id,
+      });
+    }
+  }
+
   return db.transaction(async (tx) => {
     const [b] = await tx
       .insert(beleg)
@@ -199,24 +264,13 @@ export async function folgebelegAnlegen(
         titel: q.titel,
         einleitung: q.einleitung,
         schluss: q.schluss,
-        rabattBp: q.rabattBp,
+        rabattBp,
         mwstSatzBp: satz,
         erstelltVon: wer.id,
       })
       .returning({ id: beleg.id, nummer: beleg.nummer });
     if (positionen.length > 0) {
-      await tx.insert(belegPosition).values(
-        positionen.map((p) => ({
-          belegId: b!.id,
-          pos: p.pos,
-          artikelId: p.artikelId,
-          text: p.text,
-          mengeTausendstel: p.mengeTausendstel,
-          einheit: p.einheit,
-          einzelpreisRappen: p.einzelpreisRappen,
-          rabattBp: p.rabattBp,
-        })),
-      );
+      await tx.insert(belegPosition).values(positionen.map((p, i) => ({ ...p, belegId: b!.id, pos: p.pos ?? (i + 1) * 10 })));
     }
     await tx.insert(protokoll).values({
       benutzerId: wer.id,
@@ -244,6 +298,11 @@ export async function belegAbschliessen(db: Db, wer: Ausfuehrend, belegId: strin
   if (g.beleg.art === "auftragsbestaetigung" && darf(wer.rollen, "kontakte_projekte", "bearbeiten")) {
     const p = await projektLesen(db, g.beleg.projektId);
     if (p && (p.status === "anfrage" || p.status === "offerte")) await projektStatusSetzen(db, wer, p.id, "auftrag");
+  }
+  // Die abgeschlossene Schlussrechnung: Projekt auf «Abgerechnet» (Montage ist nicht zwingend)
+  if (g.beleg.art === "rechnung" && darf(wer.rollen, "kontakte_projekte", "bearbeiten")) {
+    const p = await projektLesen(db, g.beleg.projektId);
+    if (p && ["anfrage", "offerte", "auftrag", "produktion", "montage"].includes(p.status)) await projektStatusSetzen(db, wer, p.id, "abgerechnet");
   }
   return { ok: true, wert: null };
 }
@@ -281,6 +340,7 @@ export async function belegLesen(db: Db, id: string, mitPreisen = false) {
       einzelpreisRappen: mitPreisen ? p.einzelpreisRappen : null,
       rabattBp: mitPreisen ? p.rabattBp : null,
       betragRappen: mitPreisen ? positionsbetrag(p) : null,
+      anzahlungBelegId: p.anzahlungBelegId,
     })),
     total,
   };

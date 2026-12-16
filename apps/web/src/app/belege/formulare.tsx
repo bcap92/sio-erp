@@ -92,6 +92,11 @@ export function FolgebelegFormular({ quelleId, art, titel }: { quelleId: string;
     <form action={aktion} className="flex items-center gap-3">
       <input type="hidden" name="quelleId" value={quelleId} />
       <input type="hidden" name="art" value={art} />
+      {art === "vorauszahlung" && (
+        <label className="flex items-center gap-1 text-sm">
+          <input name="anzahlung" required inputMode="decimal" placeholder="z. B. 30" className={`${feld} w-20`} aria-label="Anzahlung in %" />%
+        </label>
+      )}
       <button type="submit" disabled={laeuft} className="rounded-md border px-3 py-1 text-sm">{titel}</button>
       <Status s={status} />
     </form>
