@@ -445,3 +445,9 @@ export async function kontakteAuswahl(db: Db, rolle?: KontaktRolle): Promise<{ i
     : await basis.where(eq(kontakt.aktiv, true)).orderBy(asc(kontakt.suchname)).limit(2000);
   return zeilen.map((k) => ({ id: k.id, nummer: k.nummer, name: anzeigename(k), ort: k.ort }));
 }
+
+/** Für andere Module: Rabatt eines Fachpartners in Hundertstelprozent (0 ohne Rabatt). */
+export async function kontaktRabatt(db: Db, id: string): Promise<number> {
+  const [k] = await db.select({ r: kontakt.rabattBp }).from(kontakt).where(eq(kontakt.id, id)).limit(1);
+  return k?.r ?? 0;
+}

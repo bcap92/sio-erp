@@ -24,3 +24,6 @@
 | 20 | Weitere Adressen je Kontakt (abweichende Rechnungs- oder Lieferadresse) oder nur am Projekt? Vorschlag: am Projekt (Projektrollen Rechnung/Lieferung) | Burak | ENTSCHIEDEN 16.12.: am Projekt (Projektrollen Rechnung, Lieferung, Liegenschaft); Kontakt hat nur Hauptadresse |
 | 21 | Projektnummer: genaue Schreibweise (Trennzeichen, Stellen) und Bedeutung des Index (Nachtrag, Teilauftrag?). Vorläufig «JJJJ-LLLL-II», Teile getrennt gespeichert (projektnummerText) | Burak | offen |
 | 22 | Projektstatus: vorläufig Anfrage, Offerte, Auftrag, Produktion, Montage, Abgerechnet, Abgeschlossen, Verloren (aus den 10 Prozessschritten), von Hand gesetzt; später automatisch aus Belegen. Passt die Liste? | Burak | offen |
+| 23 | Belegnummern: Format und Startwert? | Burak | ENTSCHIEDEN 16.12.: wie HBS 6-stellige Zahl (HBS heute ca. 126000); neues System beginnt bei 200000; Projektnummer separat im Dokument. Annahme: eine gemeinsame Folge für alle Belegarten |
+| 24 | Rundung Belegtotal: auf 5 Rappen? | Burak | ENTSCHIEDEN 16.12.: Total auf 5 Rappen gerundet, Rundungsdifferenz wird ausgewiesen |
+| 25 | Offerte: Standardtexte (Einleitung, Schluss, Gültigkeitsdauer, Zahlungsbedingungen) – welche Texte und Fristen? Vorläufig leer, von Hand erfasst | Burak | offen |

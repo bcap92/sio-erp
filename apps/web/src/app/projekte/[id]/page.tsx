@@ -1,13 +1,16 @@
 import type { Db } from "@sio/db";
-import { darf } from "@sio/rechte";
+import { formatChf, rappen } from "@sio/cover";
+import { darf, darfPreiseSehen } from "@sio/rechte";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Rahmen } from "@/components/rahmen";
 import { db } from "@/lib/db";
 import { aktuelleSitzung } from "@/lib/sitzung";
+import { BELEG_ART_NAMEN, BELEG_STATUS_NAMEN, belegeZuProjekt } from "@/module/belege/belege";
 import { kontakteAuswahl } from "@/module/kontakte/kontakte";
 import { PROJEKT_ROLLEN, PROJEKT_ROLLEN_NAMEN, PROJEKT_STATUS, PROJEKT_STATUS_NAMEN, projektLesen } from "@/module/projekte/projekte";
 import { mitarbeitendeAuswahl } from "@/module/verwaltung/benutzer";
+import { OfferteNeuFormular } from "../../belege/formulare";
 import { ProjektFormular, StatusFormular } from "../formular";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +23,9 @@ export default async function Projekt({ params }: { params: Promise<{ id: string
   const { id } = await params;
   const p = await projektLesen(db as unknown as Db, id);
   if (!p) notFound();
+  const belegeLesen = darf(sitzung.rollen, "belege", "lesen");
+  const preise = darfPreiseSehen(sitzung.rollen);
+  const belege = belegeLesen ? await belegeZuProjekt(db as unknown as Db, p.id, preise) : [];
   const [kontakte, fachpartner, mitarbeitende] = bearbeiten
     ? await Promise.all([kontakteAuswahl(db as unknown as Db), kontakteAuswahl(db as unknown as Db, "fachpartner"), mitarbeitendeAuswahl(db as unknown as Db)])
     : [[], [], []];
@@ -65,6 +71,33 @@ export default async function Projekt({ params }: { params: Promise<{ id: string
         <dt className="text-neutral-500">Zuständig</dt>
         <dd>{p.verantwortlich ?? "–"}</dd>
       </dl>
+
+      {belegeLesen && (
+        <section className="mt-10">
+          <div className="flex items-center gap-4">
+            <h2 className="text-lg font-semibold">Belege</h2>
+            {preise && darf(sitzung.rollen, "belege", "bearbeiten") && <OfferteNeuFormular projektId={p.id} />}
+          </div>
+          {belege.length === 0 ? (
+            <p className="mt-2 text-sm text-neutral-500">Noch keine Belege.</p>
+          ) : (
+            <table className="mt-2 border-collapse text-sm">
+              <tbody>
+                {belege.map((b) => (
+                  <tr key={b.id} className="border-b">
+                    <td className="py-1.5 pr-4"><Link href={`/belege/${b.id}`} className="font-mono underline">{b.nummer}</Link></td>
+                    <td className="pr-4">{BELEG_ART_NAMEN[b.art]}</td>
+                    <td className="pr-4">{b.titel}</td>
+                    <td className="pr-4">{b.datum}</td>
+                    <td className="pr-4">{BELEG_STATUS_NAMEN[b.status]}</td>
+                    {preise && <td className="text-right">{b.totalRappen === null ? "" : `CHF ${formatChf(rappen(b.totalRappen))}`}</td>}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </section>
+      )}
 
       {bearbeiten && (
         <>

@@ -1,0 +1,218 @@
+import { beleg, belegPosition, protokoll, type Db } from "@sio/db";
+import { darf } from "@sio/rechte";
+import { and, asc, desc, eq, max } from "drizzle-orm";
+import type { Ausfuehrend, Ergebnis } from "../../lib/typen";
+import { kontaktNamen, kontaktRabatt } from "../kontakte/kontakte";
+import { aktuellerPreis, artikelLesen, heute } from "../material/artikel";
+import { vorgabeWertLesen } from "../material/vorgaben";
+import { projektLesen, projektStatusSetzen } from "../projekte/projekte";
+import { belegtotal, positionsbetrag, type Belegtotal } from "./berechnung";
+
+/**
+ * Belege: Offerte (diese Etappe), danach AB, Rechnung usw. Ein Beleg ist «Entwurf», solange er bearbeitet wird;
+ * abgeschlossene Belege sind unveränderlich (Soll-Konzept: Varianten und Revisionen bleiben nachvollziehbar).
+ * Rechte: Bereich «Belege».
+ */
+
+export const BELEG_ART_NAMEN = {
+  offerte: "Offerte",
+  auftragsbestaetigung: "Auftragsbestätigung",
+  vorauszahlung: "Vorauszahlung",
+  akonto: "Akontorechnung",
+  lieferschein: "Lieferschein",
+  rechnung: "Rechnung",
+  gutschrift: "Gutschrift",
+} as const;
+export const BELEG_STATUS_NAMEN = { entwurf: "Entwurf", abgeschlossen: "Abgeschlossen", storniert: "Storniert" } as const;
+
+export const MWST_SCHLUESSEL = "kalkulation.mwst_normalsatz";
+const KEINE_BERECHTIGUNG = { ok: false, fehler: "Keine Berechtigung, Belege zu bearbeiten." } as const;
+
+/** Prozentwert aus den Vorgaben («8.1») in Hundertstelprozent (810); Fehler, wenn er fehlt. */
+export async function mwstSatzBp(db: Db, stichtag: string): Promise<number | { fehler: string }> {
+  let wert: string;
+  try {
+    wert = await vorgabeWertLesen(db, MWST_SCHLUESSEL, stichtag);
+  } catch {
+    return { fehler: "MWST-Satz fehlt: bitte unter Verwaltung › Vorgabewerte erfassen (Administrator)." };
+  }
+  const m = /^(\d{1,3})(?:\.(\d+))?$/.exec(wert);
+  const nach = (m?.[2] ?? "").replace(/0+$/, "");
+  if (!m || nach.length > 2) return { fehler: `MWST-Satz ${wert} ist ungültig.` };
+  const bp = Number(m[1]) * 100 + Number(nach.padEnd(2, "0"));
+  return bp > 10000 ? { fehler: `MWST-Satz ${wert} ist ungültig.` } : bp;
+}
+
+export async function offerteAnlegen(db: Db, wer: Ausfuehrend, projektId: string): Promise<Ergebnis<{ id: string; nummer: number }>> {
+  if (!darf(wer.rollen, "belege", "bearbeiten")) return KEINE_BERECHTIGUNG;
+  const p = await projektLesen(db, projektId);
+  if (!p) return { ok: false, fehler: "Projekt nicht gefunden." };
+  const empfaenger = p.rechnungAn;
+  if (!empfaenger) return { ok: false, fehler: "Projekt hat keinen Empfänger." };
+  const datum = heute();
+  const satz = await mwstSatzBp(db, datum);
+  if (typeof satz === "object") return { ok: false, fehler: satz.fehler };
+  const rabattBp = p.kontakte.besteller?.id === empfaenger.id ? await kontaktRabatt(db, empfaenger.id) : 0;
+  const neu = await db.transaction(async (tx) => {
+    const [b] = await tx
+      .insert(beleg)
+      .values({ art: "offerte", projektId, empfaengerId: empfaenger.id, datum, titel: p.bezeichnung, rabattBp, mwstSatzBp: satz, erstelltVon: wer.id })
+      .returning({ id: beleg.id, nummer: beleg.nummer });
+    await tx.insert(protokoll).values({ benutzerId: wer.id, aktion: "beleg_angelegt", objektTyp: "beleg", objektId: b!.id, details: { art: "offerte", nummer: b!.nummer, projektId } });
+    return b!;
+  });
+  // Prozess statt Häkchen: die erste Offerte setzt eine Anfrage auf «Offerte»
+  if (p.status === "anfrage" && darf(wer.rollen, "kontakte_projekte", "bearbeiten")) await projektStatusSetzen(db, wer, projektId, "offerte");
+  return { ok: true, wert: neu };
+}
+
+async function entwurf(db: Db, belegId: string) {
+  const [b] = await db.select().from(beleg).where(eq(beleg.id, belegId)).limit(1);
+  if (!b) return { fehler: "Beleg nicht gefunden." } as const;
+  if (b.status !== "entwurf") return { fehler: "Beleg ist abgeschlossen und kann nicht mehr geändert werden." } as const;
+  return { beleg: b } as const;
+}
+
+export interface PositionEingabe {
+  artikelId?: string | null;
+  text?: string | null;
+  mengeTausendstel: number;
+  einheit?: string | null;
+  /** leer = Kalkulationspreis des Artikels am Belegdatum */
+  einzelpreisRappen?: number | null;
+  rabattBp?: number;
+}
+
+export async function positionHinzufuegen(db: Db, wer: Ausfuehrend, belegId: string, e: PositionEingabe): Promise<Ergebnis<null>> {
+  if (!darf(wer.rollen, "belege", "bearbeiten")) return KEINE_BERECHTIGUNG;
+  const g = await entwurf(db, belegId);
+  if ("fehler" in g) return { ok: false, fehler: g.fehler! };
+  if (!Number.isSafeInteger(e.mengeTausendstel) || e.mengeTausendstel === 0) return { ok: false, fehler: "Menge fehlt." };
+  const rabattBp = e.rabattBp ?? 0;
+  if (!Number.isSafeInteger(rabattBp) || rabattBp < 0 || rabattBp > 10000) return { ok: false, fehler: "Rabatt zwischen 0 und 100 %." };
+  let text = (e.text ?? "").trim();
+  let einheit = (e.einheit ?? "").trim();
+  let preis = e.einzelpreisRappen ?? null;
+  if (e.artikelId) {
+    const a = await artikelLesen(db, e.artikelId);
+    if (!a) return { ok: false, fehler: "Artikel nicht gefunden." };
+    text ||= a.bezeichnung;
+    einheit ||= a.einheit;
+    if (preis === null) {
+      preis = await aktuellerPreis(db, a.id, "kalkulation", g.beleg.datum);
+      if (preis === null) return { ok: false, fehler: `Artikel ${a.nummer} hat keinen Kalkulationspreis am ${g.beleg.datum}.` };
+    }
+  }
+  if (!text) return { ok: false, fehler: "Text fehlt." };
+  if (!einheit) return { ok: false, fehler: "Einheit fehlt." };
+  if (preis === null || !Number.isSafeInteger(preis)) return { ok: false, fehler: "Preis fehlt." };
+  const werte = { artikelId: e.artikelId || null, text, einheit, mengeTausendstel: e.mengeTausendstel, einzelpreisRappen: preis, rabattBp };
+  return db.transaction(async (tx) => {
+    const [m] = await tx.select({ m: max(belegPosition.pos) }).from(belegPosition).where(eq(belegPosition.belegId, belegId));
+    const pos = (m?.m ?? 0) + 10;
+    await tx.insert(belegPosition).values({ belegId, pos, ...werte });
+    await tx.update(beleg).set({ geaendertAm: new Date() }).where(eq(beleg.id, belegId));
+    await tx.insert(protokoll).values({ benutzerId: wer.id, aktion: "beleg_position_neu", objektTyp: "beleg", objektId: belegId, details: { pos, ...werte } });
+    return { ok: true, wert: null } as const;
+  });
+}
+
+export async function positionEntfernen(db: Db, wer: Ausfuehrend, belegId: string, positionId: string): Promise<Ergebnis<null>> {
+  if (!darf(wer.rollen, "belege", "bearbeiten")) return KEINE_BERECHTIGUNG;
+  const g = await entwurf(db, belegId);
+  if ("fehler" in g) return { ok: false, fehler: g.fehler! };
+  return db.transaction(async (tx) => {
+    const r = await tx.delete(belegPosition).where(and(eq(belegPosition.id, positionId), eq(belegPosition.belegId, belegId))).returning();
+    if (r.length === 0) return { ok: false, fehler: "Position nicht gefunden." } as const;
+    await tx.insert(protokoll).values({ benutzerId: wer.id, aktion: "beleg_position_entfernt", objektTyp: "beleg", objektId: belegId, details: { ...r[0]!, id: undefined } });
+    return { ok: true, wert: null } as const;
+  });
+}
+
+export async function belegKopfAendern(
+  db: Db,
+  wer: Ausfuehrend,
+  belegId: string,
+  e: { titel: string; einleitung?: string | null; schluss?: string | null; rabattBp: number },
+): Promise<Ergebnis<null>> {
+  if (!darf(wer.rollen, "belege", "bearbeiten")) return KEINE_BERECHTIGUNG;
+  const g = await entwurf(db, belegId);
+  if ("fehler" in g) return { ok: false, fehler: g.fehler! };
+  const titel = e.titel.trim();
+  if (!titel) return { ok: false, fehler: "Titel fehlt." };
+  if (!Number.isSafeInteger(e.rabattBp) || e.rabattBp < 0 || e.rabattBp > 10000) return { ok: false, fehler: "Rabatt zwischen 0 und 100 %." };
+  const neu = { titel, einleitung: e.einleitung?.trim() || null, schluss: e.schluss?.trim() || null, rabattBp: e.rabattBp };
+  await db.transaction(async (tx) => {
+    await tx.update(beleg).set({ ...neu, geaendertAm: new Date() }).where(eq(beleg.id, belegId));
+    const alt = g.beleg;
+    await tx.insert(protokoll).values({
+      benutzerId: wer.id,
+      aktion: "beleg_kopf_geaendert",
+      objektTyp: "beleg",
+      objektId: belegId,
+      details: { vorher: { titel: alt.titel, einleitung: alt.einleitung, schluss: alt.schluss, rabattBp: alt.rabattBp }, nachher: neu },
+    });
+  });
+  return { ok: true, wert: null };
+}
+
+/** Abschliessen: danach unveränderlich (für Änderungen wird eine neue Variante angelegt). */
+export async function belegAbschliessen(db: Db, wer: Ausfuehrend, belegId: string): Promise<Ergebnis<null>> {
+  if (!darf(wer.rollen, "belege", "bearbeiten")) return KEINE_BERECHTIGUNG;
+  const g = await entwurf(db, belegId);
+  if ("fehler" in g) return { ok: false, fehler: g.fehler! };
+  const pos = await db.select({ id: belegPosition.id }).from(belegPosition).where(eq(belegPosition.belegId, belegId)).limit(1);
+  if (pos.length === 0) return { ok: false, fehler: "Ein Beleg ohne Positionen kann nicht abgeschlossen werden." };
+  await db.transaction(async (tx) => {
+    await tx.update(beleg).set({ status: "abgeschlossen", geaendertAm: new Date() }).where(eq(beleg.id, belegId));
+    await tx.insert(protokoll).values({ benutzerId: wer.id, aktion: "beleg_abgeschlossen", objektTyp: "beleg", objektId: belegId, details: { nummer: g.beleg.nummer } });
+  });
+  return { ok: true, wert: null };
+}
+
+/** Beleg mit Positionen und Total. Ohne mitPreisen (darfPreiseSehen) keine Beträge. */
+export async function belegLesen(db: Db, id: string, mitPreisen = false) {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+  const [b] = await db.select().from(beleg).where(eq(beleg.id, id)).limit(1);
+  if (!b) return null;
+  const positionen = await db.select().from(belegPosition).where(eq(belegPosition.belegId, id)).orderBy(asc(belegPosition.pos));
+  const empfaenger = (await kontaktNamen(db, [b.empfaengerId])).get(b.empfaengerId) ?? null;
+  const projekt = await projektLesen(db, b.projektId);
+  const total: Belegtotal | null = mitPreisen ? belegtotal(positionen, b.rabattBp, b.mwstSatzBp) : null;
+  return {
+    ...b,
+    rabattBp: mitPreisen ? b.rabattBp : null,
+    empfaenger,
+    projekt: projekt ? { id: projekt.id, nummer: projekt.nummer, bezeichnung: projekt.bezeichnung } : null,
+    positionen: positionen.map((p) => ({
+      id: p.id,
+      pos: p.pos,
+      artikelId: p.artikelId,
+      text: p.text,
+      mengeTausendstel: p.mengeTausendstel,
+      einheit: p.einheit,
+      einzelpreisRappen: mitPreisen ? p.einzelpreisRappen : null,
+      rabattBp: mitPreisen ? p.rabattBp : null,
+      betragRappen: mitPreisen ? positionsbetrag(p) : null,
+    })),
+    total,
+  };
+}
+
+export async function belegeZuProjekt(db: Db, projektId: string, mitPreisen = false) {
+  const liste = await db.select().from(beleg).where(eq(beleg.projektId, projektId)).orderBy(desc(beleg.nummer));
+  const result = [];
+  for (const b of liste) {
+    const pos = mitPreisen ? await db.select().from(belegPosition).where(eq(belegPosition.belegId, b.id)) : [];
+    result.push({
+      id: b.id,
+      nummer: b.nummer,
+      art: b.art,
+      status: b.status,
+      datum: b.datum,
+      titel: b.titel,
+      totalRappen: mitPreisen ? belegtotal(pos, b.rabattBp, b.mwstSatzBp).totalGerundet : null,
+    });
+  }
+  return result;
+}

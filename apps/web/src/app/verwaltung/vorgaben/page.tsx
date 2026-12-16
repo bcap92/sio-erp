@@ -23,14 +23,15 @@ export default async function Vorgabewerte() {
       <p className="mt-2 text-neutral-600">
         Technische COVER-Masse und Kalkulationswerte. Ein neuer Wert gilt ab dem gewählten Datum; frühere Berechnungen bleiben nachvollziehbar.
       </p>
-      {liste.length === 0 ? (
+      {!liste.some((v) => v.bereich === "cover_technik") && (
         <>
           <p className="mt-6 text-neutral-600">
             Noch keine Vorgabewerte. Die Startwerte aus Ci40 (Stand Oktober 2026) sind ungeprüft und müssen einzeln kontrolliert werden.
           </p>
           <EinspielenFormular />
         </>
-      ) : (
+      )}
+      {liste.length > 0 && (
         <table className="mt-6 w-full border-collapse text-sm">
           <thead>
             <tr className="border-b text-left text-neutral-500">
