@@ -32,6 +32,8 @@ export interface KontaktWerte {
   email?: string | null;
   web?: string | null;
   notiz?: string | null;
+  /** Rabatt in Prozent als Text; undefined = für diese Person ausgeblendet */
+  rabatt?: string | null;
   rollen?: string[];
 }
 
@@ -85,6 +87,12 @@ export function KontaktFormular({ werte: start, firmen }: { werte: KontaktWerte;
           </label>
         ))}
       </fieldset>
+      {werte.rabatt !== undefined && (
+        <label className="flex flex-col text-sm">
+          Rabatt Fachpartner (%)
+          <input name="rabatt" defaultValue={werte.rabatt ?? ""} inputMode="decimal" placeholder="z. B. 12.5" className={feld} />
+        </label>
+      )}
       <label className="col-span-2 flex flex-col text-sm">
         Notiz
         <textarea name="notiz" defaultValue={werte.notiz ?? ""} rows={3} className={feld} />

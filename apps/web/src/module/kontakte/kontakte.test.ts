@@ -2,15 +2,16 @@ import { protokoll, user, type Db } from "@sio/db";
 import { testDatenbank } from "@sio/db/test";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { dublettenSuchen, kontaktAendern, kontaktAktivSetzen, kontaktAnlegen, kontaktListe, kontaktLesen, suchnameBilden } from "./kontakte";
+import { basispunkteAnzeigen, prozentZuBasispunkte, dublettenSuchen, kontaktAendern, kontaktAktivSetzen, kontaktAnlegen, kontaktListe, kontaktLesen, suchnameBilden } from "./kontakte";
 
 let db: Db;
 const avor = { id: "avor", rollen: ["auftragsabwicklung"] as const };
 const montage = { id: "mo", rollen: ["montage"] as const };
+const admin = { id: "admin", rollen: ["administrator"] as const };
 
 beforeEach(async () => {
   db = await testDatenbank();
-  for (const id of ["avor", "mo"]) await db.insert(user).values({ id, name: id, email: `${id}@beispiel.ch` });
+  for (const id of ["avor", "mo", "admin"]) await db.insert(user).values({ id, name: id, email: `${id}@beispiel.ch` });
 });
 
 async function firma(name = "Muster Fenster AG", plz = "8000", rollen = ["fachpartner"]) {
@@ -104,5 +105,45 @@ describe("Kontakte ändern und suchen", () => {
     expect(await kontaktListe(db)).toEqual([]);
     expect((await kontaktListe(db, { auchInaktive: true })).length).toBe(1);
     expect(await dublettenSuchen(db, { suchname: "muster fenster", plz: "8000", email: null })).toHaveLength(1);
+  });
+});
+
+describe("HBS-Kundennummern übernehmen (Frage 18)", () => {
+  it("Administrator übernimmt bestehende Nummer, neue zählen danach weiter", async () => {
+    const hbs = await kontaktAnlegen(db, admin, { art: "firma", name: "Alt Kunde AG" }, { nummer: 24567 });
+    expect(hbs).toMatchObject({ ok: true, wert: { nummer: 24567 } });
+    const neu = await kontaktAnlegen(db, avor, { art: "firma", name: "Neu Kunde AG" });
+    expect(neu).toMatchObject({ ok: true, wert: { nummer: 24568 } });
+    expect(await kontaktAnlegen(db, admin, { art: "firma", name: "Doppelt AG" }, { nummer: 24567 })).toEqual({ ok: false, fehler: "Kundennummer 24567 ist schon vergeben." });
+  });
+
+  it("tiefere übernommene Nummer verschiebt die Folge nicht zurück", async () => {
+    await kontaktAnlegen(db, avor, { art: "firma", name: "Erster AG" });
+    await kontaktAnlegen(db, admin, { art: "firma", name: "Tief AG" }, { nummer: 1234 });
+    expect(await kontaktAnlegen(db, avor, { art: "firma", name: "Zweiter AG" })).toMatchObject({ ok: true, wert: { nummer: 10001 } });
+  });
+
+  it("nur der Administrator darf Nummern vorgeben", async () => {
+    expect((await kontaktAnlegen(db, avor, { art: "firma", name: "X AG" }, { nummer: 5 })).ok).toBe(false);
+  });
+});
+
+describe("Rabatt je Fachpartner (Frage 19)", () => {
+  it("rechnet Prozent ohne Gleitkomma in Hundertstelprozent um", () => {
+    expect(prozentZuBasispunkte("12,5")).toBe(1250);
+    expect(prozentZuBasispunkte("7 %")).toBe(700);
+    expect(prozentZuBasispunkte("0.05")).toBe(5);
+    expect(prozentZuBasispunkte("")).toBeNull();
+    expect(prozentZuBasispunkte("12.345")).toHaveProperty("fehler");
+    expect(prozentZuBasispunkte("101")).toHaveProperty("fehler");
+    expect(basispunkteAnzeigen(1250)).toBe("12.50 %");
+  });
+
+  it("nur Fachpartner haben einen Rabatt; ausgeblendet ohne Preisrecht", async () => {
+    expect(await kontaktAnlegen(db, avor, { art: "firma", name: "Endkunde AG", rabatt: "10", rollen: ["endkunde"] })).toEqual({ ok: false, fehler: "Rabatt gibt es nur für Fachpartner." });
+    const e = await kontaktAnlegen(db, avor, { art: "firma", name: "Partner AG", rabatt: "12,5", rollen: ["fachpartner"] });
+    if (!e.ok) throw new Error(e.fehler);
+    expect((await kontaktLesen(db, e.wert.id, true))?.rabattBp).toBe(1250);
+    expect((await kontaktLesen(db, e.wert.id))?.rabattBp).toBeNull();
   });
 });

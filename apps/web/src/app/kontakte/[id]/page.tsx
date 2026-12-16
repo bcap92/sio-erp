@@ -1,11 +1,11 @@
 import type { Db } from "@sio/db";
-import { darf } from "@sio/rechte";
+import { darf, darfPreiseSehen } from "@sio/rechte";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Rahmen } from "@/components/rahmen";
 import { db } from "@/lib/db";
 import { aktuelleSitzung } from "@/lib/sitzung";
-import { KONTAKT_ROLLEN_NAMEN, firmenAuswahl, kontaktLesen } from "@/module/kontakte/kontakte";
+import { KONTAKT_ROLLEN_NAMEN, basispunkteAnzeigen, firmenAuswahl, kontaktLesen } from "@/module/kontakte/kontakte";
 import { AktivFormular, KontaktFormular } from "../formular";
 
 export const dynamic = "force-dynamic";
@@ -16,7 +16,8 @@ export default async function Kontakt({ params }: { params: Promise<{ id: string
   if (!darf(sitzung.rollen, "kontakte_projekte", "lesen")) redirect("/");
   const bearbeiten = darf(sitzung.rollen, "kontakte_projekte", "bearbeiten");
   const { id } = await params;
-  const k = await kontaktLesen(db as unknown as Db, id);
+  const konditionen = darfPreiseSehen(sitzung.rollen);
+  const k = await kontaktLesen(db as unknown as Db, id, konditionen);
   if (!k) notFound();
   const firmen = bearbeiten && k.art === "person" ? await firmenAuswahl(db as unknown as Db) : [];
 
@@ -39,7 +40,10 @@ export default async function Kontakt({ params }: { params: Promise<{ id: string
 
       {bearbeiten ? (
         <div className="mt-6">
-          <KontaktFormular werte={{ ...k, rollen: k.rollen }} firmen={firmen} />
+          <KontaktFormular
+            werte={{ ...k, rollen: k.rollen, ...(konditionen ? { rabatt: k.rabattBp === null ? "" : (k.rabattBp / 100).toFixed(2) } : {}) }}
+            firmen={firmen}
+          />
           <div className="mt-3"><AktivFormular id={k.id} aktiv={k.aktiv} /></div>
         </div>
       ) : (
@@ -51,6 +55,7 @@ export default async function Kontakt({ params }: { params: Promise<{ id: string
             ["E-Mail", k.email],
             ["Funktion", k.funktion],
             ["Notiz", k.notiz],
+            ["Rabatt", k.rabattBp === null ? null : basispunkteAnzeigen(k.rabattBp)],
           ]
             .filter(([, w]) => w)
             .map(([t, w]) => (

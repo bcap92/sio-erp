@@ -17,7 +17,7 @@ export interface KontaktStatus {
 }
 
 const NICHT_ANGEMELDET = { fehler: "Nicht angemeldet." };
-const FELDER = ["name", "vorname", "anrede", "zusatz", "firmaId", "funktion", "strasse", "plz", "ort", "land", "telefon", "mobile", "email", "web", "notiz"] as const;
+const FELDER = ["name", "vorname", "anrede", "zusatz", "firmaId", "funktion", "strasse", "plz", "ort", "land", "telefon", "mobile", "email", "web", "notiz", "rabatt"] as const;
 
 function eingabe(form: FormData): KontaktEingabe {
   const e: KontaktEingabe = { art: String(form.get("art") ?? ""), name: "", rollen: form.getAll("rollen").map(String) };
