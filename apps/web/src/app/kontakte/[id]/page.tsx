@@ -1,0 +1,90 @@
+import type { Db } from "@sio/db";
+import { darf } from "@sio/rechte";
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { Rahmen } from "@/components/rahmen";
+import { db } from "@/lib/db";
+import { aktuelleSitzung } from "@/lib/sitzung";
+import { KONTAKT_ROLLEN_NAMEN, firmenAuswahl, kontaktLesen } from "@/module/kontakte/kontakte";
+import { AktivFormular, KontaktFormular } from "../formular";
+
+export const dynamic = "force-dynamic";
+
+export default async function Kontakt({ params }: { params: Promise<{ id: string }> }) {
+  const sitzung = await aktuelleSitzung();
+  if (!sitzung) redirect("/anmelden");
+  if (!darf(sitzung.rollen, "kontakte_projekte", "lesen")) redirect("/");
+  const bearbeiten = darf(sitzung.rollen, "kontakte_projekte", "bearbeiten");
+  const { id } = await params;
+  const k = await kontaktLesen(db as unknown as Db, id);
+  if (!k) notFound();
+  const firmen = bearbeiten && k.art === "person" ? await firmenAuswahl(db as unknown as Db) : [];
+
+  return (
+    <Rahmen sitzung={sitzung}>
+      <p className="text-sm"><Link href="/kontakte" className="underline">Kontakte</Link></p>
+      <h1 className="mt-2 text-2xl font-semibold">
+        {k.anzeigename} <span className="font-mono text-base text-neutral-500">{k.nummer}</span>
+        {!k.aktiv && <span className="ml-2 rounded bg-neutral-100 px-2 text-sm">inaktiv</span>}
+      </h1>
+      <p className="mt-1 text-neutral-600">
+        {[k.art === "firma" ? "Firma" : "Person", ...k.rollen.map((r) => KONTAKT_ROLLEN_NAMEN[r])].join(" · ")}
+        {k.firma && (
+          <>
+            {" · "}
+            <Link href={`/kontakte/${k.firma.id}`} className="underline">{k.firma.name}</Link>
+          </>
+        )}
+      </p>
+
+      {bearbeiten ? (
+        <div className="mt-6">
+          <KontaktFormular werte={{ ...k, rollen: k.rollen }} firmen={firmen} />
+          <div className="mt-3"><AktivFormular id={k.id} aktiv={k.aktiv} /></div>
+        </div>
+      ) : (
+        <dl className="mt-6 grid max-w-2xl grid-cols-[10rem_1fr] gap-y-1 text-sm">
+          {[
+            ["Adresse", [k.zusatz, k.strasse, [k.plz, k.ort].filter(Boolean).join(" "), k.land !== "CH" ? k.land : null].filter(Boolean).join(", ")],
+            ["Telefon", k.telefon],
+            ["Mobile", k.mobile],
+            ["E-Mail", k.email],
+            ["Funktion", k.funktion],
+            ["Notiz", k.notiz],
+          ]
+            .filter(([, w]) => w)
+            .map(([t, w]) => (
+              <div key={t} className="contents">
+                <dt className="text-neutral-500">{t}</dt>
+                <dd>{w}</dd>
+              </div>
+            ))}
+        </dl>
+      )}
+
+      {k.art === "firma" && (
+        <section className="mt-10">
+          <div className="flex items-center gap-4">
+            <h2 className="text-lg font-semibold">Ansprechpersonen</h2>
+            {bearbeiten && (
+              <Link href={`/kontakte/neu?art=person&firma=${k.id}`} className="rounded-md border px-3 py-1 text-sm">Person hinzufügen</Link>
+            )}
+          </div>
+          {k.personen.length === 0 ? (
+            <p className="mt-2 text-sm text-neutral-500">Noch keine Ansprechpersonen.</p>
+          ) : (
+            <ul className="mt-2 text-sm">
+              {k.personen.map((p) => (
+                <li key={p.id} className={`border-b py-1.5 ${p.aktiv ? "" : "text-neutral-400"}`}>
+                  <Link href={`/kontakte/${p.id}`} className="underline">{[p.name, p.vorname].filter(Boolean).join(" ")}</Link>
+                  {p.funktion && <span className="text-neutral-500">{`, ${p.funktion}`}</span>}
+                  <span className="ml-3 text-neutral-600">{[p.telefon ?? p.mobile, p.email].filter(Boolean).join(" · ")}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+    </Rahmen>
+  );
+}
