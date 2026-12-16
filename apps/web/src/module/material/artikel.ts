@@ -1,4 +1,4 @@
-import { artikel, artikelPreis, protokoll, type Db } from "@sio/db";
+import { artikel, artikelPreis, einheit, protokoll, type Db } from "@sio/db";
 import { darf, type Rolle } from "@sio/rechte";
 import { and, asc, desc, eq, ilike, inArray, lte, or } from "drizzle-orm";
 
@@ -6,10 +6,6 @@ import { and, asc, desc, eq, ilike, inArray, lte, or } from "drizzle-orm";
  * Artikelstamm (Materialwirtschaft). Preise werden am Artikel mit Gültigkeit geführt (ADR 0007);
  * die Kalkulation holt sie über aktuellerPreis/preiseZumStichtag, nie aus dem Code.
  */
-
-export const EINHEITEN = ["stk", "m", "m2", "kg"] as const;
-export type Einheit = (typeof EINHEITEN)[number];
-export const EINHEIT_NAMEN: Record<Einheit, string> = { stk: "Stk", m: "m", m2: "m²", kg: "kg" };
 
 export const BESCHAFFUNGEN = ["lagergefuehrt", "auftragsbezogen"] as const;
 export type Beschaffung = (typeof BESCHAFFUNGEN)[number];
@@ -46,7 +42,7 @@ function ganzzahl(name: string, w: number | null | undefined): string | null {
 function pruefen(e: ArtikelEingabe): string | null {
   if (!e.nummer.trim()) return "Artikelnummer fehlt.";
   if (!e.bezeichnung.trim()) return "Bezeichnung fehlt.";
-  if (!(EINHEITEN as readonly string[]).includes(e.einheit)) return "Unbekannte Einheit.";
+  if (!e.einheit.trim()) return "Einheit fehlt.";
   if (e.beschaffung !== undefined && !(BESCHAFFUNGEN as readonly string[]).includes(e.beschaffung)) return "Unbekannte Beschaffungsart.";
   return (
     ganzzahl("Stangenlänge", e.lagerlaengeMm) ??
@@ -62,6 +58,8 @@ export async function artikelAnlegen(db: Db, wer: Ausfuehrend, e: ArtikelEingabe
   if (fehler) return { ok: false, fehler };
   const nummer = e.nummer.trim();
   return db.transaction(async (tx) => {
+    const [eh] = await tx.select({ aktiv: einheit.aktiv }).from(einheit).where(eq(einheit.kuerzel, e.einheit.trim())).limit(1);
+    if (!eh?.aktiv) return { ok: false, fehler: "Unbekannte oder deaktivierte Einheit." } as const;
     const vorhanden = await tx.select({ id: artikel.id }).from(artikel).where(eq(artikel.nummer, nummer)).limit(1);
     if (vorhanden.length > 0) return { ok: false, fehler: `Artikelnummer ${nummer} gibt es schon.` } as const;
     const [neu] = await tx
@@ -69,7 +67,7 @@ export async function artikelAnlegen(db: Db, wer: Ausfuehrend, e: ArtikelEingabe
       .values({
         nummer,
         bezeichnung: e.bezeichnung.trim(),
-        einheit: e.einheit as Einheit,
+        einheit: e.einheit.trim(),
         beschaffung: (e.beschaffung as Beschaffung | undefined) ?? "lagergefuehrt",
         lagerlaengeMm: e.lagerlaengeMm ?? null,
         abwicklungMm: e.abwicklungMm ?? null,
@@ -140,23 +138,29 @@ export interface ArtikelZeile {
   id: string;
   nummer: string;
   bezeichnung: string;
-  einheit: Einheit;
+  einheit: string;
   beschaffung: Beschaffung;
   lagerlaengeMm: number | null;
   abwicklungMm: number | null;
   abwicklungEloxiertMm: number | null;
   mindestbestand: number | null;
   aktiv: boolean;
-  preise: Record<Preisart, number | null>;
+  /** null = Preise für diese Person ausgeblendet (darfPreiseSehen) */
+  preise: Record<Preisart, number | null> | null;
 }
 
-/** Artikel mit den am Stichtag gültigen Preisen; Suche in Nummer und Bezeichnung. */
-export async function artikelListe(db: Db, suche = "", stichtag: string = heute()): Promise<ArtikelZeile[]> {
+/**
+ * Artikel mit den am Stichtag gültigen Preisen; Suche in Nummer und Bezeichnung.
+ * Ohne mitPreisen werden keine Preise gelesen (Werkstatt und Montage, offene Frage 15).
+ */
+export async function artikelListe(db: Db, suche = "", stichtag: string = heute(), mitPreisen = true): Promise<ArtikelZeile[]> {
   const s = suche.trim();
   const filter = s ? or(ilike(artikel.nummer, `%${s}%`), ilike(artikel.bezeichnung, `%${s}%`)) : undefined;
   const zeilen = await db.select().from(artikel).where(filter).orderBy(asc(artikel.nummer)).limit(500);
   if (zeilen.length === 0) return [];
-  const preise = await db
+  const preise = !mitPreisen
+    ? []
+    : await db
     .select()
     .from(artikelPreis)
     .where(and(inArray(artikelPreis.artikelId, zeilen.map((z) => z.id)), lte(artikelPreis.gueltigAb, stichtag)))
@@ -174,7 +178,7 @@ export async function artikelListe(db: Db, suche = "", stichtag: string = heute(
       abwicklungEloxiertMm: a.abwicklungEloxiertMm,
       mindestbestand: a.mindestbestand,
       aktiv: a.aktiv,
-      preise: { einstand: p("einstand"), kalkulation: p("kalkulation") },
+      preise: mitPreisen ? { einstand: p("einstand"), kalkulation: p("kalkulation") } : null,
     };
   });
 }

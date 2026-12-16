@@ -10,6 +10,7 @@ function links(rollen: readonly Rolle[], b: Bereich): { href: string; text: stri
     return [
       { href: "/verwaltung/benutzer", text: "Benutzer und Rollen" },
       { href: "/verwaltung/vorgaben", text: "Vorgabewerte" },
+      { href: "/verwaltung/einheiten", text: "Einheiten" },
     ];
   return null;
 }

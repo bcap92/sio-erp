@@ -5,7 +5,18 @@ import { user } from "./auth";
  * Artikelstamm (Soll-Konzept, Materialwirtschaft): jeder Artikel genau einmal, mit Einheit, Lagereinheit,
  * Mindestbestand und «lagergeführt» oder «auftragsbezogen». Preise werden am Artikel verwaltet (ADR 0007).
  */
-export const einheitEnum = pgEnum("einheit", ["stk", "m", "m2", "kg"]);
+/**
+ * Einheiten werden vom Administrator verwaltet (Entscheid Burak 16.12.2026, offene Frage 14).
+ * Das Kürzel ist zugleich Schlüssel und Anzeige (z. B. «Stk», «m²»); es bleibt fest, sobald Artikel es verwenden.
+ * Nicht mehr gebrauchte Einheiten werden deaktiviert, nicht gelöscht.
+ */
+export const einheit = pgTable("einheit", {
+  kuerzel: text("kuerzel").primaryKey(),
+  bezeichnung: text("bezeichnung").notNull(),
+  aktiv: boolean("aktiv").notNull().default(true),
+  erstelltAm: timestamp("erstellt_am", { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const beschaffungEnum = pgEnum("beschaffung", ["lagergefuehrt", "auftragsbezogen"]);
 export const preisartEnum = pgEnum("preisart", ["einstand", "kalkulation"]);
 
@@ -15,7 +26,9 @@ export const artikel = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     nummer: text("nummer").notNull().unique(),
     bezeichnung: text("bezeichnung").notNull(),
-    einheit: einheitEnum("einheit").notNull(),
+    einheit: text("einheit")
+      .notNull()
+      .references(() => einheit.kuerzel, { onDelete: "restrict", onUpdate: "restrict" }),
     beschaffung: beschaffungEnum("beschaffung").notNull().default("lagergefuehrt"),
     /** Lagereinheit für Profile: Stangenlänge in mm (z. B. 6000); leer = keine Stangenware */
     lagerlaengeMm: integer("lagerlaenge_mm"),

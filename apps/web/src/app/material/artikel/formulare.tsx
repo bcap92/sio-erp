@@ -7,7 +7,7 @@ import { artikelSpeichern, preisSpeichern, type AktionsStatus } from "@/module/m
 const leer: AktionsStatus = {};
 const feld = "rounded-md border px-2 py-1 text-sm";
 
-export function ArtikelFormular() {
+export function ArtikelFormular({ einheiten }: { einheiten: { kuerzel: string; bezeichnung: string }[] }) {
   const [status, aktion, laeuft] = useActionState(artikelSpeichern, leer);
   return (
     <form action={aktion} className="grid max-w-3xl grid-cols-2 gap-3 rounded-lg border border-neutral-200 p-4">
@@ -15,11 +15,10 @@ export function ArtikelFormular() {
       <label className="flex flex-col text-sm">Bezeichnung<input name="bezeichnung" required className={feld} /></label>
       <label className="flex flex-col text-sm">
         Einheit
-        <select name="einheit" className={feld} defaultValue="stk">
-          <option value="stk">Stk</option>
-          <option value="m">m</option>
-          <option value="m2">m²</option>
-          <option value="kg">kg</option>
+        <select name="einheit" className={feld} defaultValue={einheiten[0]?.kuerzel}>
+          {einheiten.map((e) => (
+            <option key={e.kuerzel} value={e.kuerzel}>{`${e.kuerzel} (${e.bezeichnung})`}</option>
+          ))}
         </select>
       </label>
       <label className="flex flex-col text-sm">

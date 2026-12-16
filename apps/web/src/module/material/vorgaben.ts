@@ -22,11 +22,19 @@ export interface VorgabeDefinition {
 }
 
 const DEZIMAL = /^-?\d+(\.\d+)?$/;
+/** Technische Masse werden auf 0,1 mm genau geführt (Entscheid Burak 16.12.2026, offene Frage 16). */
+const ZEHNTEL_MM = /^-?\d+(\.\d)?$/;
+
+function wertPruefen(wert: string, einheit: string | null): string | null {
+  if (!DEZIMAL.test(wert)) return "Wert: Zahl erwartet (Dezimalpunkt).";
+  if (einheit === "mm" && !ZEHNTEL_MM.test(wert)) return "Masse in mm höchstens auf 0.1 mm genau.";
+  return null;
+}
 
 /** Legt fehlende Vorgaben mit Startwert an; vorhandene bleiben unverändert. Gibt die Anzahl neuer Vorgaben zurück. */
 export async function vorgabenEinspielen(db: Db, wer: Ausfuehrend, liste: VorgabeDefinition[], gueltigAb: string): Promise<Ergebnis<number>> {
   if (!darf(wer.rollen, "einstellungen", "bearbeiten")) return { ok: false, fehler: "Keine Berechtigung für Vorgabewerte." };
-  for (const v of liste) if (!DEZIMAL.test(v.wert)) return { ok: false, fehler: `Ungültiger Wert bei ${v.schluessel}: ${v.wert}` };
+  for (const v of liste) if (wertPruefen(v.wert, v.einheit)) return { ok: false, fehler: `Ungültiger Wert bei ${v.schluessel}: ${v.wert}` };
   return db.transaction(async (tx) => {
     const vorhanden = new Set((await tx.select({ s: vorgabe.schluessel }).from(vorgabe)).map((x) => x.s));
     const neu = liste.filter((v) => !vorhanden.has(v.schluessel));
@@ -47,6 +55,8 @@ export async function vorgabeSetzen(db: Db, wer: Ausfuehrend, schluessel: string
   return db.transaction(async (tx) => {
     const v = await tx.select().from(vorgabe).where(eq(vorgabe.schluessel, schluessel)).limit(1);
     if (v.length === 0) return { ok: false, fehler: "Vorgabe nicht gefunden." } as const;
+    const fehler = wertPruefen(w, v[0]!.einheit);
+    if (fehler) return { ok: false, fehler } as const;
     await tx
       .insert(vorgabeWert)
       .values({ schluessel, wert: w, gueltigAb, erfasstVon: wer.id })
@@ -82,4 +92,20 @@ export async function vorgabeWertLesen(db: Db, schluessel: string, stichtag: str
     .limit(1);
   if (!w) throw new Error(`Vorgabewert ${schluessel} fehlt (Stichtag ${stichtag}).`);
   return w.wert;
+}
+
+/**
+ * Technisches Mass für Berechnungen als Ganzzahl in Zehntelmillimetern (25.9 mm -> 259), ohne Gleitkomma.
+ * Wirft, wenn die Vorgabe fehlt, nicht in mm geführt wird oder genauer als 0,1 mm ist.
+ */
+export async function vorgabeMassLesen(db: Db, schluessel: string, stichtag: string = heute()): Promise<number> {
+  const [d] = await db.select({ einheit: vorgabe.einheit }).from(vorgabe).where(eq(vorgabe.schluessel, schluessel)).limit(1);
+  if (!d) throw new Error(`Vorgabe ${schluessel} fehlt.`);
+  if (d.einheit !== "mm") throw new Error(`Vorgabe ${schluessel} ist kein Mass in mm.`);
+  const w = await vorgabeWertLesen(db, schluessel, stichtag);
+  const m = /^(-?)(\d+)(?:\.(\d+))?$/.exec(w);
+  const nachkomma = (m?.[3] ?? "").replace(/0+$/, "");
+  if (!m || nachkomma.length > 1) throw new Error(`Vorgabe ${schluessel}: ${w} ist genauer als 0,1 mm.`);
+  const zehntel = Number(m[2]) * 10 + Number(nachkomma || "0");
+  return m[1] === "-" ? -zehntel : zehntel;
 }

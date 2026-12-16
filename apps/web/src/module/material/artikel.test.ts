@@ -3,7 +3,8 @@ import { artikelPreis, protokoll, user, type Db } from "@sio/db";
 import { testDatenbank } from "@sio/db/test";
 import { beforeEach, describe, expect, it } from "vitest";
 import { aktuellerPreis, artikelAnlegen, artikelListe, preisSetzen, preisVerlauf } from "./artikel";
-import { vorgabeSetzen, vorgabenEinspielen, vorgabenListe, vorgabeWertLesen } from "./vorgaben";
+import { einheitAktivSetzen, einheitAnlegen, einheitenListe } from "./einheiten";
+import { vorgabeMassLesen, vorgabeSetzen, vorgabenEinspielen, vorgabenListe, vorgabeWertLesen } from "./vorgaben";
 
 let db: Db;
 const avor = { id: "avor", rollen: ["auftragsabwicklung"] as const };
@@ -31,7 +32,7 @@ describe("Artikelstamm", () => {
 
   it("Werkstatt darf lesen, aber nicht anlegen oder Preise ändern", async () => {
     const id = await profil();
-    expect((await artikelAnlegen(db, werkstatt, { nummer: "X", bezeichnung: "X", einheit: "stk" })).ok).toBe(false);
+    expect((await artikelAnlegen(db, werkstatt, { nummer: "X", bezeichnung: "X", einheit: "Stk" })).ok).toBe(false);
     expect((await preisSetzen(db, werkstatt, id, "kalkulation", 100, "2027-01-01")).ok).toBe(false);
     expect(await artikelListe(db)).toHaveLength(1);
   });
@@ -75,7 +76,7 @@ describe("Artikelstamm", () => {
 
   it("Suche in Nummer und Bezeichnung", async () => {
     await profil();
-    await artikelAnlegen(db, avor, { nummer: "S-1", bezeichnung: "Senkkopfschraube", einheit: "stk" });
+    await artikelAnlegen(db, avor, { nummer: "S-1", bezeichnung: "Senkkopfschraube", einheit: "Stk" });
     expect((await artikelListe(db, "schraube")).map((a) => a.nummer)).toEqual(["S-1"]);
     expect((await artikelListe(db, "p-1")).map((a) => a.nummer)).toEqual(["P-100"]);
   });
@@ -101,5 +102,49 @@ describe("Vorgabewerte", () => {
 
   it("fehlende Vorgabe ist ein Fehler, kein stiller Standardwert", async () => {
     await expect(vorgabeWertLesen(db, "gibt.es.nicht")).rejects.toThrow("fehlt");
+  });
+});
+
+describe("Einheiten (frei verwaltbar, Frage 14)", () => {
+  it("bringt Stk, m, m², kg mit der Migration mit", async () => {
+    expect((await einheitenListe(db)).map((e) => e.kuerzel).sort()).toEqual(["Stk", "kg", "m", "m²"].sort());
+  });
+
+  it("nur der Administrator legt Einheiten an, ohne Doppel", async () => {
+    expect((await einheitAnlegen(db, avor, "Set", "Set")).ok).toBe(false);
+    expect(await einheitAnlegen(db, admin, "Set", "Set")).toEqual({ ok: true, wert: null });
+    expect(await einheitAnlegen(db, admin, "set", "Nochmals")).toEqual({ ok: false, fehler: "Einheit set gibt es schon." });
+    expect((await einheitAnlegen(db, admin, "l t", "Liter")).ok).toBe(false);
+    expect((await artikelAnlegen(db, avor, { nummer: "B-1", bezeichnung: "Beschlagset", einheit: "Set" })).ok).toBe(true);
+  });
+
+  it("deaktivierte Einheit ist für neue Artikel gesperrt, bestehende bleiben", async () => {
+    await profil();
+    expect(await einheitAktivSetzen(db, admin, "m", false)).toEqual({ ok: true, wert: null });
+    expect((await artikelAnlegen(db, avor, { nummer: "P-200", bezeichnung: "Profil", einheit: "m" })).ok).toBe(false);
+    expect((await artikelListe(db))[0]!.einheit).toBe("m");
+    expect((await einheitenListe(db, true)).some((e) => e.kuerzel === "m")).toBe(false);
+  });
+});
+
+describe("Preise ausblenden (Frage 15)", () => {
+  it("ohne mitPreisen liefert die Liste keine Preise", async () => {
+    const id = await profil();
+    await preisSetzen(db, avor, id, "kalkulation", 1850, "2027-01-01");
+    expect((await artikelListe(db, "", "2027-03-15", false))[0]!.preise).toBeNull();
+  });
+});
+
+describe("Technische Masse auf 0,1 mm (Frage 16)", () => {
+  it("liest Masse als Zehntelmillimeter und lehnt genauere Werte ab", async () => {
+    await vorgabenEinspielen(db, admin, [{ schluessel: "t.abzug", bereich: "cover_technik", bezeichnung: "Abzug", einheit: "mm", herkunft: null, wert: "25.9" }], "2027-01-01");
+    expect(await vorgabeMassLesen(db, "t.abzug", "2027-02-01")).toBe(259);
+    expect(await vorgabeSetzen(db, admin, "t.abzug", "25.95", "2027-02-01")).toEqual({ ok: false, fehler: "Masse in mm höchstens auf 0.1 mm genau." });
+    expect((await vorgabeSetzen(db, admin, "t.abzug", "-3,5", "2027-02-01")).ok).toBe(true);
+    expect(await vorgabeMassLesen(db, "t.abzug", "2027-02-01")).toBe(-35);
+  });
+
+  it("alle Ci40-Startwerte in mm halten 0,1 mm ein", async () => {
+    expect((await vorgabenEinspielen(db, admin, CI40_VORGABEWERTE, "2027-01-01")).ok).toBe(true);
   });
 });

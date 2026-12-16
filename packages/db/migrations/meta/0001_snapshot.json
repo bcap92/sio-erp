@@ -1,5 +1,5 @@
 {
-  "id": "c8bb5e58-b5f1-4733-bdcd-487f53c55955",
+  "id": "5f52dc36-be52-4e0e-b413-b16d44a4f0db",
   "prevId": "e20a6f87-4041-4ac9-a894-3920db81e633",
   "version": "7",
   "dialect": "postgresql",
@@ -587,8 +587,7 @@
         },
         "einheit": {
           "name": "einheit",
-          "type": "einheit",
-          "typeSchema": "public",
+          "type": "text",
           "primaryKey": false,
           "notNull": true
         },
@@ -663,7 +662,21 @@
           "with": {}
         }
       },
-      "foreignKeys": {},
+      "foreignKeys": {
+        "artikel_einheit_einheit_kuerzel_fk": {
+          "name": "artikel_einheit_einheit_kuerzel_fk",
+          "tableFrom": "artikel",
+          "tableTo": "einheit",
+          "columnsFrom": [
+            "einheit"
+          ],
+          "columnsTo": [
+            "kuerzel"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "restrict"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "artikel_nummer_unique": {
@@ -769,6 +782,45 @@
           ]
         }
       },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.einheit": {
+      "name": "einheit",
+      "schema": "",
+      "columns": {
+        "kuerzel": {
+          "name": "kuerzel",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "bezeichnung": {
+          "name": "bezeichnung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "aktiv": {
+          "name": "aktiv",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "erstellt_am": {
+          "name": "erstellt_am",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -924,16 +976,6 @@
       "values": [
         "lagergefuehrt",
         "auftragsbezogen"
-      ]
-    },
-    "public.einheit": {
-      "name": "einheit",
-      "schema": "public",
-      "values": [
-        "stk",
-        "m",
-        "m2",
-        "kg"
       ]
     },
     "public.preisart": {

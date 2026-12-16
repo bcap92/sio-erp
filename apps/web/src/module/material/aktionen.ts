@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { aktuelleSitzung } from "@/lib/sitzung";
 import { artikelAnlegen, heute, preisSetzen } from "./artikel";
+import { einheitAktivSetzen, einheitAnlegen } from "./einheiten";
 import { vorgabeSetzen, vorgabenEinspielen } from "./vorgaben";
 
 export interface AktionsStatus {
@@ -78,4 +79,20 @@ export async function ci40VorgabenEinspielen(_v: AktionsStatus): Promise<Aktions
   const e = await vorgabenEinspielen(db as unknown as Db, { id: s.benutzerId, rollen: s.rollen }, CI40_VORGABEWERTE, heute());
   revalidatePath("/verwaltung/vorgaben");
   return e.ok ? { meldung: `${e.wert} Vorgabewerte eingespielt.` } : { fehler: e.fehler };
+}
+
+export async function einheitSpeichern(_v: AktionsStatus, form: FormData): Promise<AktionsStatus> {
+  const s = await aktuelleSitzung();
+  if (!s) return NICHT_ANGEMELDET;
+  const e = await einheitAnlegen(db as unknown as Db, { id: s.benutzerId, rollen: s.rollen }, String(form.get("kuerzel") ?? ""), String(form.get("bezeichnung") ?? ""));
+  revalidatePath("/verwaltung/einheiten");
+  return e.ok ? { meldung: "Einheit angelegt." } : { fehler: e.fehler };
+}
+
+export async function einheitUmschalten(_v: AktionsStatus, form: FormData): Promise<AktionsStatus> {
+  const s = await aktuelleSitzung();
+  if (!s) return NICHT_ANGEMELDET;
+  const e = await einheitAktivSetzen(db as unknown as Db, { id: s.benutzerId, rollen: s.rollen }, String(form.get("kuerzel") ?? ""), form.get("aktiv") === "ja");
+  revalidatePath("/verwaltung/einheiten");
+  return e.ok ? {} : { fehler: e.fehler };
 }

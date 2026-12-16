@@ -1,11 +1,12 @@
 import { formatChf, rappen } from "@sio/cover";
 import type { Db } from "@sio/db";
-import { darf } from "@sio/rechte";
+import { darf, darfPreiseSehen } from "@sio/rechte";
 import { redirect } from "next/navigation";
 import { Rahmen } from "@/components/rahmen";
 import { db } from "@/lib/db";
 import { aktuelleSitzung } from "@/lib/sitzung";
-import { EINHEIT_NAMEN, artikelListe, heute } from "@/module/material/artikel";
+import { artikelListe, heute } from "@/module/material/artikel";
+import { einheitenListe } from "@/module/material/einheiten";
 import { ArtikelFormular, PreisFormular } from "./formulare";
 
 export const dynamic = "force-dynamic";
@@ -18,10 +19,13 @@ export default async function Artikelstamm({ searchParams }: { searchParams: Pro
   const sitzung = await aktuelleSitzung();
   if (!sitzung) redirect("/anmelden");
   if (!darf(sitzung.rollen, "material", "lesen")) redirect("/");
+  const preiseSehen = darfPreiseSehen(sitzung.rollen);
   const bearbeiten = darf(sitzung.rollen, "material", "bearbeiten");
+  const preisAendern = bearbeiten && preiseSehen;
   const { suche = "" } = await searchParams;
   const stichtag = heute();
-  const liste = await artikelListe(db as unknown as Db, suche, stichtag);
+  const liste = await artikelListe(db as unknown as Db, suche, stichtag, preiseSehen);
+  const einheiten = bearbeiten ? await einheitenListe(db as unknown as Db, true) : [];
 
   return (
     <Rahmen sitzung={sitzung}>
@@ -40,9 +44,9 @@ export default async function Artikelstamm({ searchParams }: { searchParams: Pro
             <th className="pr-3">Bezeichnung</th>
             <th className="pr-3">Einheit</th>
             <th className="pr-3">Stange</th>
-            <th className="pr-3">Kalkulation</th>
-            <th className="pr-3">Einstand</th>
-            {bearbeiten && <th>Preis ändern</th>}
+            {preiseSehen && <th className="pr-3">Kalkulation</th>}
+            {preiseSehen && <th className="pr-3">Einstand</th>}
+            {preisAendern && <th>Preis ändern</th>}
           </tr>
         </thead>
         <tbody>
@@ -53,11 +57,11 @@ export default async function Artikelstamm({ searchParams }: { searchParams: Pro
                 {a.bezeichnung}
                 {a.beschaffung === "auftragsbezogen" && <span className="ml-2 rounded bg-neutral-100 px-1 text-xs">auftragsbezogen</span>}
               </td>
-              <td className="pr-3">{EINHEIT_NAMEN[a.einheit]}</td>
+              <td className="pr-3">{a.einheit}</td>
               <td className="pr-3">{a.lagerlaengeMm ? `${a.lagerlaengeMm} mm` : ""}</td>
-              <td className="pr-3 whitespace-nowrap">{chf(a.preise.kalkulation, EINHEIT_NAMEN[a.einheit])}</td>
-              <td className="pr-3 whitespace-nowrap">{chf(a.preise.einstand, EINHEIT_NAMEN[a.einheit])}</td>
-              {bearbeiten && (
+              {a.preise && <td className="pr-3 whitespace-nowrap">{chf(a.preise.kalkulation, a.einheit)}</td>}
+              {a.preise && <td className="pr-3 whitespace-nowrap">{chf(a.preise.einstand, a.einheit)}</td>}
+              {preisAendern && (
                 <td className="py-1">
                   <PreisFormular artikelId={a.id} heute={stichtag} />
                 </td>
@@ -74,7 +78,7 @@ export default async function Artikelstamm({ searchParams }: { searchParams: Pro
       {bearbeiten && (
         <>
           <h2 className="mt-10 mb-3 text-lg font-semibold">Neuer Artikel</h2>
-          <ArtikelFormular />
+          <ArtikelFormular einheiten={einheiten} />
         </>
       )}
     </Rahmen>
