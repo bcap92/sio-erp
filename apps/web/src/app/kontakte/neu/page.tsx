@@ -1,5 +1,5 @@
 import type { Db } from "@sio/db";
-import { darf } from "@sio/rechte";
+import { darf, darfPreiseSehen } from "@sio/rechte";
 import { redirect } from "next/navigation";
 import { Rahmen } from "@/components/rahmen";
 import { db } from "@/lib/db";
@@ -20,7 +20,10 @@ export default async function NeuerKontakt({ searchParams }: { searchParams: Pro
   return (
     <Rahmen sitzung={sitzung}>
       <h1 className="mb-6 text-2xl font-semibold">{person ? "Neue Person" : "Neue Firma"}</h1>
-      <KontaktFormular werte={{ art: person ? "person" : "firma", firmaId: person ? (firma ?? null) : null }} firmen={firmen} />
+      <KontaktFormular
+        werte={{ art: person ? "person" : "firma", firmaId: person ? (firma ?? null) : null, ...(darfPreiseSehen(sitzung.rollen) ? { rabatt: "" } : {}) }}
+        firmen={firmen}
+      />
     </Rahmen>
   );
 }

@@ -1,5 +1,5 @@
 import { kontakt, kontaktRolle, protokoll, type Db } from "@sio/db";
-import { darf } from "@sio/rechte";
+import { darf, darfPreiseSehen } from "@sio/rechte";
 import { and, asc, eq, ilike, inArray, ne, or, sql, type SQL } from "drizzle-orm";
 import type { Ausfuehrend, Ergebnis } from "../../lib/typen";
 
@@ -38,6 +38,8 @@ export interface KontaktEingabe {
   email?: string | null;
   web?: string | null;
   notiz?: string | null;
+  /** Rabatt in Prozent als Text, z. B. «12.5» oder «12,5» (nur Fachpartner) */
+  rabatt?: string | null;
   rollen?: readonly string[];
 }
 
@@ -98,7 +100,23 @@ interface Bereinigt {
   email: string | null;
   web: string | null;
   notiz: string | null;
+  rabattBp: number | null;
   suchname: string;
+}
+
+/** «12,5» -> 1250 (Hundertstelprozent), ohne Gleitkomma; null bei leerer Eingabe; Fehlertext bei Unsinn. */
+export function prozentZuBasispunkte(eingabe: string | null | undefined): number | null | { fehler: string } {
+  const t = (eingabe ?? "").trim().replace(",", ".").replace(/\s*%$/, "");
+  if (t === "") return null;
+  const m = /^(\d{1,3})(?:\.(\d{1,2}))?$/.exec(t);
+  if (!m) return { fehler: "Rabatt in Prozent eingeben, z. B. 12.5 (höchstens 2 Nachkommastellen)." };
+  const bp = Number(m[1]) * 100 + Number((m[2] ?? "").padEnd(2, "0"));
+  return bp > 10000 ? { fehler: "Rabatt höchstens 100 %." } : bp;
+}
+
+/** 1250 -> «12.50 %» */
+export function basispunkteAnzeigen(bp: number): string {
+  return `${Math.floor(bp / 100)}.${String(bp % 100).padStart(2, "0")} %`;
 }
 
 function bereinigen(e: KontaktEingabe): { fehler: string } | { daten: Bereinigt; rollen: KontaktRolle[] } {
@@ -114,6 +132,9 @@ function bereinigen(e: KontaktEingabe): { fehler: string } | { daten: Bereinigt;
   if (plz && land === "CH" && !/^\d{4}$/.test(plz)) return { fehler: "Schweizer PLZ hat 4 Ziffern." };
   const rollen = [...new Set(e.rollen ?? [])];
   for (const r of rollen) if (!(KONTAKT_ROLLEN as readonly string[]).includes(r)) return { fehler: "Unbekannte Rolle." };
+  const rabatt = prozentZuBasispunkte(e.rabatt);
+  if (rabatt !== null && typeof rabatt === "object") return { fehler: rabatt.fehler };
+  if (rabatt !== null && !rollen.includes("fachpartner")) return { fehler: "Rabatt gibt es nur für Fachpartner." };
   const vorname = art === "person" ? leerZuNull(e.vorname) : null;
   const firmaId = art === "person" ? leerZuNull(e.firmaId) : null;
   return {
@@ -135,6 +156,7 @@ function bereinigen(e: KontaktEingabe): { fehler: string } | { daten: Bereinigt;
       email,
       web: leerZuNull(e.web),
       notiz: leerZuNull(e.notiz),
+      rabattBp: rabatt,
       suchname: suchnameBilden(name, vorname),
     },
   };
@@ -180,19 +202,33 @@ export async function kontaktAnlegen(
   db: Db,
   wer: Ausfuehrend,
   e: KontaktEingabe,
-  optionen: { trotzDublette?: boolean } = {},
+  optionen: { trotzDublette?: boolean; nummer?: number } = {},
 ): Promise<AnlegenErgebnis> {
   if (!darf(wer.rollen, "kontakte_projekte", "bearbeiten")) return KEINE_BERECHTIGUNG;
   const b = bereinigen(e);
   if ("fehler" in b) return { ok: false, fehler: b.fehler };
+  const nummer = optionen.nummer;
+  if (nummer !== undefined) {
+    // Bestehende Nummer (HBS-Kundennummer, Frage 18) nur bei der Übernahme durch den Administrator
+    if (!darf(wer.rollen, "einstellungen", "bearbeiten")) return { ok: false, fehler: "Nur der Administrator übernimmt bestehende Kundennummern." };
+    if (!Number.isSafeInteger(nummer) || nummer <= 0 || nummer > 2147483647) return { ok: false, fehler: "Kundennummer: ganze Zahl > 0 erwartet." };
+  }
   return db.transaction(async (tx) => {
+    if (nummer !== undefined) {
+      const belegt = await tx.select({ id: kontakt.id }).from(kontakt).where(eq(kontakt.nummer, nummer)).limit(1);
+      if (belegt.length > 0) return { ok: false, fehler: `Kundennummer ${nummer} ist schon vergeben.` } as const;
+    }
     const fFehler = await firmaPruefen(tx as unknown as Db, b.daten.firmaId);
     if (fFehler) return { ok: false, fehler: fFehler } as const;
     if (!optionen.trotzDublette) {
       const dubletten = await dublettenSuchen(tx as unknown as Db, b.daten);
       if (dubletten.length > 0) return { ok: false, fehler: "Möglicherweise gibt es diesen Kontakt schon.", dubletten } as const;
     }
-    const [neu] = await tx.insert(kontakt).values(b.daten).returning({ id: kontakt.id, nummer: kontakt.nummer });
+    const [neu] = await tx
+      .insert(kontakt)
+      .values(nummer !== undefined ? { ...b.daten, nummer } : b.daten)
+      .returning({ id: kontakt.id, nummer: kontakt.nummer });
+    if (nummer !== undefined) await nummernfolgeNachziehen(tx as unknown as Db);
     if (b.rollen.length > 0) await tx.insert(kontaktRolle).values(b.rollen.map((rolle) => ({ kontaktId: neu!.id, rolle })));
     await tx.insert(protokoll).values({
       benutzerId: wer.id,
@@ -205,7 +241,14 @@ export async function kontaktAnlegen(
   });
 }
 
-const PROTOKOLL_FELDER = ["name", "vorname", "anrede", "zusatz", "firmaId", "funktion", "strasse", "plz", "ort", "land", "telefon", "mobile", "email", "web", "notiz"] as const;
+const PROTOKOLL_FELDER = ["name", "vorname", "anrede", "zusatz", "firmaId", "funktion", "strasse", "plz", "ort", "land", "telefon", "mobile", "email", "web", "notiz", "rabattBp"] as const;
+
+/** Neue Kundennummern zählen nach der höchsten vergebenen (auch übernommenen HBS-) Nummer weiter. */
+async function nummernfolgeNachziehen(db: Db): Promise<void> {
+  await db.execute(
+    sql`select setval(pg_get_serial_sequence('kontakt', 'nummer'), greatest((select max(nummer) from kontakt), 9999))`,
+  );
+}
 
 export async function kontaktAendern(db: Db, wer: Ausfuehrend, id: string, e: KontaktEingabe): Promise<Ergebnis<null>> {
   if (!darf(wer.rollen, "kontakte_projekte", "bearbeiten")) return KEINE_BERECHTIGUNG;
@@ -218,6 +261,8 @@ export async function kontaktAendern(db: Db, wer: Ausfuehrend, id: string, e: Ko
     if (alt.art !== b.daten.art) return { ok: false, fehler: "Die Kontaktart kann nicht geändert werden." } as const;
     const fFehler = await firmaPruefen(tx as unknown as Db, b.daten.firmaId);
     if (fFehler) return { ok: false, fehler: fFehler } as const;
+    // Wer keine Preise sieht, sieht auch den Rabatt nicht und kann ihn nicht ändern
+    if (!darfPreiseSehen(wer.rollen)) b.daten.rabattBp = alt.rabattBp;
     const altRollen = (await tx.select({ r: kontaktRolle.rolle }).from(kontaktRolle).where(eq(kontaktRolle.kontaktId, id))).map((x) => x.r);
     const aenderungen: Record<string, { vorher: unknown; nachher: unknown }> = {};
     for (const f of PROTOKOLL_FELDER) if (alt[f] !== b.daten[f]) aenderungen[f] = { vorher: alt[f], nachher: b.daten[f] };
@@ -318,10 +363,12 @@ export async function kontaktListe(
 }
 
 /** Ein Kontakt mit Rollen, zugehöriger Firma und (bei Firmen) seinen Ansprechpersonen. */
-export async function kontaktLesen(db: Db, id: string) {
+/** mitKonditionen: Rabatt nur für Personen, die Preise sehen dürfen (darfPreiseSehen, Frage 15). */
+export async function kontaktLesen(db: Db, id: string, mitKonditionen = false) {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
-  const [k] = await db.select().from(kontakt).where(eq(kontakt.id, id)).limit(1);
-  if (!k) return null;
+  const [gelesen] = await db.select().from(kontakt).where(eq(kontakt.id, id)).limit(1);
+  if (!gelesen) return null;
+  const k = mitKonditionen ? gelesen : { ...gelesen, rabattBp: null };
   const rollen = (await rollenZu(db, [id])).get(id) ?? [];
   const firma = k.firmaId
     ? ((await db.select({ id: kontakt.id, nummer: kontakt.nummer, name: kontakt.name }).from(kontakt).where(eq(kontakt.id, k.firmaId)).limit(1))[0] ?? null)
