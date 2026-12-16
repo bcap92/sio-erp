@@ -1,5 +1,5 @@
 import { artikel, artikelPreis, einheit, protokoll, type Db } from "@sio/db";
-import { darf, type Rolle } from "@sio/rechte";
+import { darf } from "@sio/rechte";
 import { and, asc, desc, eq, ilike, inArray, lte, or } from "drizzle-orm";
 
 /**
@@ -14,10 +14,8 @@ export const PREISARTEN = ["einstand", "kalkulation"] as const;
 export type Preisart = (typeof PREISARTEN)[number];
 export const PREISART_NAMEN: Record<Preisart, string> = { einstand: "Einstandspreis", kalkulation: "Kalkulationspreis" };
 
-export interface Ausfuehrend {
-  id: string;
-  rollen: readonly Rolle[];
-}
+export type { Ausfuehrend, Ergebnis } from "../../lib/typen";
+import type { Ausfuehrend, Ergebnis } from "../../lib/typen";
 
 export interface ArtikelEingabe {
   nummer: string;
@@ -30,7 +28,6 @@ export interface ArtikelEingabe {
   mindestbestand?: number | null;
 }
 
-export type Ergebnis<T> = { ok: true; wert: T } | { ok: false; fehler: string };
 
 const KEINE_BERECHTIGUNG = { ok: false, fehler: "Keine Berechtigung, den Artikelstamm zu bearbeiten." } as const;
 

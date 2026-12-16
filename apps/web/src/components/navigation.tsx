@@ -5,6 +5,7 @@ const LINK = "rounded-md px-3 py-2 text-sm text-neutral-700 hover:bg-neutral-100
 
 /** Bereiche, die schon Seiten haben; die übrigen folgen in späteren Etappen. */
 function links(rollen: readonly Rolle[], b: Bereich): { href: string; text: string }[] | null {
+  if (b === "kontakte_projekte") return [{ href: "/kontakte", text: "Kontakte" }];
   if (b === "material") return [{ href: "/material/artikel", text: "Artikelstamm" }];
   if (b === "einstellungen" && darf(rollen, "einstellungen", "bearbeiten"))
     return [
