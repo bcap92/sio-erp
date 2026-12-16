@@ -1,0 +1,9 @@
+# Offene Fragen
+
+| Nr. | Frage | Wer klärt | Stand |
+| --- | --- | --- | --- |
+| 1 | Abacus-Standort (im Haus oder beim Partner), Lizenz REST-API, Service-User | Burak mit Abacus-Partner | offen |
+| 2 | Mecal-Modell und Pick-by-Light-Hersteller | Burak (Fotos Typenschilder) | offen |
+| 3 | Übergangslösung HBS-Rechnungen nach Abacus ab Januar 2027 | Burak mit Abacus-Partner | offen |
+| 4 | Exaktes Format der Projektnummer (Trennzeichen, Stellen) | Burak | offen |
+| 5 | Quellcode der Ci40-Dienste (Pick-by-Light, Mailarchiv) | André Hürst / PLMC | offen |
