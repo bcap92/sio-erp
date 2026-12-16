@@ -29,3 +29,15 @@ export function formatChf(betrag: Rappen): string {
   const rp = (abs % 100).toString().padStart(2, "0");
   return `${negativ ? "-" : ""}${franken}.${rp}`;
 }
+
+/**
+ * Liest einen CHF-Betrag wie «1'234.50», «12.5» oder «12» und gibt ganze Rappen zurück.
+ * Mehr als zwei Nachkommastellen werden abgelehnt (keine stille Rundung).
+ */
+export function chfZuRappen(eingabe: string): Rappen {
+  const s = eingabe.trim().replace(/['’\s]/g, "").replace(",", ".");
+  const m = /^(-?)(\d+)(?:\.(\d{1,2}))?$/.exec(s);
+  if (!m) throw new RangeError(`Ungültiger CHF-Betrag: «${eingabe}»`);
+  const rp = Number(m[2]) * 100 + Number((m[3] ?? "").padEnd(2, "0"));
+  return rappen(m[1] === "-" ? -rp : rp);
+}

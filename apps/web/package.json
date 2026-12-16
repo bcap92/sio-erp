@@ -11,6 +11,7 @@
     "konto:erstes": "tsx --env-file-if-exists=.env.local scripts/erstes-konto.ts"
   },
   "dependencies": {
+    "@sio/cover": "workspace:*",
     "@sio/db": "workspace:*",
     "@sio/rechte": "workspace:*",
     "better-auth": "^1.7.30",

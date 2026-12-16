@@ -17,6 +17,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@sio/cover':
+        specifier: workspace:*
+        version: link:../../packages/cover
       '@sio/db':
         specifier: workspace:*
         version: link:../../packages/db

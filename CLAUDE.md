@@ -21,11 +21,11 @@ Details: `docs/architektur.md`, Entscheide: `docs/adr/`.
 2. Module greifen nur über exportierte Funktionen aufeinander zu, nie direkt auf fremde Tabellen.
 3. Datenbankänderungen nur über Migrationen in `packages/db`.
 4. Keine Passwörter, Tokens oder Kundendaten im Code, in Tests oder in Logs. Testdaten anonymisiert.
-5. Geldbeträge als Ganzzahl in Rappen, nie als Gleitkommazahl. Masse in Millimetern als Ganzzahl.
+5. Geldbeträge als Ganzzahl in Rappen, nie als Gleitkommazahl. Masse in Millimetern als Ganzzahl; technische Masse (Vorgabewerte, Bearbeitung) auf 0,1 mm genau, gerechnet als Ganzzahl in Zehntelmillimetern.
 6. COVER-Berechnungen brauchen Tests mit nachvollziehbaren Referenzwerten, bevor sie verwendet werden. Ci40 ist ein nicht abgeschlossenes Projekt: nur Ideenquelle, keine verbindliche Referenz; Ci40-Eigenheiten nicht übernehmen, sondern als offene Frage klären.
-9. Preise und Kalkulationswerte kommen aus dem Artikelstamm des neuen Systems (als Artikel verwaltet), nie fest im Code (ADR 0007).
 7. Fachliche Regeln, die nicht im Soll-Konzept stehen, nicht erfinden: als offene Frage in `docs/offene-fragen.md` eintragen.
 8. Vor dem Abschluss: `pnpm typecheck` und `pnpm test` müssen grün sein.
+9. Preise und Kalkulationswerte kommen aus dem Artikelstamm des neuen Systems (als Artikel verwaltet), nie fest im Code (ADR 0007). Technische Vorgabewerte ebenso aus dem Vorgabestamm (`vorgabeWertLesen`), ohne stille Standardwerte.
 
 ## Fachbegriffe
 - **Endkunde**: Kunde, bei dem das Produkt montiert wird

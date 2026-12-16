@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BEREICHE, RECHTE_MATRIX, ROLLEN, darf, istRolle, sichtbareBereiche } from "./matrix";
+import { BEREICHE, RECHTE_MATRIX, ROLLEN, darf, darfPreiseSehen, istRolle, sichtbareBereiche } from "./matrix";
 
 describe("Rechte-Matrix", () => {
   it("hat für jede Rolle jeden Bereich", () => {
@@ -36,5 +36,14 @@ describe("Rechte-Matrix", () => {
   it("erkennt gültige Rollen", () => {
     expect(istRolle("montage")).toBe(true);
     expect(istRolle("chef")).toBe(false);
+  });
+  it("Werkstatt und Montage sehen keine Preise", () => {
+    expect(darfPreiseSehen(["werkstatt"])).toBe(false);
+    expect(darfPreiseSehen(["montage"])).toBe(false);
+    expect(darfPreiseSehen(["werkstatt", "montage"])).toBe(false);
+    for (const r of ["geschaeftsleitung", "auftragsabwicklung", "buchhaltung_personal", "administrator"] as const) {
+      expect(darfPreiseSehen([r])).toBe(true);
+    }
+    expect(darfPreiseSehen(["werkstatt", "auftragsabwicklung"])).toBe(true);
   });
 });

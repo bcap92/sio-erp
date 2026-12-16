@@ -149,3 +149,12 @@ export function sichtbareBereiche(rollen: readonly Rolle[]): Bereich[] {
 export function istRolle(wert: string): wert is Rolle {
   return (ROLLEN as readonly string[]).includes(wert);
 }
+
+/**
+ * Preise (Einstand, Kalkulation) sieht nur, wer Finanzen mindestens lesen darf:
+ * Geschäftsleitung, Auftragsabwicklung, Buchhaltung/Personal, Administrator.
+ * Werkstatt und Montage sehen Artikel ohne Preise (Entscheid Burak 16.12.2026, offene Frage 15).
+ */
+export function darfPreiseSehen(rollen: readonly Rolle[]): boolean {
+  return darf(rollen, "finanzen", "lesen");
+}

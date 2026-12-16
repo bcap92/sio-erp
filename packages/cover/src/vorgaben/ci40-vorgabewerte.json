@@ -1,0 +1,530 @@
+[
+ {
+  "schluessel": "cover.ci40_00",
+  "bereich": "cover_technik",
+  "bezeichnung": "Verhältnis Breite/Höhe",
+  "einheit": null,
+  "herkunft": "Ci40 Vorgabewert 0 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "0.1"
+ },
+ {
+  "schluessel": "cover.ci40_01",
+  "bereich": "cover_technik",
+  "bezeichnung": "max Glasbreite",
+  "einheit": "mm",
+  "herkunft": "Ci40 Vorgabewert 1 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "1500"
+ },
+ {
+  "schluessel": "cover.ci40_02",
+  "bereich": "cover_technik",
+  "bezeichnung": "min. Rollenabstand über Mitte bei letztem Element",
+  "einheit": "mm",
+  "herkunft": "Ci40 Vorgabewert 2 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "50"
+ },
+ {
+  "schluessel": "cover.ci40_03",
+  "bereich": "cover_technik",
+  "bezeichnung": "max. Rollenabstand bei erstem schiebbarem Flügel",
+  "einheit": "mm",
+  "herkunft": "Ci40 Vorgabewert 3 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "950"
+ },
+ {
+  "schluessel": "cover.ci40_04",
+  "bereich": "cover_technik",
+  "bezeichnung": "Abstand Rolle am Anfang, Element > 1",
+  "einheit": "mm",
+  "herkunft": "Ci40 Vorgabewert 4 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "8"
+ },
+ {
+  "schluessel": "cover.ci40_05",
+  "bereich": "cover_technik",
+  "bezeichnung": "Differenzmass für Berechnung Rollenabstand",
+  "einheit": "mm",
+  "herkunft": "Ci40 Vorgabewert 5 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "30"
+ },
+ {
+  "schluessel": "cover.ci40_06",
+  "bereich": "cover_technik",
+  "bezeichnung": "Ueberstand GRP",
+  "einheit": "mm",
+  "herkunft": "Ci40 Vorgabewert 6 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "1.5"
+ },
+ {
+  "schluessel": "cover.ci40_07",
+  "bereich": "cover_technik",
+  "bezeichnung": "Abstand Aussenkante LP zu Innenkante Glas",
+  "einheit": "mm",
+  "herkunft": "Ci40 Vorgabewert 7 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "25.9"
+ },
+ {
+  "schluessel": "cover.ci40_08",
+  "bereich": "cover_technik",
+  "bezeichnung": "Glasabstand Ecke",
+  "einheit": "mm",
+  "herkunft": "Ci40 Vorgabewert 8 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "1.5"
+ },
+ {
+  "schluessel": "cover.ci40_09",
+  "bereich": "cover_technik",
+  "bezeichnung": "Fasenbreite Glas",
+  "einheit": "mm",
+  "herkunft": "Ci40 Vorgabewert 9 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "1.2"
+ },
+ {
+  "schluessel": "cover.ci40_10",
+  "bereich": "cover_technik",
+  "bezeichnung": "Drehpunkt OE, Öffnungsrichtung nach aussen",
+  "einheit": "mm",
+  "herkunft": "Ci40 Vorgabewert 10 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "23.5"
+ },
+ {
+  "schluessel": "cover.ci40_11",
+  "bereich": "cover_technik",
+  "bezeichnung": "Breite OE ist abhängig vom Verschlusstyp",
+  "einheit": null,
+  "herkunft": "Ci40 Vorgabewert 11 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "0"
+ },
+ {
+  "schluessel": "cover.ci40_13",
+  "bereich": "cover_technik",
+  "bezeichnung": "Schenkellänge Anschlagbock Ecke 90°",
+  "einheit": "mm",
+  "herkunft": "Ci40 Vorgabewert 13 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "29"
+ },
+ {
+  "schluessel": "cover.ci40_15",
+  "bereich": "cover_technik",
+  "bezeichnung": "Drehpunkt OE, Oeffnungsrichtung nach innen",
+  "einheit": "mm",
+  "herkunft": "Ci40 Vorgabewert 15 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "23.5"
+ },
+ {
+  "schluessel": "cover.ci40_16",
+  "bereich": "cover_technik",
+  "bezeichnung": "Abstand GRP zu LP bei Oeffnungsflügel",
+  "einheit": "mm",
+  "herkunft": "Ci40 Vorgabewert 16 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "1.5"
+ },
+ {
+  "schluessel": "cover.ci40_17",
+  "bereich": "cover_technik",
+  "bezeichnung": "Abstand GRP zu LP bei Festflügel",
+  "einheit": "mm",
+  "herkunft": "Ci40 Vorgabewert 17 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "0.5"
+ },
+ {
+  "schluessel": "cover.ci40_18",
+  "bereich": "cover_technik",
+  "bezeichnung": "Abstand Bohrung Rolle zu Kante GRP",
+  "einheit": "mm",
+  "herkunft": "Ci40 Vorgabewert 18 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "24.2"
+ },
+ {
+  "schluessel": "cover.ci40_19",
+  "bereich": "cover_technik",
+  "bezeichnung": "Spalt für OE",
+  "einheit": "mm",
+  "herkunft": "Ci40 Vorgabewert 19 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "1.5"
+ },
+ {
+  "schluessel": "cover.ci40_20",
+  "bereich": "cover_technik",
+  "bezeichnung": "zusätzlicher Korrekturwert fuer die Berechnung der Elementbreite",
+  "einheit": "mm",
+  "herkunft": "Ci40 Vorgabewert 20 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "2"
+ },
+ {
+  "schluessel": "cover.ci40_21",
+  "bereich": "cover_technik",
+  "bezeichnung": "Abstand Systemline zu Laufachse Rollen",
+  "einheit": "mm",
+  "herkunft": "Ci40 Vorgabewert 21 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "20.5"
+ },
+ {
+  "schluessel": "cover.ci40_22",
+  "bereich": "cover_technik",
+  "bezeichnung": "Abstand Unterkante Glasprof. zu Oberkante unteres Profile (DIFB)",
+  "einheit": "mm",
+  "herkunft": "Ci40 Vorgabewert 22 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "4"
+ },
+ {
+  "schluessel": "cover.ci40_23",
+  "bereich": "cover_technik",
+  "bezeichnung": "Abstand Unterkante Element zu Oberkante unteres Profil (DIFC)",
+  "einheit": "mm",
+  "herkunft": "Ci40 Vorgabewert 23 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "21"
+ },
+ {
+  "schluessel": "cover.ci40_24",
+  "bereich": "cover_technik",
+  "bezeichnung": "Abstand Seitenkante Glas von Seitenkante Glasprofil (DIFD)",
+  "einheit": "mm",
+  "herkunft": "Ci40 Vorgabewert 24 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "1.5"
+ },
+ {
+  "schluessel": "cover.ci40_25",
+  "bereich": "cover_technik",
+  "bezeichnung": "Abstand Oberkante Glassprofil zu Unterkante oberes Profil (DIFE)",
+  "einheit": "mm",
+  "herkunft": "Ci40 Vorgabewert 25 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "4"
+ },
+ {
+  "schluessel": "cover.ci40_26",
+  "bereich": "cover_technik",
+  "bezeichnung": "Abstand Oberkante Element zu Unterkante oberes Profil (DIFF)",
+  "einheit": "mm",
+  "herkunft": "Ci40 Vorgabewert 26 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "21"
+ },
+ {
+  "schluessel": "cover.ci40_27",
+  "bereich": "cover_technik",
+  "bezeichnung": "Schnittwinkel GRP",
+  "einheit": "Grad",
+  "herkunft": "Ci40 Vorgabewert 27 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "5"
+ },
+ {
+  "schluessel": "cover.ci40_28",
+  "bereich": "cover_technik",
+  "bezeichnung": "Abstand Bohrung Rolle zu Anfang Rollenschuh",
+  "einheit": "mm",
+  "herkunft": "Ci40 Vorgabewert 28 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "8"
+ },
+ {
+  "schluessel": "cover.ci40_29",
+  "bereich": "cover_technik",
+  "bezeichnung": "Differenz zwischen Höhe Flügel und Klebetischmass",
+  "einheit": "mm",
+  "herkunft": "Ci40 Vorgabewert 29 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "50"
+ },
+ {
+  "schluessel": "cover.ci40_30",
+  "bereich": "cover_technik",
+  "bezeichnung": "Einstellmass Öffnungsflügel für Rollenplan",
+  "einheit": "mm",
+  "herkunft": "Ci40 Vorgabewert 30 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "5"
+ },
+ {
+  "schluessel": "cover.ci40_31",
+  "bereich": "cover_technik",
+  "bezeichnung": "Abstand Bohrung Rolle zu Kante GRP bei Festflügel",
+  "einheit": "mm",
+  "herkunft": "Ci40 Vorgabewert 31 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "25"
+ },
+ {
+  "schluessel": "cover.ci40_32",
+  "bereich": "cover_technik",
+  "bezeichnung": "Abstand Sperrschraube",
+  "einheit": "mm",
+  "herkunft": "Ci40 Vorgabewert 32 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "22"
+ },
+ {
+  "schluessel": "cover.ci40_33",
+  "bereich": "cover_technik",
+  "bezeichnung": "Drehpunkt festes Startelement",
+  "einheit": "mm",
+  "herkunft": "Ci40 Vorgabewert 33 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "100"
+ },
+ {
+  "schluessel": "cover.ci40_34",
+  "bereich": "cover_technik",
+  "bezeichnung": "zusaetzliche Laenge am Profileende für Abschlussplatte und Niet",
+  "einheit": "mm",
+  "herkunft": "Ci40 Vorgabewert 34 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "4"
+ },
+ {
+  "schluessel": "cover.ci40_35",
+  "bereich": "cover_technik",
+  "bezeichnung": "min Abstand für Ausschnitt",
+  "einheit": "mm",
+  "herkunft": "Ci40 Vorgabewert 35 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "80"
+ },
+ {
+  "schluessel": "cover.ci40_36",
+  "bereich": "cover_technik",
+  "bezeichnung": "Zusatzkorrektur für Anschlagzapfen",
+  "einheit": "mm",
+  "herkunft": "Ci40 Vorgabewert 36 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "0"
+ },
+ {
+  "schluessel": "cover.ci40_37",
+  "bereich": "cover_technik",
+  "bezeichnung": "min. Abstand Anschlagzapfen/Rolle zu Ende GRP",
+  "einheit": "mm",
+  "herkunft": "Ci40 Vorgabewert 37 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "25"
+ },
+ {
+  "schluessel": "cover.ci40_38",
+  "bereich": "cover_technik",
+  "bezeichnung": "Fase Rollenschuh",
+  "einheit": "mm",
+  "herkunft": "Ci40 Vorgabewert 38 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "5"
+ },
+ {
+  "schluessel": "cover.ci40_39",
+  "bereich": "cover_technik",
+  "bezeichnung": "Breite Rollenschuh",
+  "einheit": "mm",
+  "herkunft": "Ci40 Vorgabewert 39 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "12.2"
+ },
+ {
+  "schluessel": "cover.ci40_40",
+  "bereich": "cover_technik",
+  "bezeichnung": "Länge Rollenschuh Alu",
+  "einheit": "mm",
+  "herkunft": "Ci40 Vorgabewert 40 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "60"
+ },
+ {
+  "schluessel": "cover.ci40_41",
+  "bereich": "cover_technik",
+  "bezeichnung": "Länge Rollenschuh PE",
+  "einheit": "mm",
+  "herkunft": "Ci40 Vorgabewert 41 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "60"
+ },
+ {
+  "schluessel": "cover.ci40_42",
+  "bereich": "cover_technik",
+  "bezeichnung": "Nutbreite fuer Positionierung Rollenschuh",
+  "einheit": "mm",
+  "herkunft": "Ci40 Vorgabewert 42 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "6"
+ },
+ {
+  "schluessel": "cover.ci40_43",
+  "bereich": "cover_technik",
+  "bezeichnung": "Durchmesser Anschlagzapfen",
+  "einheit": "mm",
+  "herkunft": "Ci40 Vorgabewert 43 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "30"
+ },
+ {
+  "schluessel": "cover.ci40_44",
+  "bereich": "cover_technik",
+  "bezeichnung": "Fasenbreite Rollenschuh",
+  "einheit": "mm",
+  "herkunft": "Ci40 Vorgabewert 44 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "3.5"
+ },
+ {
+  "schluessel": "cover.ci40_45",
+  "bereich": "cover_technik",
+  "bezeichnung": "Breite Anschlag",
+  "einheit": "mm",
+  "herkunft": "Ci40 Vorgabewert 45 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "28"
+ },
+ {
+  "schluessel": "cover.ci40_46",
+  "bereich": "cover_technik",
+  "bezeichnung": "Länge Anschlag 25mm",
+  "einheit": "mm",
+  "herkunft": "Ci40 Vorgabewert 46 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "15"
+ },
+ {
+  "schluessel": "cover.ci40_47",
+  "bereich": "cover_technik",
+  "bezeichnung": "Länge Anschlag 8mm",
+  "einheit": "mm",
+  "herkunft": "Ci40 Vorgabewert 47 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "15"
+ },
+ {
+  "schluessel": "cover.ci40_50",
+  "bereich": "cover_technik",
+  "bezeichnung": "Höhe Anschlag",
+  "einheit": "mm",
+  "herkunft": "Ci40 Vorgabewert 50 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "20"
+ },
+ {
+  "schluessel": "cover.ci40_52",
+  "bereich": "cover_technik",
+  "bezeichnung": "Abstand Sperrschraube (unten) zu Drehpunkt",
+  "einheit": "mm",
+  "herkunft": "Ci40 Vorgabewert 52 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "2"
+ },
+ {
+  "schluessel": "cover.ci40_53",
+  "bereich": "cover_technik",
+  "bezeichnung": "Abstand Sperrblech (oben) zu Drehpunkt",
+  "einheit": "mm",
+  "herkunft": "Ci40 Vorgabewert 53 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "2"
+ },
+ {
+  "schluessel": "cover.ci40_57",
+  "bereich": "cover_technik",
+  "bezeichnung": "Rollenschuh mit Stift auf rechter Seite, für  Öffnung nach innen",
+  "einheit": "Typ-Nr.",
+  "herkunft": "Ci40 Vorgabewert 57 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "104"
+ },
+ {
+  "schluessel": "cover.ci40_58",
+  "bereich": "cover_technik",
+  "bezeichnung": "Rollenschuh mit Stift auf linker Seite, für Öffng nach innen",
+  "einheit": "Typ-Nr.",
+  "herkunft": "Ci40 Vorgabewert 58 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "105"
+ },
+ {
+  "schluessel": "cover.ci40_59",
+  "bereich": "cover_technik",
+  "bezeichnung": "Rollenschuh mit Stift auf rechter Seite, für Öffng nach aussen",
+  "einheit": "Typ-Nr.",
+  "herkunft": "Ci40 Vorgabewert 59 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "106"
+ },
+ {
+  "schluessel": "cover.ci40_60",
+  "bereich": "cover_technik",
+  "bezeichnung": "Rollenschuh mit Stift auf linker Seite, für Öffng nach aussen",
+  "einheit": "Typ-Nr.",
+  "herkunft": "Ci40 Vorgabewert 60 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "107"
+ },
+ {
+  "schluessel": "cover.ci40_61",
+  "bereich": "cover_technik",
+  "bezeichnung": "Überstand erstes OE",
+  "einheit": "mm",
+  "herkunft": "Ci40 Vorgabewert 61 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "1.5"
+ },
+ {
+  "schluessel": "cover.ci40_62",
+  "bereich": "cover_technik",
+  "bezeichnung": "Länge Anschlag Typ 3",
+  "einheit": "mm",
+  "herkunft": "Ci40 Vorgabewert 62 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "15"
+ },
+ {
+  "schluessel": "cover.ci40_64",
+  "bereich": "cover_technik",
+  "bezeichnung": "Abstand Entlüftungsbohrung zu Mitte Glas",
+  "einheit": "mm",
+  "herkunft": "Ci40 Vorgabewert 64 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "20"
+ },
+ {
+  "schluessel": "cover.ci40_65",
+  "bereich": "cover_technik",
+  "bezeichnung": "Vorbotener Bereich am Element für Profilstoss",
+  "einheit": "mm",
+  "herkunft": "Ci40 Vorgabewert 65 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "200"
+ },
+ {
+  "schluessel": "cover.ci40_66",
+  "bereich": "cover_technik",
+  "bezeichnung": "Verbotener Bereich am Element fuer Profilstoss",
+  "einheit": "mm",
+  "herkunft": "Ci40 Vorgabewert 66 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "200"
+ },
+ {
+  "schluessel": "cover.ci40_67",
+  "bereich": "cover_technik",
+  "bezeichnung": "min. Abstand Ausschnitt zum Ende einer Seite - aussen",
+  "einheit": "mm",
+  "herkunft": "Ci40 Vorgabewert 67 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "100"
+ },
+ {
+  "schluessel": "cover.ci40_68",
+  "bereich": "cover_technik",
+  "bezeichnung": "min. Abstand Ausschnitt zum Ende einer Seite - innen",
+  "einheit": "mm",
+  "herkunft": "Ci40 Vorgabewert 68 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "100"
+ },
+ {
+  "schluessel": "cover.ci40_71",
+  "bereich": "cover_technik",
+  "bezeichnung": "Abstand Flügelarretierung zu Mitte Rolle",
+  "einheit": "mm",
+  "herkunft": "Ci40 Vorgabewert 71 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "7.8"
+ },
+ {
+  "schluessel": "cover.ci40_77",
+  "bereich": "cover_technik",
+  "bezeichnung": "Länge Führungsprofil 65mm",
+  "einheit": "mm",
+  "herkunft": "Ci40 Vorgabewert 77 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "65"
+ },
+ {
+  "schluessel": "cover.ci40_78",
+  "bereich": "cover_technik",
+  "bezeichnung": "Länge Führungsprofil 35mm",
+  "einheit": "mm",
+  "herkunft": "Ci40 Vorgabewert 78 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "35"
+ },
+ {
+  "schluessel": "cover.ci40_79",
+  "bereich": "cover_technik",
+  "bezeichnung": "Länge Führungsprofil 30mm",
+  "einheit": "mm",
+  "herkunft": "Ci40 Vorgabewert 79 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "30"
+ },
+ {
+  "schluessel": "cover.ci40_80",
+  "bereich": "cover_technik",
+  "bezeichnung": "Kammbreite Führungsprofil 65mm",
+  "einheit": "mm",
+  "herkunft": "Ci40 Vorgabewert 80 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "45"
+ },
+ {
+  "schluessel": "cover.ci40_81",
+  "bereich": "cover_technik",
+  "bezeichnung": "Rundungswert für Bestellung Glas",
+  "einheit": null,
+  "herkunft": "Ci40 Vorgabewert 81 (Protokoll 24.10.2026), ungeprüft",
+  "wert": "0.7"
+ }
+]
