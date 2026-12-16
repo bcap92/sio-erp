@@ -188,3 +188,10 @@ export async function preisVerlauf(db: Db, artikelId: string) {
     .where(eq(artikelPreis.artikelId, artikelId))
     .orderBy(desc(artikelPreis.gueltigAb), asc(artikelPreis.preisart));
 }
+
+/** Ein Artikel mit Stammdaten (für die Detailseite). */
+export async function artikelLesen(db: Db, id: string) {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
+  const [a] = await db.select().from(artikel).where(eq(artikel.id, id)).limit(1);
+  return a ?? null;
+}
