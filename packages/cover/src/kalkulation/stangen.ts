@@ -1,6 +1,6 @@
 import type { Rappen } from "../einheiten";
 import { beschichtungRoh, type Preisgruppe } from "./beschichtung";
-import { aufRappen, pruefeMm, pruefeRappen } from "./grundlagen";
+import { aufRappen, pruefeMm, pruefeRappen, waehle } from "./grundlagen";
 
 /**
  * Zusammenzug der Profilstangen eines Auftrags (Ci40: erster Teil von CalculationPre).
@@ -11,10 +11,11 @@ import { aufRappen, pruefeMm, pruefeRappen } from "./grundlagen";
  *   3. Transportkosten Beschichtung auf die Laufmeter der transportrelevanten Farben umlegen
  *   4. je Stange: Profilpreis + Beschichtung (× Erfolgsfaktor Oberfläche) + Transportanteil
  *
- * Abweichungen von der Preisgruppen-Regel, die Ci40 hier so rechnet (offene Frage 11):
- *   - Profil und Beschichtung je Stange werden auf die NOMINALLÄNGE gerechnet, nicht auf die verrechnete Länge der Preisgruppe.
- *   - Der Transportanteil je Stange wird auf die VERWENDETE Länge gerechnet, die Umlage auf die verrechnete Länge der Farbe.
- *     Wird pro Farbe die ganze Stange verrechnet, ist die Summe der Transportanteile kleiner als die Transportkosten.
+ * Entscheid Burak 16.12.2026 (offene Frage 11, korrigiert gegenüber Ci40):
+ *   - Profil und Beschichtung je Stange werden auf die Länge gerechnet, die die Preisgruppe der Farbe verrechnet
+ *     (ganze Stange, verwendet oder nominal). So ist die Beschichtung einer Farbe genau einmal verteilt.
+ *   - Der Transportanteil je Stange wird auf dieselbe Länge gerechnet wie die Umlage; die Transportkosten werden ganz verteilt.
+ * Der Preis pro Meter bezieht sich weiterhin auf die Nominallänge (Länge, die in den Positionen verbaut wird).
  */
 
 export interface AuftragsStange {
@@ -111,10 +112,12 @@ export function stangenpreise(
     stangen: gruppiert.map((s) => {
       if (s.nominal === 0) throw new RangeError(`Nominallänge 0 bei ${s.artikel} ${s.farbe}`);
       const b = jeFarbe.get(s.farbe)!;
-      const flaeche = ((b.flaechenbezug === "gesamt" ? s.flaecheProMeter : s.eloxiertProMeter) * s.nominal) / 1000;
+      const laenge = waehle(b, s);
+      const transportLaenge = b.unbenutzteLaengeEinschliessen ? s.stange : s.verwendet;
+      const flaeche = ((b.flaechenbezug === "gesamt" ? s.flaecheProMeter : s.eloxiertProMeter) * laenge) / 1000;
       const beschichtung =
-        flaeche * b.proM2 * firma.erfolgsfaktorOberflaeche + (b.transportrelevant ? (s.verwendet / 1000) * transportProMeter : 0);
-      const profil = ((s.preisProMeter * s.nominal) / 1000) * firma.erfolgsfaktorProfil;
+        flaeche * b.proM2 * firma.erfolgsfaktorOberflaeche + (b.transportrelevant ? (transportLaenge / 1000) * transportProMeter : 0);
+      const profil = ((s.preisProMeter * laenge) / 1000) * firma.erfolgsfaktorProfil;
       const total = profil + beschichtung;
       const proMeterGenau = (total / s.nominal) * 1000;
       return {

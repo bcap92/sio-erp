@@ -30,7 +30,7 @@ export interface PositionsEingabe {
   profile: { artikel: string; farbe: string; laenge: number }[];
   /** Ungerundete Glaspreise der aktiven Felder in Rappen (glaspreisRoh().preis) und Glasmasse */
   felder: { glaspreis: number; breite: number; hoehe: number }[];
-  /** Teile, Schlösser und Dichtungen der Position, bereits mit Menge, in Rappen */
+  /** Teile, Schlösser und Dichtungen für EIN Stück der Position, in Rappen */
   teile: number[];
 }
 
@@ -44,8 +44,8 @@ export interface PositionsErgebnis {
 }
 
 /**
- * Preis einer Auftragsposition wie Ci40 CalculationPre (priceOrderPos).
- * Ci40 multipliziert Profile und Glas mit der Positionsmenge, Teile und Seitenpauschalen aber nicht (offene Frage 12).
+ * Preis einer Auftragsposition (Idee aus Ci40 CalculationPre).
+ * Entscheid Burak 16.12.2026 (offene Frage 12, korrigiert gegenüber Ci40): alle Anteile mal Positionsmenge.
  */
 export function positionspreis(e: PositionsEingabe, stangen: StangenPreis[], pauschalen: SeitenPauschalen): PositionsErgebnis {
   if (!Number.isInteger(e.menge) || e.menge < 0) throw new RangeError(`Positionsmenge: ganze Zahl erwartet, erhalten ${e.menge}`);
@@ -66,9 +66,9 @@ export function positionspreis(e: PositionsEingabe, stangen: StangenPreis[], pau
   let teile = 0;
   for (const t of e.teile) {
     pruefeRappen("teile", t);
-    teile += t;
+    teile += t * e.menge;
   }
-  const pauschal = e.seiten.reduce((s, l) => s + seitenpauschalenRoh(l, pauschalen), 0);
+  const pauschal = e.seiten.reduce((s, l) => s + seitenpauschalenRoh(l, pauschalen), 0) * e.menge;
   return {
     preis: aufRappen(profile + glas + teile + pauschal),
     anteile: { profile: aufRappen(profile), glas: aufRappen(glas), teile: aufRappen(teile), pauschalen: aufRappen(pauschal) },
