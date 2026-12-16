@@ -8,6 +8,13 @@
       "when": 1797451787091,
       "tag": "0000_grundlage",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797454167536,
+      "tag": "0001_artikelstamm",
+      "breakpoints": true
     }
   ]
 }

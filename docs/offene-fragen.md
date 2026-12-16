@@ -15,3 +15,7 @@
 | 11 | Kalkulation Stangen: Ci40 rechnet Profil und Beschichtung je Stange auf die Nominallänge und verteilt die Transportkosten nicht vollständig | Burak | ENTSCHIEDEN 16.12.: korrigiert, verrechnete Länge der Preisgruppe, Transport ganz verteilt |
 | 12 | Positionspreis: Ci40 multipliziert Teile und Seitenpauschalen nicht mit der Positionsmenge | Burak | ENTSCHIEDEN 16.12.: korrigiert, alles mal Positionsmenge |
 | 13 | Angebotssumme: Erfolgsfaktor COVER, Arbeitsstunden, Versandkosten und Rabatt rechnet Ci40 in einer Oberfläche, deren Quellcode nicht im Ordner liegt. Wie wird heute das Angebot aus den Positionspreisen gebildet? | Burak / André Hürst | offen |
+| 14 | Artikelstamm: reichen die Einheiten Stk, m, m², kg, oder braucht es weitere (Set, Paar, Liter)? | Burak | offen |
+| 15 | Dürfen Werkstatt und Montage im Artikelstamm Preise sehen (heute: alle mit Leserecht Material sehen Preise)? | Burak | offen |
+| 16 | Ci40-Vorgabewerte (66 technische Masse, Stand 24.10.2026) einzeln prüfen; einige sind Zehntelmillimeter (z. B. 25.9 mm). Werden technische Masse in 0.1 mm geführt? | Burak / Werkstatt | offen |
+| 17 | Lieferanten mit Bestellnummer und Preis je Artikel folgen mit dem Kontaktstamm (Soll-Konzept). Reicht bis dahin ein Einstandspreis je Artikel? | Burak | offen |
