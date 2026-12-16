@@ -8,3 +8,5 @@
 | 4 | Exaktes Format der Projektnummer (Trennzeichen, Stellen) | Burak | offen |
 | 5 | Quellcode der Ci40-Dienste (Pick-by-Light, Mailarchiv) | André Hürst / PLMC | offen |
 | 6 | Zwei-Faktor-Anmeldung für Montage-Konten (App oder SMS?) | Burak | offen |
+| 7 | Zuschnitt: Schnittbreite (Sägeblatt), Anschnitt an den Stangenenden und Mindestrest berücksichtigen? Ci40 rechnet ohne. Werden Reststücke ins Lager zurückgebucht? | Burak / Werkstatt | offen |
+| 8 | Welche Ci40-Zuschnittlösung wird heute an die Maschine gegeben (Schranke, beste Länge oder absolut beste)? Neu: kürzeste Gesamtlänge als Empfehlung | Burak | offen |
