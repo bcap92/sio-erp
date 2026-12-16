@@ -7,7 +7,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { aktuelleSitzung } from "@/lib/sitzung";
 import { prozentZuBasispunkte } from "../kontakte/kontakte";
-import { belegAbschliessen, belegKopfAendern, offerteAnlegen, positionEntfernen, positionHinzufuegen } from "./belege";
+import { BELEG_ART_NAMEN, belegAbschliessen, belegKopfAendern, folgebelegAnlegen, offerteAnlegen, positionEntfernen, positionHinzufuegen } from "./belege";
 import { mengeLesen } from "./berechnung";
 
 export interface BelegStatusMeldung {
@@ -101,4 +101,16 @@ export async function abschliessen(_v: BelegStatusMeldung, form: FormData): Prom
   const e = await belegAbschliessen(db as unknown as Db, w, belegId);
   revalidatePath(`/belege/${belegId}`);
   return e.ok ? { meldung: "Abgeschlossen." } : { fehler: e.fehler };
+}
+
+export async function folgebelegNeu(_v: BelegStatusMeldung, form: FormData): Promise<BelegStatusMeldung> {
+  const w = await wer();
+  if (!w) return NICHT_ANGEMELDET;
+  const quelleId = String(form.get("quelleId") ?? "");
+  const art = String(form.get("art") ?? "");
+  if (!(art in BELEG_ART_NAMEN)) return { fehler: "Unbekannte Belegart." };
+  const e = await folgebelegAnlegen(db as unknown as Db, w, quelleId, art as keyof typeof BELEG_ART_NAMEN);
+  if (!e.ok) return { fehler: e.fehler };
+  revalidatePath(`/belege/${quelleId}`);
+  redirect(`/belege/${e.wert.id}`);
 }

@@ -10,9 +10,11 @@ import { BELEG_ART_NAMEN, BELEG_STATUS_NAMEN, belegLesen } from "@/module/belege
 import { mengeText } from "@/module/belege/berechnung";
 import { basispunkteAnzeigen } from "@/module/kontakte/kontakte";
 import { artikelListe } from "@/module/material/artikel";
-import { AbschliessenFormular, KopfFormular, PositionFormular, PositionWegFormular } from "../formulare";
+import { AbschliessenFormular, FolgebelegFormular, KopfFormular, PositionFormular, PositionWegFormular } from "../formulare";
 
 export const dynamic = "force-dynamic";
+
+const FOLGE_TITEL: Partial<Record<string, string>> = { auftragsbestaetigung: "Auftragsbestätigung erstellen", offerte: "Neue Variante der Offerte" };
 
 const chf = (r: number | null) => (r === null ? "" : formatChf(rappen(r)));
 
@@ -27,6 +29,7 @@ export default async function Beleg({ params }: { params: Promise<{ id: string }
   const bearbeiten = b.status === "entwurf" && preise && darf(sitzung.rollen, "belege", "bearbeiten");
   const artikel = bearbeiten ? await artikelListe(db as unknown as Db, "", b.datum, false) : [];
   const t = b.total;
+  const folgen = preise && darf(sitzung.rollen, "belege", "bearbeiten") ? b.folgearten : [];
 
   return (
     <Rahmen sitzung={sitzung}>
@@ -42,11 +45,25 @@ export default async function Beleg({ params }: { params: Promise<{ id: string }
         {[b.titel, `an ${b.empfaenger?.name ?? "?"}`, `vom ${b.datum}`, BELEG_STATUS_NAMEN[b.status]].join(" · ")}
         {b.projekt && ` · Projekt ${b.projekt.nummer}`}
       </p>
-      {(b.einleitung || b.schluss) && !bearbeiten && (
-        <div className="mt-4 max-w-3xl space-y-2 text-sm whitespace-pre-line">
-          {b.einleitung && <p>{b.einleitung}</p>}
-        </div>
+      {(b.vorgaenger || b.nachfolger.length > 0) && (
+        <p className="mt-1 text-sm text-neutral-600">
+          {b.vorgaenger && (
+            <>
+              {"aus "}
+              <Link href={`/belege/${b.vorgaenger.id}`} className="underline">{`${BELEG_ART_NAMEN[b.vorgaenger.art]} ${b.vorgaenger.nummer}`}</Link>
+            </>
+          )}
+          {b.vorgaenger && b.nachfolger.length > 0 && " · "}
+          {b.nachfolger.length > 0 && "weiter in "}
+          {b.nachfolger.map((n, i) => (
+            <span key={n.id}>
+              {i > 0 && ", "}
+              <Link href={`/belege/${n.id}`} className="underline">{`${BELEG_ART_NAMEN[n.art]} ${n.nummer}`}</Link>
+            </span>
+          ))}
+        </p>
       )}
+      {b.einleitung && !bearbeiten && <p className="mt-4 max-w-3xl text-sm whitespace-pre-line">{b.einleitung}</p>}
 
       <table className="mt-6 w-full max-w-5xl border-collapse text-sm">
         <thead>
@@ -93,6 +110,14 @@ export default async function Beleg({ params }: { params: Promise<{ id: string }
             <tr className="border-t font-semibold"><td className="pr-6 pt-1">Total CHF</td><td className="pt-1 text-right">{chf(t.totalGerundet)}</td></tr>
           </tbody>
         </table>
+      )}
+
+      {b.schluss && !bearbeiten && <p className="mt-4 max-w-3xl text-sm whitespace-pre-line">{b.schluss}</p>}
+
+      {folgen.length > 0 && (
+        <div className="mt-8 flex flex-wrap gap-3">
+          {folgen.map((art) => <FolgebelegFormular key={art} quelleId={b.id} art={art} titel={FOLGE_TITEL[art] ?? BELEG_ART_NAMEN[art]} />)}
+        </div>
       )}
 
       {bearbeiten && (
