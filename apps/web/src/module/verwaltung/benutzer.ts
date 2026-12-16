@@ -1,6 +1,6 @@
 import { benutzerRolle, protokoll, user, type Db } from "@sio/db";
 import { ROLLEN, istRolle, rollenZuteilen, type Person, type Rolle, type ZuteilungsErgebnis } from "@sio/rechte";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 
 export interface BenutzerMitRollen {
   id: string;
@@ -92,4 +92,17 @@ export async function hatRolle(db: Db, benutzerId: string, rolle: Rolle): Promis
     .where(and(eq(benutzerRolle.benutzerId, benutzerId), eq(benutzerRolle.rolle, rolle)))
     .limit(1);
   return z.length > 0;
+}
+
+/** Für andere Module: Mitarbeitende mit mindestens einer Rolle (z. B. Zuständige im Projekt). */
+export async function mitarbeitendeAuswahl(db: Db): Promise<{ id: string; name: string }[]> {
+  const mitRolle = new Set((await db.select({ id: benutzerRolle.benutzerId }).from(benutzerRolle)).map((r) => r.id));
+  return (await db.select({ id: user.id, name: user.name }).from(user).orderBy(user.name)).filter((u) => mitRolle.has(u.id));
+}
+
+/** Für andere Module: Namen zu Benutzer-IDs. */
+export async function benutzerNamen(db: Db, ids: string[]): Promise<Map<string, string>> {
+  if (ids.length === 0) return new Map();
+  const r = await db.select({ id: user.id, name: user.name }).from(user).where(inArray(user.id, [...new Set(ids)]));
+  return new Map(r.map((u) => [u.id, u.name]));
 }

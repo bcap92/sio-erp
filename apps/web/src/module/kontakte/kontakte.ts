@@ -424,3 +424,24 @@ export async function kontaktNamen(db: Db, ids: string[]): Promise<Map<string, {
   const r = await db.select().from(kontakt).where(inArray(kontakt.id, [...new Set(ids)]));
   return new Map(r.map((k) => [k.id, { nummer: k.nummer, name: anzeigename(k) }]));
 }
+
+/** Für andere Module: welche der IDs sind aktive Kontakte? */
+export async function aktiveKontakte(db: Db, ids: string[]): Promise<Set<string>> {
+  const gueltig = ids.filter((i) => /^[0-9a-f-]{36}$/i.test(i));
+  if (gueltig.length === 0) return new Set();
+  const r = await db.select({ id: kontakt.id }).from(kontakt).where(and(inArray(kontakt.id, gueltig), eq(kontakt.aktiv, true)));
+  return new Set(r.map((x) => x.id));
+}
+
+/** Für andere Module: aktive Kontakte zur Auswahl, optional nur mit einer Rolle. */
+export async function kontakteAuswahl(db: Db, rolle?: KontaktRolle): Promise<{ id: string; nummer: number; name: string; ort: string | null }[]> {
+  const basis = db.select({ id: kontakt.id, nummer: kontakt.nummer, name: kontakt.name, vorname: kontakt.vorname, art: kontakt.art, ort: kontakt.ort }).from(kontakt);
+  const zeilen = rolle
+    ? await basis
+        .innerJoin(kontaktRolle, and(eq(kontaktRolle.kontaktId, kontakt.id), eq(kontaktRolle.rolle, rolle)))
+        .where(eq(kontakt.aktiv, true))
+        .orderBy(asc(kontakt.suchname))
+        .limit(2000)
+    : await basis.where(eq(kontakt.aktiv, true)).orderBy(asc(kontakt.suchname)).limit(2000);
+  return zeilen.map((k) => ({ id: k.id, nummer: k.nummer, name: anzeigename(k), ort: k.ort }));
+}

@@ -2,3 +2,4 @@ export * from "./auth";
 export * from "./sio";
 export * from "./material";
 export * from "./kontakte";
+export * from "./projekte";
