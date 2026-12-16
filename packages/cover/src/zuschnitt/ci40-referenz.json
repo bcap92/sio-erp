@@ -1,0 +1,307 @@
+{
+ "quelle": "Ausgabe des Ci40-Originalcodes (CuttingStock.Solve), erzeugt am 16.12.2026; nur Ein- und Ausgabewerte, kein Ci40-Code",
+ "faelle": [
+  {
+   "name": "eine Stangenlaenge, wenige Teile",
+   "stangen": [
+    6000
+   ],
+   "teile": [
+    {
+     "id": "A",
+     "laenge": 2450,
+     "anzahl": 2
+    },
+    {
+     "id": "B",
+     "laenge": 1200,
+     "anzahl": 3
+    },
+    {
+     "id": "C",
+     "laenge": 800,
+     "anzahl": 2
+    }
+   ],
+   "ci40": {
+    "schranke": [
+     {
+      "stange": 6000,
+      "teile": [
+       2450,
+       2450,
+       800
+      ]
+     },
+     {
+      "stange": 6000,
+      "teile": [
+       1200,
+       1200,
+       1200,
+       800
+      ]
+     }
+    ],
+    "beste_laenge": null
+   }
+  },
+  {
+   "name": "genau passend",
+   "stangen": [
+    6000
+   ],
+   "teile": [
+    {
+     "id": "A",
+     "laenge": 3000,
+     "anzahl": 4
+    }
+   ],
+   "ci40": {
+    "schranke": [
+     {
+      "stange": 6000,
+      "teile": [
+       3000,
+       3000
+      ]
+     },
+     {
+      "stange": 6000,
+      "teile": [
+       3000,
+       3000
+      ]
+     }
+    ],
+    "beste_laenge": null
+   }
+  },
+  {
+   "name": "zwei Stangenlaengen",
+   "stangen": [
+    6500,
+    4000
+   ],
+   "teile": [
+    {
+     "id": "A",
+     "laenge": 2200,
+     "anzahl": 3
+    },
+    {
+     "id": "B",
+     "laenge": 1450,
+     "anzahl": 2
+    },
+    {
+     "id": "C",
+     "laenge": 900,
+     "anzahl": 3
+    }
+   ],
+   "ci40": {
+    "schranke": [
+     {
+      "stange": 6500,
+      "teile": [
+       2200,
+       2200,
+       900,
+       900
+      ]
+     },
+     {
+      "stange": 6500,
+      "teile": [
+       2200,
+       1450,
+       1450,
+       900
+      ]
+     }
+    ],
+    "beste_laenge": null
+   }
+  },
+  {
+   "name": "Teil laenger als Stange",
+   "stangen": [
+    6000
+   ],
+   "teile": [
+    {
+     "id": "A",
+     "laenge": 6200,
+     "anzahl": 1
+    },
+    {
+     "id": "B",
+     "laenge": 1000,
+     "anzahl": 1
+    }
+   ],
+   "ci40": {}
+  },
+  {
+   "name": "viele Teile (mehr als 12)",
+   "stangen": [
+    6000
+   ],
+   "teile": [
+    {
+     "id": "A",
+     "laenge": 1730,
+     "anzahl": 6
+    },
+    {
+     "id": "B",
+     "laenge": 1180,
+     "anzahl": 5
+    },
+    {
+     "id": "C",
+     "laenge": 645,
+     "anzahl": 8
+    },
+    {
+     "id": "D",
+     "laenge": 2310,
+     "anzahl": 3
+    }
+   ],
+   "ci40": {
+    "schranke": [
+     {
+      "stange": 6000,
+      "teile": [
+       2310,
+       2310,
+       1180
+      ]
+     },
+     {
+      "stange": 6000,
+      "teile": [
+       2310,
+       1730,
+       1730
+      ]
+     },
+     {
+      "stange": 6000,
+      "teile": [
+       1730,
+       1730,
+       1730,
+       645
+      ]
+     },
+     {
+      "stange": 6000,
+      "teile": [
+       1730,
+       1180,
+       1180,
+       1180,
+       645
+      ]
+     },
+     {
+      "stange": 6000,
+      "teile": [
+       1180,
+       645,
+       645,
+       645,
+       645,
+       645,
+       645
+      ]
+     }
+    ],
+    "beste_laenge": null
+   }
+  },
+  {
+   "name": "drei Stangenlaengen, gemischt",
+   "stangen": [
+    7000,
+    6000,
+    3000
+   ],
+   "teile": [
+    {
+     "id": "A",
+     "laenge": 2800,
+     "anzahl": 2
+    },
+    {
+     "id": "B",
+     "laenge": 1900,
+     "anzahl": 3
+    },
+    {
+     "id": "C",
+     "laenge": 700,
+     "anzahl": 4
+    }
+   ],
+   "ci40": {
+    "schranke": [
+     {
+      "stange": 7000,
+      "teile": [
+       2800,
+       2800,
+       700,
+       700
+      ]
+     },
+     {
+      "stange": 7000,
+      "teile": [
+       1900,
+       1900,
+       1900,
+       700
+      ]
+     },
+     {
+      "stange": 3000,
+      "teile": [
+       700
+      ]
+     }
+    ],
+    "beste_laenge": [
+     {
+      "stange": 6000,
+      "teile": [
+       2800,
+       2800
+      ]
+     },
+     {
+      "stange": 6000,
+      "teile": [
+       1900,
+       1900,
+       1900
+      ]
+     },
+     {
+      "stange": 3000,
+      "teile": [
+       700,
+       700,
+       700,
+       700
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}
