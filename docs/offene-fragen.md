@@ -10,3 +10,5 @@
 | 6 | Zwei-Faktor-Anmeldung für Montage-Konten (App oder SMS?) | Burak | offen |
 | 7 | Zuschnitt: Schnittbreite (Sägeblatt), Anschnitt an den Stangenenden und Mindestrest berücksichtigen? Ci40 rechnet ohne. Werden Reststücke ins Lager zurückgebucht? | Burak / Werkstatt | offen |
 | 8 | Welche Ci40-Zuschnittlösung wird heute an die Maschine gegeben (Schranke, beste Länge oder absolut beste)? Neu: kürzeste Gesamtlänge als Empfehlung | Burak | offen |
+| 9 | Kalkulation: Wo und wie wird gerundet (Ci40 rundet in der Vorkalkulation nicht)? Neu: jeder Preisbaustein kaufmännisch auf Rappen. Rundung auf 5 Rappen im Angebot? | Burak / Buchhaltung | offen |
+| 10 | Kalkulationsstammdaten (Preisgruppen Beschichtung, Glaspreise, Erfolgsfaktoren, Energie-/Montagekosten) aus Ci40-DB übernehmen oder neu erfassen? | Burak | offen |
