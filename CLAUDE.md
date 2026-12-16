@@ -14,6 +14,7 @@ Details: `docs/architektur.md`, Entscheide: `docs/adr/`.
 - `packages/cover` – COVER-Fachlogik (Masse, Kalkulation, Zuschnitt, NC-Daten), ohne UI, vollständig getestet
 - `packages/db` – Datenbankschema und Migrationen (Drizzle)
 - `packages/contracts` – Formate der Schnittstellen (Lovable, Agent, Abacus)
+- `packages/rechte` – 6 Rollen und Rechte-Matrix aus dem Soll-Konzept (`darf(rollen, bereich, aktion)`); Rollen teilt nur der Administrator zu, eine Person kann mehrere Rollen haben
 
 ## Regeln
 1. Jede Änderung über einen Branch und Pull Request; nie direkt auf `main`.

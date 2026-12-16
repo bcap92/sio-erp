@@ -8,3 +8,5 @@ coverage/
 bin/
 obj/
 *.log
+*.tsbuildinfo
+next-env.d.ts
