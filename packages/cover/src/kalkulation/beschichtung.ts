@@ -62,12 +62,37 @@ function staffelpreis(staffel: StaffelPreis[], menge: number): number {
   return s.preis;
 }
 
+/** Ungerundete Werte (Rappen als Gleitkommazahl) für den Zusammenzug in der Gesamtkalkulation. */
+export interface BeschichtungRoh extends LaengenRegel {
+  total: number;
+  proMeter: number;
+  proM2: number;
+  transportrelevant: boolean;
+  flaechenbezug: "gesamt" | "eloxiert";
+  /** Summierte Längen der Farbe in mm */
+  laengen: { stange: number; verwendet: number; nominal: number };
+}
+
 /**
- * Beschichtungspreis einer Farbe (Ci40: Price4Color).
+ * Beschichtungspreis einer Farbe (Ci40: Price4Color), auf Rappen gerundet.
  * @param stangen alle Stangen derselben Farbe
  * @param gesamtLaufmeterMm Laufmeter des ganzen Auftrags in mm (Ci40: blm), für den Kleinmengenzuschlag
  */
 export function beschichtungspreis(gruppe: Preisgruppe, stangen: BeschichtungsStange[], gesamtLaufmeterMm: number): BeschichtungsErgebnis {
+  const r = beschichtungRoh(gruppe, stangen, gesamtLaufmeterMm);
+  return {
+    unbenutzteLaengeEinschliessen: r.unbenutzteLaengeEinschliessen,
+    verschnittEinschliessen: r.verschnittEinschliessen,
+    total: aufRappen(r.total),
+    proMeter: aufRappen(r.proMeter),
+    proM2: aufRappen(r.proM2),
+    transportrelevant: r.transportrelevant,
+    flaechenbezug: r.flaechenbezug,
+  };
+}
+
+/** Wie beschichtungspreis, aber ungerundet (für den Zusammenzug). */
+export function beschichtungRoh(gruppe: Preisgruppe, stangen: BeschichtungsStange[], gesamtLaufmeterMm: number): BeschichtungRoh {
   pruefeMm("gesamtLaufmeterMm", gesamtLaufmeterMm);
   const e = gruppe.eigenschaften;
   for (const [n, w] of [["mindestbetrag", e.mindestbetrag], ["mischkosten", e.mischkosten], ["zuschlag", e.zuschlag?.betrag ?? null]] as const) {
@@ -139,10 +164,11 @@ export function beschichtungspreis(gruppe: Preisgruppe, stangen: BeschichtungsSt
 
   return {
     ...regel,
-    total: aufRappen(total),
-    proMeter: aufRappen(proMeter),
-    proM2: aufRappen(proM2),
+    total,
+    proMeter,
+    proM2,
     transportrelevant: e.transport !== null && e.transport > 0,
     flaechenbezug: bezug,
+    laengen: l,
   };
 }

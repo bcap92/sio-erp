@@ -44,6 +44,33 @@ const DICHTE_GLAS_KG_M3 = 2500;
 
 /** Glaspreis eines Feldes (Ci40: Price4Glass). Der Erfolgsfaktor «Arbeit» wird in Ci40 berechnet, aber nicht verwendet. */
 export function glaspreis(e: GlaspreisEingabe): GlaspreisErgebnis {
+  const r = glaspreisRoh(e);
+  return {
+    gewichtKg: r.gewichtKg,
+    preis: aufRappen(r.preis),
+    preisStandard: aufRappen(r.preisStandard),
+    teile: {
+      glas: aufRappen(r.teile.glas),
+      pruefung: aufRappen(r.teile.pruefung),
+      kanten: aufRappen(r.teile.kanten),
+      energie: aufRappen(r.teile.energie),
+      schwerverkehr: aufRappen(r.teile.schwerverkehr),
+      glasart: aufRappen(r.teile.glasart),
+    },
+  };
+}
+
+/** Ungerundete Werte (Rappen als Gleitkommazahl) für den Zusammenzug. */
+export interface GlaspreisRoh {
+  gewichtKg: number;
+  /** Glasfläche in m² */
+  flaeche: number;
+  preis: number;
+  preisStandard: number;
+  teile: { glas: number; pruefung: number; kanten: number; energie: number; schwerverkehr: number; glasart: number };
+}
+
+export function glaspreisRoh(e: GlaspreisEingabe): GlaspreisRoh {
   pruefeMm("breite", e.breite);
   pruefeMm("hoehe", e.hoehe);
   pruefeMm("dicke", e.dicke);
@@ -69,17 +96,5 @@ export function glaspreis(e: GlaspreisEingabe): GlaspreisErgebnis {
     ? (flaeche * (s.proM2 + s.heatSoakProM2 + s.zuschlagGlasartProM2) + umfang * s.kantenProLaufmeter) * faktor + fix
     : preis;
 
-  return {
-    gewichtKg,
-    preis: aufRappen(preis),
-    preisStandard: aufRappen(preisStandard),
-    teile: {
-      glas: aufRappen(glas),
-      pruefung: aufRappen(pruefung),
-      kanten: aufRappen(kanten),
-      energie: aufRappen(energie),
-      schwerverkehr: aufRappen(schwerverkehr),
-      glasart: aufRappen(glasart),
-    },
-  };
+  return { gewichtKg, flaeche, preis, preisStandard, teile: { glas, pruefung, kanten, energie, schwerverkehr, glasart } };
 }

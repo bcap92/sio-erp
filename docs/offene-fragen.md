@@ -12,3 +12,6 @@
 | 8 | Welche Ci40-Zuschnittlösung wird heute an die Maschine gegeben (Schranke, beste Länge oder absolut beste)? Neu: kürzeste Gesamtlänge als Empfehlung | Burak | offen |
 | 9 | Kalkulation: Wo und wie wird gerundet (Ci40 rundet in der Vorkalkulation nicht)? Neu: jeder Preisbaustein kaufmännisch auf Rappen. Rundung auf 5 Rappen im Angebot? | Burak / Buchhaltung | offen |
 | 10 | Kalkulationsstammdaten (Preisgruppen Beschichtung, Glaspreise, Erfolgsfaktoren, Energie-/Montagekosten) aus Ci40-DB übernehmen oder neu erfassen? | Burak | offen |
+| 11 | Kalkulation Stangen: Ci40 rechnet Profil und Beschichtung je Stange auf die Nominallänge und verteilt die Transportkosten nicht vollständig | Burak | ENTSCHIEDEN 16.12.: korrigiert, verrechnete Länge der Preisgruppe, Transport ganz verteilt |
+| 12 | Positionspreis: Ci40 multipliziert Teile und Seitenpauschalen nicht mit der Positionsmenge | Burak | ENTSCHIEDEN 16.12.: korrigiert, alles mal Positionsmenge |
+| 13 | Angebotssumme: Erfolgsfaktor COVER, Arbeitsstunden, Versandkosten und Rabatt rechnet Ci40 in einer Oberfläche, deren Quellcode nicht im Ordner liegt. Wie wird heute das Angebot aus den Positionspreisen gebildet? | Burak / André Hürst | offen |
