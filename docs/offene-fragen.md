@@ -7,3 +7,4 @@
 | 3 | Übergangslösung HBS-Rechnungen nach Abacus ab Januar 2027 | Burak mit Abacus-Partner | offen |
 | 4 | Exaktes Format der Projektnummer (Trennzeichen, Stellen) | Burak | offen |
 | 5 | Quellcode der Ci40-Dienste (Pick-by-Light, Mailarchiv) | André Hürst / PLMC | offen |
+| 6 | Zwei-Faktor-Anmeldung für Montage-Konten (App oder SMS?) | Burak | offen |

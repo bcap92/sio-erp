@@ -1,21 +1,19 @@
-import { istRolle, type Rolle } from "@sio/rechte";
+import type { Db } from "@sio/db";
+import type { Rolle } from "@sio/rechte";
+import { headers } from "next/headers";
+import { auth } from "@/lib/auth";
+import { db } from "@/lib/db";
+import { rollenVon } from "@/module/verwaltung/benutzer";
 
 export interface Sitzung {
+  benutzerId: string;
   name: string;
   rollen: Rolle[];
 }
 
-/**
- * Übergangslösung bis zur Anmeldung (Entra ID für das Büro, Badge + PIN, Montage-Login).
- * Liefert nur in der lokalen Entwicklung eine Sitzung; in der Produktion immer null,
- * damit ohne echte Anmeldung niemand Zugriff erhält.
- */
-export function aktuelleSitzung(): Sitzung | null {
-  if (process.env.NODE_ENV === "production") return null;
-  const rollen = (process.env.SIO_DEV_ROLLEN ?? "")
-    .split(",")
-    .map((s) => s.trim())
-    .filter(istRolle);
-  if (rollen.length === 0) return null;
-  return { name: "Entwicklung", rollen };
+/** Angemeldete Person mit ihren Rollen, oder null. Rollen kommen immer frisch aus der Datenbank. */
+export async function aktuelleSitzung(): Promise<Sitzung | null> {
+  const s = await auth.api.getSession({ headers: await headers() });
+  if (!s) return null;
+  return { benutzerId: s.user.id, name: s.user.name, rollen: await rollenVon(db as unknown as Db, s.user.id) };
 }

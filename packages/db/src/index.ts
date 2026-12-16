@@ -1,2 +1,3 @@
-// Datenbankschema (Drizzle) und Migrationen folgen in Etappe E0, Schritt 2.
-export {};
+export * from "./client";
+export * from "./schema";
+export type { Db } from "./typen";

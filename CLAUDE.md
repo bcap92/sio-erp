@@ -9,7 +9,7 @@ Web-App (TypeScript, Next.js, PostgreSQL) in der Schweizer Cloud (Exoscale CH) p
 Details: `docs/architektur.md`, Entscheide: `docs/adr/`.
 
 ## Aufbau
-- `apps/web` – Web-App (Oberfläche + Server), modularer Monolith
+- `apps/web` – Web-App (Oberfläche + Server), modularer Monolith; Fachmodule unter `apps/web/src/module/<modul>`
 - `apps/agent` – SIO Agent (C#), nur ausgehende Verbindungen, dumme Hände
 - `packages/cover` – COVER-Fachlogik (Masse, Kalkulation, Zuschnitt, NC-Daten), ohne UI, vollständig getestet
 - `packages/db` – Datenbankschema und Migrationen (Drizzle)
