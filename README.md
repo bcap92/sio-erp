@@ -2,4 +2,17 @@
 
 Neues All-in-One-System der SIO AG: Auftragsabwicklung, COVER, Materialwirtschaft, Zeiterfassung und Maschinenanbindung.
 
-Architektur und Umsetzungsplan: siehe `docs/` (folgt mit Etappe E0).
+- Architektur: [`docs/architektur.md`](docs/architektur.md)
+- Entscheide: [`docs/adr/`](docs/adr/)
+- Offene Fragen: [`docs/offene-fragen.md`](docs/offene-fragen.md)
+- Regeln für die Entwicklung mit Claude: [`CLAUDE.md`](CLAUDE.md)
+
+## Lokal starten
+
+```bash
+pnpm install
+pnpm typecheck
+pnpm test
+```
+
+Voraussetzungen: Node.js 22, pnpm 10.
