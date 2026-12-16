@@ -1,0 +1,356 @@
+{
+ "quelle": "Ausgabe der Ci40-Originalmethoden Price4Profile, Price4Color, Price4Glass, Price4Lock, Price4Part (CBLPreCalculation), erzeugt am 16.12.2026 mit Testwerten; Ci40 rechnet in CHF ohne Rundung. Nur Ein- und Ausgabewerte, kein Ci40-Code.",
+ "profil": [
+  {
+   "name": "ganze Stangen",
+   "preisProMeter": 1850,
+   "laengen": {
+    "stange": 18000,
+    "verwendet": 16420,
+    "nominal": 15980
+   },
+   "unbenutzteLaengeEinschliessen": true,
+   "verschnittEinschliessen": true,
+   "erfolgsfaktor": 1.35,
+   "ci40": {
+    "preisChf": 449.55
+   }
+  },
+  {
+   "name": "verwendete Laenge mit Verschnitt",
+   "preisProMeter": 2275,
+   "laengen": {
+    "stange": 24000,
+    "verwendet": 19355,
+    "nominal": 18870
+   },
+   "unbenutzteLaengeEinschliessen": false,
+   "verschnittEinschliessen": true,
+   "erfolgsfaktor": 1.2,
+   "ci40": {
+    "preisChf": 528.3915
+   }
+  },
+  {
+   "name": "nur Nominallaenge",
+   "preisProMeter": 990,
+   "laengen": {
+    "stange": 12000,
+    "verwendet": 9870,
+    "nominal": 9310
+   },
+   "unbenutzteLaengeEinschliessen": false,
+   "verschnittEinschliessen": false,
+   "erfolgsfaktor": 1.47,
+   "ci40": {
+    "preisChf": 135.48843
+   }
+  }
+ ],
+ "beschichtung": [
+  {
+   "name": "pro m2, Staffel, ganze Stangen",
+   "blm": 42000,
+   "gruppe": {
+    "berechnungsart": "pro_m2",
+    "flaechenbezug": "gesamt",
+    "verschnittEinschliessen": true,
+    "eigenschaften": {
+     "unbenutzteLaenge": null,
+     "mindestbetrag": 15000,
+     "mischkosten": 4500,
+     "transport": 1,
+     "verpackungProzent": 3,
+     "zuschlag": null
+    },
+    "staffel": [
+     {
+      "von": 0,
+      "bis": 5,
+      "preis": 3850
+     },
+     {
+      "von": 5,
+      "bis": 20,
+      "preis": 3120
+     },
+     {
+      "von": 20,
+      "bis": 100000,
+      "preis": 2640
+     }
+    ]
+   },
+   "stangen": [
+    {
+     "stange": 18000,
+     "verwendet": 16420,
+     "nominal": 15980,
+     "flaecheProMeter": 0.312,
+     "eloxiertProMeter": 0
+    },
+    {
+     "stange": 12000,
+     "verwendet": 10850,
+     "nominal": 10400,
+     "flaecheProMeter": 0.198,
+     "eloxiertProMeter": 0
+    }
+   ],
+   "ci40": {
+    "totalChf": 303.180912,
+    "proMeterChf": 9.811679999999999,
+    "proM2Chf": 37.93554954954955,
+    "unbenutzteLaengeEinschliessen": true,
+    "verschnittEinschliessen": true,
+    "transportrelevant": true,
+    "flaechenbezug": "1"
+   }
+  },
+  {
+   "name": "pro m2, Mindestbetrag greift, Zuschlag Kleinmenge",
+   "blm": 6500,
+   "gruppe": {
+    "berechnungsart": "pro_m2",
+    "flaechenbezug": "gesamt",
+    "verschnittEinschliessen": true,
+    "eigenschaften": {
+     "unbenutzteLaenge": 500,
+     "mindestbetrag": 25000,
+     "mischkosten": 0,
+     "transport": 0,
+     "verpackungProzent": 0,
+     "zuschlag": {
+      "betrag": 8000,
+      "bis": 10
+     }
+    },
+    "staffel": [
+     {
+      "von": 0,
+      "bis": 5,
+      "preis": 3850
+     },
+     {
+      "von": 5,
+      "bis": 100000,
+      "preis": 3120
+     }
+    ]
+   },
+   "stangen": [
+    {
+     "stange": 6500,
+     "verwendet": 4200,
+     "nominal": 3950,
+     "flaecheProMeter": 0.25,
+     "eloxiertProMeter": 0
+    }
+   ],
+   "ci40": {
+    "totalChf": 330,
+    "proMeterChf": 78.57142857142857,
+    "proM2Chf": 314.2857142857143,
+    "unbenutzteLaengeEinschliessen": false,
+    "verschnittEinschliessen": true,
+    "transportrelevant": false,
+    "flaechenbezug": "1"
+   }
+  },
+  {
+   "name": "pro m2 eloxiert, ohne Verschnitt",
+   "blm": 30000,
+   "gruppe": {
+    "berechnungsart": "pro_m2",
+    "flaechenbezug": "eloxiert",
+    "verschnittEinschliessen": false,
+    "eigenschaften": {
+     "unbenutzteLaenge": 300,
+     "mindestbetrag": null,
+     "mischkosten": null,
+     "transport": null,
+     "verpackungProzent": 5,
+     "zuschlag": null
+    },
+    "staffel": [
+     {
+      "von": 0,
+      "bis": 3,
+      "preis": 5200
+     },
+     {
+      "von": 3,
+      "bis": 100000,
+      "preis": 4475
+     }
+    ]
+   },
+   "stangen": [
+    {
+     "stange": 24000,
+     "verwendet": 21300,
+     "nominal": 20750,
+     "flaecheProMeter": 0.41,
+     "eloxiertProMeter": 0.236
+    }
+   ],
+   "ci40": {
+    "totalChf": 230.0977875,
+    "proMeterChf": 10.561,
+    "proM2Chf": 46.9875,
+    "unbenutzteLaengeEinschliessen": false,
+    "verschnittEinschliessen": false,
+    "transportrelevant": false,
+    "flaechenbezug": "2"
+   }
+  },
+  {
+   "name": "pro Meter, Staffel, mit Mischkosten",
+   "blm": 55000,
+   "gruppe": {
+    "berechnungsart": "pro_meter",
+    "flaechenbezug": "gesamt",
+    "verschnittEinschliessen": true,
+    "eigenschaften": {
+     "unbenutzteLaenge": 1000,
+     "mindestbetrag": 10000,
+     "mischkosten": 3500,
+     "transport": 1,
+     "verpackungProzent": 2.5,
+     "zuschlag": {
+      "betrag": 5000,
+      "bis": 20
+     }
+    },
+    "staffel": [
+     {
+      "von": 0,
+      "bis": 30000,
+      "preis": 1450
+     },
+     {
+      "von": 30000,
+      "bis": 10000000,
+      "preis": 1180
+     }
+    ]
+   },
+   "stangen": [
+    {
+     "stange": 36000,
+     "verwendet": 33950,
+     "nominal": 33100,
+     "flaecheProMeter": 0.28,
+     "eloxiertProMeter": 0
+    },
+    {
+     "stange": 18000,
+     "verwendet": 15200,
+     "nominal": 14760,
+     "flaecheProMeter": 0.19,
+     "eloxiertProMeter": 0
+    }
+   ],
+   "ci40": {
+    "totalChf": 630.34425,
+    "proMeterChf": 11.800712105798576,
+    "proM2Chf": 50.85882281749233,
+    "unbenutzteLaengeEinschliessen": false,
+    "verschnittEinschliessen": true,
+    "transportrelevant": true,
+    "flaechenbezug": "1"
+   }
+  }
+ ],
+ "glas": [
+  {
+   "name": "VSG ohne Standardglas",
+   "breite": 1185,
+   "hoehe": 2140,
+   "dicke": 10,
+   "preise": {
+    "proM2": 9850,
+    "kantenProLaufmeter": 1250,
+    "heatSoakProM2": 1800,
+    "zuschlagGlasartProM2": 0
+   },
+   "firma": {
+    "energieProKg": 12,
+    "schwerverkehrProM2": 85,
+    "montageProFeld": 2500,
+    "erfolgsfaktorGlas": 1.28
+   },
+   "standard": null,
+   "ci40": {
+    "gewichtKg": 63.3975,
+    "preisChf": 522.0503232000001,
+    "preisStandardChf": 522.0503232000001,
+    "glasChf": 249.78615000000002,
+    "pruefungChf": 45.64620000000001,
+    "kantenChf": 83.125,
+    "energieChf": 9.737855999999999,
+    "schwerverkehrChf": 2.7590592000000003,
+    "glasartChf": 0
+   }
+  },
+  {
+   "name": "mit Standardglas als Vergleich",
+   "breite": 890,
+   "hoehe": 2380,
+   "dicke": 12,
+   "preise": {
+    "proM2": 13400,
+    "kantenProLaufmeter": 1450,
+    "heatSoakProM2": 2100,
+    "zuschlagGlasartProM2": 2600
+   },
+   "firma": {
+    "energieProKg": 12,
+    "schwerverkehrProM2": 85,
+    "montageProFeld": 2500,
+    "erfolgsfaktorGlas": 1.28
+   },
+   "standard": {
+    "proM2": 9850,
+    "kantenProLaufmeter": 1250,
+    "heatSoakProM2": 1800,
+    "zuschlagGlasartProM2": 0
+   },
+   "ci40": {
+    "gewichtKg": 63.546,
+    "preisChf": 649.1922431999999,
+    "preisStandardChf": 457.5712512,
+    "glasChf": 283.8388,
+    "pruefungChf": 44.4822,
+    "kantenChf": 94.83,
+    "energieChf": 9.7606656,
+    "schwerverkehrChf": 2.3046016,
+    "glasartChf": 55.0732
+   }
+  }
+ ],
+ "teile": [
+  {
+   "name": "Schloss",
+   "art": "schloss",
+   "preis": 4590,
+   "menge": 2,
+   "positionsmenge": 3,
+   "ci40": {
+    "mengeTotal": 6,
+    "totalChf": 275.4
+   }
+  },
+  {
+   "name": "Teil mit Dezimalmenge",
+   "art": "teil",
+   "preis": 1275,
+   "menge": 3.5,
+   "positionsmenge": 1,
+   "ci40": {
+    "mengeTotal": 3.5,
+    "totalChf": 44.625
+   }
+  }
+ ]
+}
