@@ -10,6 +10,8 @@ import { BELEG_ART_NAMEN, BELEG_STATUS_NAMEN, belegLesen } from "@/module/belege
 import { mengeText } from "@/module/belege/berechnung";
 import { basispunkteAnzeigen } from "@/module/kontakte/kontakte";
 import { artikelListe } from "@/module/material/artikel";
+import { zahlteilLesen } from "@/module/belege/zahlteil";
+import { Zahlteil } from "../zahlteil";
 import { AbschliessenFormular, FolgebelegFormular, KopfFormular, PositionFormular, PositionWegFormular } from "../formulare";
 
 export const dynamic = "force-dynamic";
@@ -34,6 +36,7 @@ export default async function Beleg({ params }: { params: Promise<{ id: string }
   const bearbeiten = b.status === "entwurf" && preise && darf(sitzung.rollen, "belege", "bearbeiten");
   const artikel = bearbeiten ? await artikelListe(db as unknown as Db, "", b.datum, false) : [];
   const t = b.total;
+  const zahlteil = preise ? await zahlteilLesen(db as unknown as Db, b.id) : null;
   const folgen = preise && darf(sitzung.rollen, "belege", "bearbeiten") ? b.folgearten : [];
 
   return (
@@ -122,6 +125,9 @@ export default async function Beleg({ params }: { params: Promise<{ id: string }
         <p className="mt-4 text-sm">{`Zahlbar innert ${b.zahlungsfristTage} Tagen, bis ${b.faellig}`}</p>
       )}
       {b.schluss && !bearbeiten && <p className="mt-4 max-w-3xl text-sm whitespace-pre-line">{b.schluss}</p>}
+
+      {zahlteil && "fehler" in zahlteil && <p role="alert" className="mt-6 text-sm text-red-700">{zahlteil.fehler}</p>}
+      {zahlteil && !("fehler" in zahlteil) && <Zahlteil z={zahlteil} />}
 
       {folgen.length > 0 && (
         <div className="mt-8 flex flex-wrap gap-3">

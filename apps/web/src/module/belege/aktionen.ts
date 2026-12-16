@@ -9,6 +9,7 @@ import { aktuelleSitzung } from "@/lib/sitzung";
 import { prozentZuBasispunkte } from "../kontakte/kontakte";
 import { BELEG_ART_NAMEN, belegAbschliessen, belegKopfAendern, folgebelegAnlegen, offerteAnlegen, positionEntfernen, positionHinzufuegen } from "./belege";
 import { mengeLesen } from "./berechnung";
+import { zahlungsempfaengerSpeichern } from "./zahlteil";
 
 export interface BelegStatusMeldung {
   meldung?: string;
@@ -119,4 +120,20 @@ export async function folgebelegNeu(_v: BelegStatusMeldung, form: FormData): Pro
   if (!e.ok) return { fehler: e.fehler };
   revalidatePath(`/belege/${quelleId}`);
   redirect(`/belege/${e.wert.id}`);
+}
+
+export interface ZahlungsempfaengerStatus extends BelegStatusMeldung {
+  /** Eingaben nach einem Fehler, damit das Formular sie behält (React setzt Formulare nach der Aktion zurück) */
+  werte?: Record<"name" | "strasse" | "hausnummer" | "plz" | "ort" | "land" | "qrIban", string>;
+}
+
+export async function zahlungsempfaengerSichern(v: ZahlungsempfaengerStatus, form: FormData): Promise<ZahlungsempfaengerStatus> {
+  const w = await wer();
+  if (!w) return NICHT_ANGEMELDET;
+  const t = (n: string) => String(form.get(n) ?? "");
+  const werte = { name: t("name"), strasse: t("strasse"), hausnummer: t("hausnummer"), plz: t("plz"), ort: t("ort"), land: t("land"), qrIban: t("qrIban") };
+  const e = await zahlungsempfaengerSpeichern(db as unknown as Db, w, werte);
+  const versuch = (v.versuch ?? 0) + 1;
+  revalidatePath("/verwaltung/zahlungsempfaenger");
+  return e.ok ? { meldung: "Gespeichert.", versuch } : { fehler: e.fehler, werte, versuch };
 }

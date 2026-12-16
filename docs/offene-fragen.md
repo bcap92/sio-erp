@@ -28,3 +28,4 @@
 | 24 | Rundung Belegtotal: auf 5 Rappen? | Burak | ENTSCHIEDEN 16.12.: Total auf 5 Rappen gerundet, Rundungsdifferenz wird ausgewiesen |
 | 25 | Offerte: Standardtexte (Einleitung, Schluss, Gültigkeitsdauer, Zahlungsbedingungen) – welche Texte und Fristen? Vorläufig leer, von Hand erfasst | Burak | offen |
 | 26 | Abrechnung: ab welchem Betrag eine Anzahlung, und wie viel Prozent üblich? Vorläufig entscheidet die Auftragsabwicklung je Auftrag und gibt den Prozentsatz ein (Entscheid Burak 16.12.: situationsabhängig Anzahlung + Schlussrechnung oder nur Schlussrechnung; Montage nicht zwingend) | Burak | offen |
+| 27 | QR-Referenz: vorläufig nur aus der Belegnummer (26 Stellen + Prüfziffer). Verlangt Abacus oder die Bank einen bestimmten Aufbau (z. B. Kunden-ID vorne)? Mit dem Abacus-Partner klären, bevor die erste echte Rechnung rausgeht | Burak / Abacus-Partner | offen |
