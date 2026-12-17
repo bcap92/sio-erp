@@ -30,6 +30,7 @@ function daten(anzahl: number, mitZahlteil: boolean): BelegDruck {
     titel: "Fassade Süd",
     projektNummer: "2026-0001-00",
     absender,
+    kontakt: { telefon: "+41 00 000 00 00", email: "info@beispiel.ch", webseite: "beispiel.ch" },
     empfaenger: { zeilen: ["Partner AG", "Hauptgasse 7", "3600 Thun"] },
     einleitung: "Wir danken für Ihren Auftrag.",
     schluss: "Freundliche Grüsse",

@@ -31,7 +31,7 @@ export function Seitenkopf({ zurueck, titel, unter, aktionen }: { zurueck?: Reac
 
 const TOENE = {
   grau: "bg-neutral-100 text-neutral-600",
-  blau: "bg-marke-50 text-marke-700",
+  blau: "bg-sky-50 text-sky-700",
   gruen: "bg-emerald-50 text-emerald-700",
   orange: "bg-amber-50 text-amber-700",
   rot: "bg-red-50 text-red-700",

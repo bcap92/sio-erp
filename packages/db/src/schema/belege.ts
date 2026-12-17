@@ -87,6 +87,10 @@ export const zahlungsempfaenger = pgTable(
     ort: text("ort").notNull(),
     land: text("land").notNull().default("CH"),
     qrIban: text("qr_iban").notNull(),
+    /** Kontakt für die Fusszeile der Belege (SIO-Briefbogen) */
+    telefon: text("telefon"),
+    email: text("email"),
+    webseite: text("webseite"),
     geaendertVon: text("geaendert_von").references(() => user.id, { onDelete: "set null" }),
     geaendertAm: timestamp("geaendert_am", { withTimezone: true }).notNull().defaultNow(),
   },

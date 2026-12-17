@@ -1,18 +1,23 @@
 @import "tailwindcss";
 
 /*
- * SIO ERP – Gestaltung: hell, ruhig, viel Weissraum, Systemschrift, runde Ecken, feine Linien (Entscheid Burak 17.12.2026).
- * Die Akzentfarbe steht nur hier: für die SIO-Hausfarbe die Werte --color-marke-* ersetzen.
+ * SIO ERP – Gestaltung nach SIO CD-Manual V3 (Burak 17.12.2026), im ruhigen Apple-Look:
+ * Rot, Schwarz und Weiss; Schwarz für Ruhe und Seriosität (Hauptknöpfe), Rot nur als Akzent zur Führung.
+ * Hausschrift Aptos (wo auf dem Gerät vorhanden), sonst Systemschrift.
  */
 @theme {
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", Inter, "Helvetica Neue", Arial, sans-serif;
+  --font-sans: Aptos, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", Inter, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
 
-  --color-marke-50: oklch(0.97 0.02 250);
-  --color-marke-100: oklch(0.93 0.04 250);
-  --color-marke-500: oklch(0.6 0.19 255);
-  --color-marke-600: oklch(0.55 0.2 257);
-  --color-marke-700: oklch(0.48 0.19 258);
+  /* SIO-Rot (CD: #E73E3B); 600/700 dunkler, damit Text auf Weiss den Kontrast AA erreicht */
+  --color-marke-50: #fdf0ef;
+  --color-marke-100: #fadbda;
+  --color-marke-500: #e73e3b;
+  --color-marke-600: #d63431;
+  --color-marke-700: #b92b28;
+  /* SIO-Schwarz (CD: #1E120D) */
+  --color-sio-dunkel: #1e120d;
+  --color-sio-dunkel-hover: #3a2a22;
 
   --color-flaeche: oklch(0.975 0.002 260);
   --color-linie: oklch(0.91 0.004 260);
@@ -44,7 +49,7 @@
   }
   input[type="checkbox"],
   input[type="radio"] {
-    @apply accent-marke-600;
+    @apply accent-sio-dunkel;
   }
   button {
     @apply cursor-pointer rounded-full border border-linie bg-white px-4 py-1.5 text-sm font-medium text-neutral-800 shadow-[0_1px_2px_rgb(0_0_0/0.04)] transition;
@@ -61,15 +66,15 @@
   /* Hauptaktion: Absenden-Knöpfe in Formularen und Knöpfe mit data-primaer */
   form button[type="submit"]:not([data-neutral]),
   button[data-primaer] {
-    @apply border-marke-600 bg-marke-600 text-white shadow-[0_1px_2px_rgb(0_0_0/0.12)];
+    @apply border-sio-dunkel bg-sio-dunkel text-white shadow-[0_1px_2px_rgb(0_0_0/0.12)];
   }
   form button[type="submit"]:not([data-neutral]):hover:not(:disabled),
   button[data-primaer]:hover:not(:disabled) {
-    @apply bg-marke-700;
+    @apply bg-sio-dunkel-hover;
   }
 
   main a {
-    @apply text-marke-600 decoration-marke-600/30 underline-offset-2 hover:text-marke-700;
+    @apply text-neutral-900 decoration-marke-500/50 underline-offset-2 hover:text-marke-700 hover:decoration-marke-700;
   }
   main table {
     @apply text-sm;

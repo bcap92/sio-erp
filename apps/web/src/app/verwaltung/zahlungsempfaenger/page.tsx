@@ -21,7 +21,8 @@ export default async function Zahlungsempfaenger() {
       <h1 className="text-2xl font-semibold">Zahlungsempfänger</h1>
       <p className="mt-2 max-w-2xl text-neutral-600">
         Firma und QR-IBAN für den QR-Zahlteil auf Anzahlungs- und Schlussrechnungen. Jede Rechnung bekommt eine QR-Referenz aus der
-        Belegnummer, damit Zahlungen später automatisch zugeordnet werden können. Nur eine QR-IBAN wird akzeptiert.
+        Belegnummer, damit Zahlungen später automatisch zugeordnet werden können. Nur eine QR-IBAN wird akzeptiert. Adresse, Telefon, E-Mail und Webseite stehen
+        ausserdem in der Fusszeile aller Belege (SIO-Briefbogen).
       </p>
       <ZahlungsempfaengerFormular
         w={{
@@ -32,6 +33,9 @@ export default async function Zahlungsempfaenger() {
           ort: z?.ort ?? "",
           land: z?.land ?? "CH",
           qrIban: z ? ibanAnzeigen(z.qrIban) : "",
+          telefon: z?.telefon ?? "",
+          email: z?.email ?? "",
+          webseite: z?.webseite ?? "",
         }}
       />
     </Rahmen>

@@ -23,7 +23,7 @@ export default async function Projekte({ searchParams }: { searchParams: Promise
       <Seitenkopf
         titel="Projekte"
         unter={`${liste.length} ${liste.length === 1 ? "Projekt" : "Projekte"}`}
-        aktionen={bearbeiten && <Link href="/projekte/neu" className="rounded-full bg-marke-600 px-4 py-1.5 text-sm font-medium text-white no-underline shadow-sm hover:bg-marke-700 hover:text-white">Neues Projekt</Link>}
+        aktionen={bearbeiten && <Link href="/projekte/neu" className="rounded-full bg-sio-dunkel px-4 py-1.5 text-sm font-medium text-white no-underline shadow-sm hover:bg-sio-dunkel-hover hover:text-white">Neues Projekt</Link>}
       />
       <form className="mb-4 flex flex-wrap items-center gap-2" role="search">
         <input name="suche" defaultValue={suche} placeholder="Bezeichnung, Ort oder Laufnummer" className="w-80" aria-label="Projekte suchen" />

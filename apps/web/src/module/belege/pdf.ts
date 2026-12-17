@@ -6,6 +6,7 @@ import type { Belegtotal } from "./berechnung";
 import { mengeText } from "./berechnung";
 import { betragText, ibanAnzeigen, qrReferenzAnzeigen, type QrAdresse } from "./qr";
 import type { Zahlteil } from "./zahlteil";
+import { SIO_LOGO_PNG, SIO_LOGO_VERHAELTNIS } from "./logo";
 
 /**
  * Druckausgabe eines Belegs als PDF (A4, Helvetica), ohne Browser auf dem Server (ADR 0008).
@@ -15,8 +16,20 @@ import type { Zahlteil } from "./zahlteil";
 
 const MM = 72 / 25.4;
 const A4 = { b: 210 * MM, h: 297 * MM };
-const RAND = { l: 20 * MM, r: 15 * MM, o: 15 * MM, u: 20 * MM };
+/** Ränder nach SIO-Briefbogen (CD-Manual V3): Logo und Text links bei 26 mm; unten Platz für Fusszeile und Designelement. */
+const RAND = { l: 26 * MM, r: 15 * MM, o: 15 * MM, u: 45 * MM };
+/** Breite des Textbereichs */
+const BREITE = A4.b - RAND.l - RAND.r;
+/** SIO-Farben aus dem CD-Manual */
+const SIO_ROT = "#e73e3b";
+const SIO_SCHWARZ = "#1e120d";
 const ZAHLTEIL_H = 105 * MM;
+
+export interface FirmenKontakt {
+  telefon: string | null;
+  email: string | null;
+  webseite: string | null;
+}
 
 export interface DruckAdresse {
   zeilen: string[];
@@ -30,6 +43,8 @@ export interface BelegDruck {
   titel: string;
   projektNummer: string | null;
   absender: QrAdresse | null;
+  /** Telefon, E-Mail, Webseite für die Fusszeile (Verwaltung › Firmendaten) */
+  kontakt: FirmenKontakt | null;
   empfaenger: DruckAdresse;
   einleitung: string | null;
   schluss: string | null;
@@ -122,13 +137,45 @@ function zahlteilZeichnen(doc: PDFKit.PDFDocument, z: Zahlteil) {
 /** Spalten der Positionstabelle (x-Position und Breite in pt). */
 const SP = {
   pos: { x: RAND.l, b: 12 * MM },
-  text: { x: RAND.l + 12 * MM, b: 70 * MM },
-  menge: { x: RAND.l + 82 * MM, b: 18 * MM },
-  einheit: { x: RAND.l + 102 * MM, b: 16 * MM },
-  preis: { x: RAND.l + 118 * MM, b: 22 * MM },
-  rabatt: { x: RAND.l + 140 * MM, b: 12 * MM },
-  betrag: { x: RAND.l + 152 * MM, b: 23 * MM },
+  text: { x: RAND.l + 12 * MM, b: 64 * MM },
+  menge: { x: RAND.l + 76 * MM, b: 18 * MM },
+  einheit: { x: RAND.l + 96 * MM, b: 16 * MM },
+  preis: { x: RAND.l + 112 * MM, b: 22 * MM },
+  rabatt: { x: RAND.l + 134 * MM, b: 12 * MM },
+  betrag: { x: RAND.l + 146 * MM, b: 23 * MM },
 };
+
+const LOGO_BREITE = 29.6 * MM;
+
+/**
+ * Fusszeile und Designelement wie SIO-Briefbogen: Firmenadresse links (Name in SIO-Rot), Kontakt in der zweiten Spalte,
+ * unten rechts der diagonale Doppelstrich (2 pt, aufwärts) in SIO-Rot. Masse aus dem Briefbogen-PDF des CD-Manuals.
+ */
+function briefFuss(doc: PDFKit.PDFDocument, absender: QrAdresse | null, kontakt: FirmenKontakt | null) {
+  doc.save();
+  // Doppelstrich: zwei parallele Linien (Steigung wie Briefbogen), laufen über den rechten und unteren Seitenrand hinaus
+  const steigung = 160 / 180;
+  const strich = (xRand: number, yRand: number) => {
+    const yUnten = A4.h + 5 * MM;
+    doc.moveTo(xRand + 5 * MM * steigung, yRand - 5 * MM).lineTo(xRand - (yUnten - yRand) * steigung, yUnten);
+  };
+  strich(A4.b, 238.2 * MM); // erste Linie trifft den rechten Rand 238,2 mm ab oben
+  strich(A4.b, 269.0 * MM);
+  doc.lineWidth(2).strokeColor(SIO_ROT).stroke();
+  if (absender) {
+    const y0 = 268.3 * MM;
+    const zeile = 4.9 * MM;
+    const x1 = 37.4 * MM;
+    const x2 = 70.9 * MM;
+    doc.font("Helvetica-Bold").fontSize(7.5).fillColor(SIO_ROT).text(absender.name, x1, y0, { lineBreak: false });
+    const adresse = adresseZeilen(absender).slice(1);
+    doc.font("Helvetica").fillColor(SIO_SCHWARZ);
+    adresse.forEach((t, i) => doc.text(t, x1, y0 + (i + 1) * zeile, { lineBreak: false }));
+    const k = [kontakt?.telefon, kontakt?.email, kontakt?.webseite].filter((t): t is string => !!t);
+    k.forEach((t, i) => doc.text(t, x2, y0 + i * zeile, { lineBreak: false }));
+  }
+  doc.restore();
+}
 
 export async function belegPdf(d: BelegDruck): Promise<Buffer> {
   const doc = new PDFDocument({ size: "A4", margins: { top: RAND.o, bottom: 0, left: RAND.l, right: RAND.r }, bufferPages: true, info: { Title: `${d.artName} ${d.nummer}`, Author: d.absender?.name ?? "SIO" } });
@@ -137,11 +184,10 @@ export async function belegPdf(d: BelegDruck): Promise<Buffer> {
   const fertig = new Promise<Buffer>((ok) => doc.on("end", () => ok(Buffer.concat(teile))));
   const unten = () => A4.h - RAND.u;
 
-  // Kopf: Absender klein über dem Adressfeld, Empfänger im rechten Fenster
+  // Briefkopf wie SIO-Briefbogen: Logo oben links (Breite 29,6 mm, oberer Rand 25 mm), Absenderzeile über dem Adressfenster
+  doc.image(SIO_LOGO_PNG, RAND.l, 25 * MM, { width: LOGO_BREITE, height: LOGO_BREITE / SIO_LOGO_VERHAELTNIS });
   if (d.absender) {
-    doc.font("Helvetica-Bold").fontSize(12).text(d.absender.name, RAND.l, RAND.o);
-    doc.font("Helvetica").fontSize(9).text(adresseZeilen(d.absender).slice(1).join(", "));
-    doc.fontSize(7).text(adresseZeilen(d.absender).join(", "), 118 * MM, 45 * MM, { width: 77 * MM });
+    doc.font("Helvetica").fontSize(7).fillColor(SIO_SCHWARZ).text(adresseZeilen(d.absender).join(", "), 118 * MM, 45 * MM, { width: 77 * MM });
   }
   doc.font("Helvetica").fontSize(10).text(d.empfaenger.zeilen.join("\n"), 118 * MM, 50 * MM, { width: 77 * MM, lineGap: 1 });
 
@@ -154,7 +200,7 @@ export async function belegPdf(d: BelegDruck): Promise<Buffer> {
   doc.font("Helvetica-Bold").fontSize(10).text(d.titel, RAND.l, doc.y + 1.5 * MM);
   y = doc.y + 4 * MM;
   if (d.einleitung) {
-    doc.font("Helvetica").fontSize(10).text(d.einleitung, RAND.l, y, { width: 175 * MM });
+    doc.font("Helvetica").fontSize(10).text(d.einleitung, RAND.l, y, { width: BREITE });
     y = doc.y + 4 * MM;
   }
 
@@ -215,11 +261,11 @@ export async function belegPdf(d: BelegDruck): Promise<Buffer> {
   const abschluss = [d.zahlbar ? `Zahlbar innert ${d.zahlbar.tage} Tagen, bis ${datumCh(d.zahlbar.bis)}.` : null, d.schluss].filter(Boolean).join("\n");
   if (abschluss) {
     doc.font("Helvetica").fontSize(10);
-    if (y + doc.heightOfString(abschluss, { width: 175 * MM }) > unten()) {
+    if (y + doc.heightOfString(abschluss, { width: BREITE }) > unten()) {
       doc.addPage();
       y = RAND.o;
     }
-    doc.text(abschluss, RAND.l, y, { width: 175 * MM });
+    doc.text(abschluss, RAND.l, y, { width: BREITE });
     y = doc.y;
   }
 
@@ -236,9 +282,10 @@ export async function belegPdf(d: BelegDruck): Promise<Buffer> {
     if (d.entwurf) {
       doc.save().fillColor("#c00").font("Helvetica-Bold").fontSize(9).text("ENTWURF – nicht gültig", RAND.l, 8 * MM, { lineBreak: false }).restore();
     }
+    const mitZahlteil = !!d.zahlteil && i === bereich.count - 1;
+    if (!mitZahlteil) briefFuss(doc, d.absender, d.kontakt);
     if (bereich.count > 1) {
-      const fussY = d.zahlteil && i === bereich.count - 1 ? A4.h - ZAHLTEIL_H - 6 * MM : A4.h - 12 * MM;
-      doc.font("Helvetica").fontSize(8).fillColor("black").text(`${d.artName} ${d.nummer} · Seite ${i + 1} von ${bereich.count}`, RAND.l, fussY, { width: 175 * MM, align: "right", lineBreak: false });
+      doc.font("Helvetica").fontSize(8).fillColor(SIO_SCHWARZ).text(`${d.artName} ${d.nummer} · Seite ${i + 1} von ${bereich.count}`, RAND.l, 8 * MM, { width: BREITE, align: "right", lineBreak: false });
     }
   }
   doc.end();

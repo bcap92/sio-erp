@@ -17,6 +17,9 @@ export interface ZahlungsempfaengerEingabe {
   ort: string;
   land?: string | null;
   qrIban: string;
+  telefon?: string | null;
+  email?: string | null;
+  webseite?: string | null;
 }
 
 export async function zahlungsempfaengerLesen(db: Db) {
@@ -34,8 +37,10 @@ export async function zahlungsempfaengerSpeichern(db: Db, wer: Ausfuehrend, e: Z
   const qrIbanWert = ibanBereinigen(e.qrIban);
   if (!name || !plz || !ort) return { ok: false, fehler: "Name, PLZ und Ort sind nötig." };
   if (!/^[A-Z]{2}$/.test(land)) return { ok: false, fehler: "Land als zweistelliger Code, z. B. CH." };
+  const email = e.email?.trim() || null;
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, fehler: "Die E-Mail-Adresse ist ungültig." };
   if (!istQrIban(qrIbanWert)) return { ok: false, fehler: "Das ist keine gültige QR-IBAN (CH/LI, Institut 30000–31999, Prüfziffer)." };
-  const werte = { name, strasse: e.strasse?.trim() || null, hausnummer: e.hausnummer?.trim() || null, plz, ort, land, qrIban: qrIbanWert };
+  const werte = { name, strasse: e.strasse?.trim() || null, hausnummer: e.hausnummer?.trim() || null, plz, ort, land, qrIban: qrIbanWert, telefon: e.telefon?.trim() || null, email, webseite: e.webseite?.trim() || null };
   await db.transaction(async (tx) => {
     await tx
       .insert(zahlungsempfaenger)

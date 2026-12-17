@@ -125,14 +125,14 @@ export async function folgebelegNeu(_v: BelegStatusMeldung, form: FormData): Pro
 
 export interface ZahlungsempfaengerStatus extends BelegStatusMeldung {
   /** Eingaben nach einem Fehler, damit das Formular sie behält (React setzt Formulare nach der Aktion zurück) */
-  werte?: Record<"name" | "strasse" | "hausnummer" | "plz" | "ort" | "land" | "qrIban", string>;
+  werte?: Record<"name" | "strasse" | "hausnummer" | "plz" | "ort" | "land" | "qrIban" | "telefon" | "email" | "webseite", string>;
 }
 
 export async function zahlungsempfaengerSichern(v: ZahlungsempfaengerStatus, form: FormData): Promise<ZahlungsempfaengerStatus> {
   const w = await wer();
   if (!w) return NICHT_ANGEMELDET;
   const t = (n: string) => String(form.get(n) ?? "");
-  const werte = { name: t("name"), strasse: t("strasse"), hausnummer: t("hausnummer"), plz: t("plz"), ort: t("ort"), land: t("land"), qrIban: t("qrIban") };
+  const werte = { name: t("name"), strasse: t("strasse"), hausnummer: t("hausnummer"), plz: t("plz"), ort: t("ort"), land: t("land"), qrIban: t("qrIban"), telefon: t("telefon"), email: t("email"), webseite: t("webseite") };
   const e = await zahlungsempfaengerSpeichern(db as unknown as Db, w, werte);
   const versuch = (v.versuch ?? 0) + 1;
   revalidatePath("/verwaltung/zahlungsempfaenger");

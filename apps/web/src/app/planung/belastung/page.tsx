@@ -47,7 +47,7 @@ export default async function Belastung({ searchParams }: { searchParams: Promis
             <tr>
               <th className="py-3 pr-3 pl-5">Arbeitsplatz</th>
               {b.wochen.map((w) => (
-                <th key={w} className={`px-2 text-center ${w === heute ? "text-marke-600" : ""}`}>
+                <th key={w} className={`px-2 text-center ${w === heute ? "text-neutral-900" : ""}`}>
                   {kalenderwoche(w).replace(/\/\d+$/, "")}
                   <div className="font-normal normal-case tracking-normal text-neutral-400">{datumCh(w)}</div>
                 </th>
@@ -68,10 +68,10 @@ export default async function Belastung({ searchParams }: { searchParams: Promis
                   return (
                     <td key={b.wochen[i]} className="px-2 text-center tabular-nums">
                       {s > 0 ? (
-                        <div className={`rounded-lg px-1.5 py-1 ${ueber ? "bg-red-50 font-semibold text-red-700" : "bg-marke-50 text-neutral-800"}`} title={`${Math.round(anteil * 100)} % der Kapazität`}>
+                        <div className={`rounded-lg px-1.5 py-1 ${ueber ? "bg-red-50 font-semibold text-red-700" : "bg-neutral-100 text-neutral-800"}`} title={`${Math.round(anteil * 100)} % der Kapazität`}>
                           {h(s)}
                           <div className="mx-auto mt-1 h-1 w-full overflow-hidden rounded-full bg-white">
-                            <div className={`h-full rounded-full ${ueber ? "bg-red-500" : "bg-marke-500"}`} style={{ width: `${Math.min(100, Math.round(anteil * 100))}%` }} />
+                            <div className={`h-full rounded-full ${ueber ? "bg-red-500" : "bg-neutral-500"}`} style={{ width: `${Math.min(100, Math.round(anteil * 100))}%` }} />
                           </div>
                         </div>
                       ) : (
