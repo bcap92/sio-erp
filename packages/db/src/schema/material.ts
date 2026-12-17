@@ -1,5 +1,7 @@
-import { boolean, date, index, integer, numeric, pgEnum, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, date, index, integer, numeric, pgEnum, pgTable, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { user } from "./auth";
+import { kontakt } from "./kontakte";
 
 /**
  * Artikelstamm (Soll-Konzept, Materialwirtschaft): jeder Artikel genau einmal, mit Einheit, Lagereinheit,
@@ -91,4 +93,40 @@ export const vorgabeWert = pgTable(
     erfasstAm: timestamp("erfasst_am", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [unique("vorgabe_wert_eindeutig").on(t.schluessel, t.gueltigAb)],
+);
+
+/**
+ * Lieferanten je Artikel (Soll-Konzept: «Lieferanten mit Bestellnummer und Preis»; Bestellvorschlag berücksichtigt
+ * Wiederbeschaffungszeit, Mindestmenge und Verpackungseinheit). Lieferant = Kontakt mit Rolle Lieferant.
+ * Höchstens ein bevorzugter Lieferant je Artikel.
+ */
+export const artikelLieferant = pgTable(
+  "artikel_lieferant",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    artikelId: uuid("artikel_id")
+      .notNull()
+      .references(() => artikel.id, { onDelete: "cascade" }),
+    lieferantId: uuid("lieferant_id")
+      .notNull()
+      .references(() => kontakt.id, { onDelete: "restrict" }),
+    /** Artikelnummer beim Lieferanten */
+    bestellnummer: text("bestellnummer"),
+    /** Einkaufspreis beim Lieferanten in Rappen pro Einheit des Artikels */
+    preisRappen: integer("preis_rappen"),
+    /** Mindestbestellmenge in Einheiten des Artikels */
+    mindestmenge: integer("mindestmenge"),
+    /** Verpackungseinheit: bestellt wird ein Vielfaches davon */
+    verpackungseinheit: integer("verpackungseinheit"),
+    /** Wiederbeschaffungszeit in Arbeitstagen */
+    lieferzeitTage: integer("lieferzeit_tage"),
+    bevorzugt: boolean("bevorzugt").notNull().default(false),
+    geaendertAm: timestamp("geaendert_am", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique("artikel_lieferant_eindeutig").on(t.artikelId, t.lieferantId),
+    uniqueIndex("artikel_lieferant_ein_bevorzugter").on(t.artikelId).where(sql`${t.bevorzugt}`),
+    index("artikel_lieferant_lieferant_idx").on(t.lieferantId),
+    check("artikel_lieferant_werte", sql`coalesce(${t.preisRappen}, 0) >= 0 and coalesce(${t.mindestmenge}, 1) > 0 and coalesce(${t.verpackungseinheit}, 1) > 0 and coalesce(${t.lieferzeitTage}, 0) >= 0`),
+  ],
 );

@@ -29,6 +29,13 @@
       "when": 1797455663125,
       "tag": "0003_kontakt_nummer_rabatt",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797456016087,
+      "tag": "0004_artikel_lieferant",
+      "breakpoints": true
     }
   ]
 }

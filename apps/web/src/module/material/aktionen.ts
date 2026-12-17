@@ -7,6 +7,7 @@ import { db } from "@/lib/db";
 import { aktuelleSitzung } from "@/lib/sitzung";
 import { artikelAnlegen, heute, preisSetzen } from "./artikel";
 import { einheitAktivSetzen, einheitAnlegen } from "./einheiten";
+import { lieferantEntfernen, lieferantZuordnen } from "./lieferanten";
 import { vorgabeSetzen, vorgabenEinspielen } from "./vorgaben";
 
 export interface AktionsStatus {
@@ -94,5 +95,46 @@ export async function einheitUmschalten(_v: AktionsStatus, form: FormData): Prom
   if (!s) return NICHT_ANGEMELDET;
   const e = await einheitAktivSetzen(db as unknown as Db, { id: s.benutzerId, rollen: s.rollen }, String(form.get("kuerzel") ?? ""), form.get("aktiv") === "ja");
   revalidatePath("/verwaltung/einheiten");
+  return e.ok ? {} : { fehler: e.fehler };
+}
+
+function ganzOderNull(form: FormData, name: string): number | null {
+  const v = String(form.get(name) ?? "").trim();
+  return v === "" ? null : Number(v);
+}
+
+export async function lieferantSpeichern(_v: AktionsStatus, form: FormData): Promise<AktionsStatus> {
+  const s = await aktuelleSitzung();
+  if (!s) return NICHT_ANGEMELDET;
+  const artikelId = String(form.get("artikelId") ?? "");
+  let preisRappen: number | null = null;
+  const preis = String(form.get("preis") ?? "").trim();
+  if (preis) {
+    try {
+      preisRappen = chfZuRappen(preis);
+    } catch {
+      return { fehler: "Preis in CHF eingeben, z. B. 0.12." };
+    }
+  }
+  const e = await lieferantZuordnen(db as unknown as Db, { id: s.benutzerId, rollen: s.rollen }, {
+    artikelId,
+    lieferantId: String(form.get("lieferantId") ?? ""),
+    bestellnummer: String(form.get("bestellnummer") ?? ""),
+    preisRappen,
+    mindestmenge: ganzOderNull(form, "mindestmenge"),
+    verpackungseinheit: ganzOderNull(form, "verpackungseinheit"),
+    lieferzeitTage: ganzOderNull(form, "lieferzeitTage"),
+    bevorzugt: form.get("bevorzugt") === "ja",
+  });
+  revalidatePath(`/material/artikel/${artikelId}`);
+  return e.ok ? { meldung: "Lieferant gespeichert." } : { fehler: e.fehler };
+}
+
+export async function lieferantLoeschen(_v: AktionsStatus, form: FormData): Promise<AktionsStatus> {
+  const s = await aktuelleSitzung();
+  if (!s) return NICHT_ANGEMELDET;
+  const artikelId = String(form.get("artikelId") ?? "");
+  const e = await lieferantEntfernen(db as unknown as Db, { id: s.benutzerId, rollen: s.rollen }, artikelId, String(form.get("lieferantId") ?? ""));
+  revalidatePath(`/material/artikel/${artikelId}`);
   return e.ok ? {} : { fehler: e.fehler };
 }

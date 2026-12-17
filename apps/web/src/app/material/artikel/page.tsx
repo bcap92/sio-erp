@@ -1,6 +1,7 @@
 import { formatChf, rappen } from "@sio/cover";
 import type { Db } from "@sio/db";
 import { darf, darfPreiseSehen } from "@sio/rechte";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Rahmen } from "@/components/rahmen";
 import { db } from "@/lib/db";
@@ -52,7 +53,9 @@ export default async function Artikelstamm({ searchParams }: { searchParams: Pro
         <tbody>
           {liste.map((a) => (
             <tr key={a.id} className="border-b align-top">
-              <td className="py-2 pr-3 font-mono">{a.nummer}</td>
+              <td className="py-2 pr-3 font-mono">
+                <Link href={`/material/artikel/${a.id}`} className="underline">{a.nummer}</Link>
+              </td>
               <td className="pr-3">
                 {a.bezeichnung}
                 {a.beschaffung === "auftragsbezogen" && <span className="ml-2 rounded bg-neutral-100 px-1 text-xs">auftragsbezogen</span>}

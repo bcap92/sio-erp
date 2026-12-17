@@ -394,3 +394,33 @@ export async function firmenAuswahl(db: Db, suche = ""): Promise<{ id: string; n
     .orderBy(asc(kontakt.suchname))
     .limit(500);
 }
+
+/** Für andere Module: ist der Kontakt ein aktiver Lieferant? */
+export async function istLieferant(db: Db, id: string): Promise<boolean> {
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return false;
+  const r = await db
+    .select({ id: kontakt.id })
+    .from(kontakt)
+    .innerJoin(kontaktRolle, and(eq(kontaktRolle.kontaktId, kontakt.id), eq(kontaktRolle.rolle, "lieferant")))
+    .where(and(eq(kontakt.id, id), eq(kontakt.aktiv, true)))
+    .limit(1);
+  return r.length > 0;
+}
+
+/** Für andere Module: aktive Lieferanten zur Auswahl. */
+export async function lieferantenAuswahl(db: Db): Promise<{ id: string; nummer: number; name: string; ort: string | null }[]> {
+  return db
+    .select({ id: kontakt.id, nummer: kontakt.nummer, name: kontakt.name, ort: kontakt.ort })
+    .from(kontakt)
+    .innerJoin(kontaktRolle, and(eq(kontaktRolle.kontaktId, kontakt.id), eq(kontaktRolle.rolle, "lieferant")))
+    .where(eq(kontakt.aktiv, true))
+    .orderBy(asc(kontakt.suchname))
+    .limit(1000);
+}
+
+/** Für andere Module: Anzeigenamen und Nummern zu Kontakt-IDs. */
+export async function kontaktNamen(db: Db, ids: string[]): Promise<Map<string, { nummer: number; name: string }>> {
+  if (ids.length === 0) return new Map();
+  const r = await db.select().from(kontakt).where(inArray(kontakt.id, [...new Set(ids)]));
+  return new Map(r.map((k) => [k.id, { nummer: k.nummer, name: anzeigename(k) }]));
+}

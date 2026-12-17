@@ -1,0 +1,111 @@
+import { formatChf, rappen } from "@sio/cover";
+import type { Db } from "@sio/db";
+import { darf, darfPreiseSehen } from "@sio/rechte";
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { Rahmen } from "@/components/rahmen";
+import { db } from "@/lib/db";
+import { aktuelleSitzung } from "@/lib/sitzung";
+import { lieferantenAuswahl } from "@/module/kontakte/kontakte";
+import { PREISART_NAMEN, artikelLesen, preisVerlauf } from "@/module/material/artikel";
+import { lieferantenZuArtikel } from "@/module/material/lieferanten";
+import { EntfernenFormular, LieferantFormular } from "./formulare";
+
+export const dynamic = "force-dynamic";
+
+export default async function Artikel({ params }: { params: Promise<{ id: string }> }) {
+  const sitzung = await aktuelleSitzung();
+  if (!sitzung) redirect("/anmelden");
+  if (!darf(sitzung.rollen, "material", "lesen")) redirect("/");
+  const preise = darfPreiseSehen(sitzung.rollen);
+  const bearbeiten = darf(sitzung.rollen, "material", "bearbeiten");
+  const { id } = await params;
+  const a = await artikelLesen(db as unknown as Db, id);
+  if (!a) notFound();
+  const [lieferanten, verlauf, auswahl] = await Promise.all([
+    lieferantenZuArtikel(db as unknown as Db, id, preise),
+    preise ? preisVerlauf(db as unknown as Db, id) : Promise.resolve([]),
+    bearbeiten ? lieferantenAuswahl(db as unknown as Db) : Promise.resolve([]),
+  ]);
+
+  return (
+    <Rahmen sitzung={sitzung}>
+      <p className="text-sm"><Link href="/material/artikel" className="underline">Artikelstamm</Link></p>
+      <h1 className="mt-2 text-2xl font-semibold">
+        {a.bezeichnung} <span className="font-mono text-base text-neutral-500">{a.nummer}</span>
+      </h1>
+      <p className="mt-1 text-neutral-600">
+        {[`Einheit ${a.einheit}`, a.beschaffung === "auftragsbezogen" ? "auftragsbezogen" : "lagergeführt", a.lagerlaengeMm ? `Stange ${a.lagerlaengeMm} mm` : null, a.mindestbestand !== null ? `Mindestbestand ${a.mindestbestand}` : null]
+          .filter(Boolean)
+          .join(" · ")}
+      </p>
+
+      <h2 className="mt-8 text-lg font-semibold">Lieferanten</h2>
+      {lieferanten.length === 0 ? (
+        <p className="mt-2 text-sm text-neutral-500">Noch keine Lieferanten zugeordnet.</p>
+      ) : (
+        <table className="mt-2 w-full max-w-4xl border-collapse text-sm">
+          <thead>
+            <tr className="border-b text-left text-neutral-500">
+              <th className="py-2 pr-3">Lieferant</th>
+              <th className="pr-3">Bestellnummer</th>
+              {preise && <th className="pr-3">Einkaufspreis</th>}
+              <th className="pr-3">Lieferzeit</th>
+              <th className="pr-3">Mindestmenge</th>
+              <th className="pr-3">VE</th>
+              {bearbeiten && <th></th>}
+            </tr>
+          </thead>
+          <tbody>
+            {lieferanten.map((l) => (
+              <tr key={l.lieferantId} className="border-b">
+                <td className="py-2 pr-3">
+                  <Link href={`/kontakte/${l.lieferantId}`} className="underline">{l.lieferant}</Link>
+                  {l.bevorzugt && <span className="ml-2 rounded bg-green-50 px-1 text-xs text-green-800">bevorzugt</span>}
+                </td>
+                <td className="pr-3 font-mono">{l.bestellnummer ?? ""}</td>
+                {preise && <td className="pr-3">{l.preisRappen === null ? "–" : `${formatChf(rappen(l.preisRappen))} / ${a.einheit}`}</td>}
+                <td className="pr-3">{l.lieferzeitTage === null ? "" : `${l.lieferzeitTage} AT`}</td>
+                <td className="pr-3">{l.mindestmenge ?? ""}</td>
+                <td className="pr-3">{l.verpackungseinheit ?? ""}</td>
+                {bearbeiten && <td><EntfernenFormular artikelId={a.id} lieferantId={l.lieferantId} /></td>}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {bearbeiten && (
+        <div className="mt-4">
+          {auswahl.length === 0 ? (
+            <p className="text-sm text-neutral-500">
+              Noch keine Kontakte mit Rolle Lieferant. <Link href="/kontakte/neu?art=firma" className="underline">Lieferant erfassen</Link>
+            </p>
+          ) : (
+            <LieferantFormular artikelId={a.id} lieferanten={auswahl} mitPreis={preise} />
+          )}
+        </div>
+      )}
+
+      {preise && (
+        <>
+          <h2 className="mt-10 text-lg font-semibold">Preisverlauf</h2>
+          {verlauf.length === 0 ? (
+            <p className="mt-2 text-sm text-neutral-500">Noch keine Preise.</p>
+          ) : (
+            <table className="mt-2 border-collapse text-sm">
+              <tbody>
+                {verlauf.map((v) => (
+                  <tr key={`${v.preisart}-${v.gueltigAb}`} className="border-b">
+                    <td className="py-1 pr-6">{`gültig ab ${v.gueltigAb}`}</td>
+                    <td className="pr-6">{PREISART_NAMEN[v.preisart]}</td>
+                    <td>{`${formatChf(rappen(v.betragRappen))} / ${a.einheit}`}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </>
+      )}
+    </Rahmen>
+  );
+}
