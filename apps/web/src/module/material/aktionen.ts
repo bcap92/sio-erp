@@ -34,6 +34,7 @@ export async function artikelSpeichern(_v: AktionsStatus, form: FormData): Promi
     abwicklungMm: zahlOderNull(form, "abwicklungMm"),
     abwicklungEloxiertMm: zahlOderNull(form, "abwicklungEloxiertMm"),
     mindestbestand: zahlOderNull(form, "mindestbestand"),
+    zielbestand: zahlOderNull(form, "zielbestand"),
   });
   revalidatePath("/material/artikel");
   return e.ok ? { meldung: "Artikel angelegt." } : { fehler: e.fehler };

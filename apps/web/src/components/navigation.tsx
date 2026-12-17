@@ -18,6 +18,12 @@ function links(rollen: readonly Rolle[], b: Bereich): { href: string; text: stri
   if (b === "material")
     return [
       { href: "/material/lager", text: "Lagerbestand" },
+      ...(darf(rollen, "material", "bearbeiten")
+        ? [
+            { href: "/material/bestellvorschlag", text: "Bestellvorschlag" },
+            { href: "/material/bestellungen", text: "Bestellungen" },
+          ]
+        : []),
       { href: "/material/artikel", text: "Artikelstamm" },
     ];
   if (b === "einstellungen" && darf(rollen, "einstellungen", "bearbeiten"))
