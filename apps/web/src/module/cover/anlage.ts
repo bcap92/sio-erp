@@ -163,23 +163,26 @@ export async function anlageSpeichern(db: Db, wer: Ausfuehrend, e: AnlageSpeiche
 async function zusatzNummernAufloesen(db: Db, roh: unknown): Promise<string[]> {
   if (!roh || typeof roh !== "object" || !Array.isArray((roh as { seiten?: unknown }).seiten)) return [];
   const f: string[] = [];
-  const seiten = (roh as { seiten: unknown[] }).seiten;
-  for (const [i, s] of seiten.entries()) {
-    const z = (s as { zusatzbauteile?: unknown })?.zusatzbauteile;
-    if (!Array.isArray(z)) continue;
+  const aufloesen = async (z: unknown, n: string) => {
+    if (!Array.isArray(z)) return;
     for (const [j, b] of z.entries()) {
       const o = b as Record<string, unknown>;
       if (!o || typeof o.artikelNummer !== "string") continue;
       const nummer = o.artikelNummer.trim();
       delete o.artikelNummer;
       if (!nummer) {
-        f.push(`Seite ${i + 1}, Zusatzbauteil ${j + 1}: Artikelnummer fehlt.`);
+        f.push(`${n}, Zusatzbauteil ${j + 1}: Artikelnummer fehlt.`);
         continue;
       }
       const a = await artikelNachNummer(db, nummer);
-      if (!a) f.push(`Seite ${i + 1}, Zusatzbauteil ${j + 1}: Artikel «${nummer}» gibt es nicht.`);
+      if (!a) f.push(`${n}, Zusatzbauteil ${j + 1}: Artikel «${nummer}» gibt es nicht.`);
       else o.artikelId = a.id;
     }
+  };
+  for (const [i, s] of (roh as { seiten: unknown[] }).seiten.entries()) {
+    const x = s as { zusatzbauteile?: unknown; paneele?: unknown } | null;
+    await aufloesen(x?.zusatzbauteile, `Seite ${i + 1}`);
+    if (Array.isArray(x?.paneele)) for (const [k, p] of x.paneele.entries()) await aufloesen((p as { zusatzbauteile?: unknown } | null)?.zusatzbauteile, `Seite ${i + 1}, Paneel ${k + 1}`);
   }
   return f;
 }

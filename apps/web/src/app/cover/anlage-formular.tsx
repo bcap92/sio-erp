@@ -19,6 +19,7 @@ import {
   teillaengenSumme,
   type SeiteDetails,
   type ZusatzLage,
+  type Zusatzbauteil,
   type AnlageAusfuehrung,
   type AusfuehrungAuswahlFeld,
   type AusfuehrungSchalter,
@@ -117,6 +118,7 @@ interface PaneelText {
   /** Paneel-Details: Auswahl-Ids (leer = keine) und Masse als Text (leer = nicht angegeben) */
   wahl: Partial<Record<(typeof PANEEL_AUSWAHL)[number]["feld"], string>>;
   masse: Partial<Record<(typeof PANEEL_MASSE)[number]["feld"], string>>;
+  zusatz: ZusatzText[];
 }
 
 interface SeiteText {
@@ -171,16 +173,30 @@ function detailsText(s: SeiteDetails | null, artikel: ArtikelTexte): DetailsText
     zaehler: Object.fromEntries(SEITE_ZAEHLER.map((d) => [d.feld, s?.[d.feld] == null ? "" : String(s[d.feld])])) as Record<SeiteZaehler, string>,
     tlUnten: s?.teillaengenUnten ? s.teillaengenUnten.map((x) => zuText(x, "mm")) : null,
     tlOben: s?.teillaengenOben ? s.teillaengenOben.map((x) => zuText(x, "mm")) : null,
-    zusatz: (s?.zusatzbauteile ?? []).map((b) => ({
-      nummer: artikel[b.artikelId]?.nummer ?? "",
-      text: artikel[b.artikelId]?.bezeichnung ?? "",
-      menge: String(b.menge),
-      lage: b.lage,
-      pos: zuText(b.positionX, "mm"),
-      laenge: zuText(b.laenge, "mm"),
-    })),
+    zusatz: zusatzText(s?.zusatzbauteile, artikel),
   };
 }
+
+function zusatzText(z: Zusatzbauteil[] | undefined, artikel: ArtikelTexte): ZusatzText[] {
+  return (z ?? []).map((b) => ({
+    nummer: artikel[b.artikelId]?.nummer ?? "",
+    text: artikel[b.artikelId]?.bezeichnung ?? "",
+    menge: String(b.menge),
+    lage: b.lage,
+    pos: zuText(b.positionX, "mm"),
+    laenge: zuText(b.laenge, "mm"),
+  }));
+}
+
+/** Zusatzbauteile mit Artikelnummer (der Server setzt die Artikel-Id). */
+const zusatzAus = (z: ZusatzText[]) =>
+  z.map((b) => ({
+    artikelNummer: b.nummer,
+    menge: /^\d+$/.test(b.menge.trim()) ? Number(b.menge.trim()) : 0,
+    lage: b.lage,
+    positionX: zuZahl(b.pos, "mm"),
+    laenge: zuZahl(b.laenge, "mm"),
+  }));
 
 /** Zähler: leer = automatisch (null), sonst ganze Zahl; Ungültiges als -1, damit die Prüfung es meldet. */
 const zuAnzahl = (t: string) => (t.trim() ? (/^\d+$/.test(t.trim()) ? Number(t.trim()) : -1) : null);
@@ -193,13 +209,7 @@ function detailsAus(d: DetailsText) {
     ...Object.fromEntries(SEITE_ZAEHLER.map((x) => [x.feld, zuAnzahl(d.zaehler[x.feld])])),
     teillaengenUnten: d.tlUnten ? d.tlUnten.map((t) => zuZahl(t, "mm") ?? -1) : null,
     teillaengenOben: d.tlOben ? d.tlOben.map((t) => zuZahl(t, "mm") ?? -1) : null,
-    zusatzbauteile: d.zusatz.map((b) => ({
-      artikelNummer: b.nummer,
-      menge: /^\d+$/.test(b.menge.trim()) ? Number(b.menge.trim()) : 0,
-      lage: b.lage,
-      positionX: zuZahl(b.pos, "mm"),
-      laenge: zuZahl(b.laenge, "mm"),
-    })),
+    zusatzbauteile: zusatzAus(d.zusatz),
     // artikelNummer statt artikelId: der Server löst die Nummer vor dem Prüfen auf (zusatzNummernAufloesen)
   } as unknown as SeiteDetails;
 }
@@ -216,7 +226,7 @@ const zuZahl = (t: string, einheit: "mm" | "grad", ungueltig = -1): number | nul
 const UNGUELTIGER_KNICK = 99999;
 const mmText = (zehntel: number) => `${eigenschaftText("mm", zehntel)} mm`;
 
-const neuesPaneel = (): PaneelText => ({ bewegung: "fest", fluegel: false, oeffnet: null, fix: "", wahl: {}, masse: {} });
+const neuesPaneel = (): PaneelText => ({ bewegung: "fest", fluegel: false, oeffnet: null, fix: "", wahl: {}, masse: {}, zusatz: [] });
 const neueSeite = (): SeiteText => ({ laenge: "", winkel: "90", wandLinks: "", wandRechts: "", wandabstand: "", korrektur: "", aufteilung: "automatisch", paneele: [neuesPaneel()], anordnung: "", entwaesserung: "", details: detailsText(null, {}) });
 
 /** Fixmass eines Paneels in Zehntelmillimetern, null wenn frei oder ungültig. */
@@ -268,6 +278,7 @@ function eingabeAus(hoehe: string, seiten: SeiteText[], ausfuehrung: Ausfuehrung
           ...Object.fromEntries(
             PANEEL_MASSE.filter((d) => p.masse[d.feld]?.trim() && (p.fluegel || !d.nurFluegel)).map((d) => [d.feld, zuZahl(p.masse[d.feld]!, "mm")]),
           ),
+          ...(p.zusatz.length ? { zusatzbauteile: zusatzAus(p.zusatz) as unknown as Zusatzbauteil[] } : {}),
         })),
         anordnungUnten: s.anordnung || null,
         entwaesserung: s.entwaesserung || null,
@@ -335,6 +346,7 @@ export function AnlageFormular({
             fix: zuText(p.fixBreite, "mm"),
             wahl: Object.fromEntries(PANEEL_AUSWAHL.map((d) => [d.feld, p[d.feld] ?? ""])),
             masse: Object.fromEntries(PANEEL_MASSE.map((d) => [d.feld, zuText(p[d.feld] ?? null, "mm")])),
+            zusatz: zusatzText(p.zusatzbauteile, artikel),
           })),
           anordnung: s.anordnungUnten ?? "",
           entwaesserung: s.entwaesserung ?? "",
@@ -500,7 +512,9 @@ export function AnlageFormular({
                 ))}
               </div>
               {reiter === "teillaengen" && <Teillaengen seite={seite} setzen={(f) => seiteAendern(si, (x) => ({ ...x, details: f(x.details) }))} />}
-              {reiter === "zusatz" && <Zusatzbauteile d={seite.details} setzen={(f) => seiteAendern(si, (x) => ({ ...x, details: f(x.details) }))} />}
+              {reiter === "zusatz" && (
+                <Zusatzbauteile liste={seite.details.zusatz} lage="unten" setzen={(f) => seiteAendern(si, (x) => ({ ...x, details: { ...x.details, zusatz: f(x.details.zusatz) } }))} />
+              )}
               {reiter === "allgemein" && (
               <>
               <div className="flex flex-wrap gap-3">
@@ -660,6 +674,10 @@ export function AnlageFormular({
                     />
                   ))}
                 </div>
+              </div>
+              <div className="flex flex-col gap-3 border-t border-neutral-200 pt-3" data-paneel-zusatz>
+                <h4 className="text-sm font-semibold">Zusatzbauteile</h4>
+                <Zusatzbauteile liste={paneel.zusatz} lage="paneel" setzen={(f) => paneelAendern(si, pk, (x) => ({ ...x, zusatz: f(x.zusatz) }))} />
               </div>
               <button type="button" data-neutral className="self-start text-sm" onClick={() => setAuswahl({ seite: si + 1 })}>
                 ‹ zur Seite
@@ -866,15 +884,15 @@ function Teillaengen({ seite, setzen }: { seite: SeiteText; setzen: DetailsSetze
   );
 }
 
-const neuerZusatz = (): ZusatzText => ({ nummer: "", text: "", menge: "1", lage: "unten", pos: "", laenge: "" });
+const neuerZusatz = (lage: ZusatzLage): ZusatzText => ({ nummer: "", text: "", menge: "1", lage, pos: "", laenge: "" });
 
-/** Zusatzbauteile der Seite: Artikel aus dem Artikelstamm mit Menge, Lage, Position und Länge. */
-function Zusatzbauteile({ d, setzen }: { d: DetailsText; setzen: DetailsSetzen }) {
-  const aendern = (j: number, f: (b: ZusatzText) => ZusatzText) => setzen((a) => ({ ...a, zusatz: a.zusatz.map((b, i) => (i === j ? f(b) : b)) }));
+/** Zusatzbauteile einer Seite oder eines Paneels: Artikel aus dem Artikelstamm mit Menge, Lage, Position und Länge. */
+function Zusatzbauteile({ liste, lage, setzen }: { liste: ZusatzText[]; lage: ZusatzLage; setzen: (f: (l: ZusatzText[]) => ZusatzText[]) => void }) {
+  const aendern = (j: number, f: (b: ZusatzText) => ZusatzText) => setzen((l) => l.map((b, i) => (i === j ? f(b) : b)));
   return (
     <div className="flex flex-col gap-3 text-sm" data-zusatz>
-      {d.zusatz.length === 0 && <p className="text-neutral-600">Keine Zusatzbauteile.</p>}
-      {d.zusatz.map((b, j) => (
+      {liste.length === 0 && <p className="text-neutral-600">Keine Zusatzbauteile.</p>}
+      {liste.map((b, j) => (
         <div key={j} className="flex flex-col gap-2 rounded-lg border border-neutral-200 p-2" data-zusatz-zeile={j + 1}>
           <div className="flex items-end gap-2">
             <label className="flex min-w-0 flex-1 flex-col gap-1">
@@ -885,7 +903,7 @@ function Zusatzbauteile({ d, setzen }: { d: DetailsText; setzen: DetailsSetzen }
               Menge
               <input inputMode="numeric" aria-label={`Zusatzbauteil ${j + 1} Menge`} value={b.menge} onChange={(e) => aendern(j, (x) => ({ ...x, menge: e.target.value }))} className="w-16" />
             </label>
-            <button type="button" data-neutral aria-label={`Zusatzbauteil ${j + 1} entfernen`} className="text-xs" onClick={() => setzen((a) => ({ ...a, zusatz: a.zusatz.filter((_, i) => i !== j) }))}>
+            <button type="button" data-neutral aria-label={`Zusatzbauteil ${j + 1} entfernen`} className="text-xs" onClick={() => setzen((l) => l.filter((_, i) => i !== j))}>
               ×
             </button>
           </div>
@@ -902,10 +920,10 @@ function Zusatzbauteile({ d, setzen }: { d: DetailsText; setzen: DetailsSetzen }
           </div>
         </div>
       ))}
-      <button type="button" data-neutral className="self-start text-sm" onClick={() => setzen((a) => ({ ...a, zusatz: [...a.zusatz, neuerZusatz()] }))}>
+      <button type="button" data-neutral className="self-start text-sm" onClick={() => setzen((l) => [...l, neuerZusatz(lage)])}>
         + Zusatzbauteil
       </button>
-      <p className="text-xs text-neutral-500">Position ab Seitenanfang, Länge bei Profilteilen; leer = nicht angegeben. Kommt mit C4/C6 in Stückliste und Fertigung.</p>
+      <p className="text-xs text-neutral-500">{`Position ab ${lage === "paneel" ? "Paneelkante" : "Seitenanfang"}, Länge bei Profilteilen; leer = nicht angegeben. Kommt mit C4/C6 in Stückliste und Fertigung.`}</p>
     </div>
   );
 }

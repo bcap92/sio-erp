@@ -1,4 +1,4 @@
-import { AUSFUEHRUNG_AUSWAHL, AUSFUEHRUNG_SCHALTER, PANEEL_AUSWAHL, PANEEL_MASSE, SEITE_MASSE, SEITE_SCHALTER, SEITE_ZAEHLER, ZUSATZ_LAGEN, type SeiteEingabe, aufteilLaenge, eigenschaftText, paneelBreiten, stossKorrektur } from "@sio/cover";
+import { AUSFUEHRUNG_AUSWAHL, AUSFUEHRUNG_SCHALTER, PANEEL_AUSWAHL, PANEEL_MASSE, SEITE_MASSE, SEITE_SCHALTER, SEITE_ZAEHLER, ZUSATZ_LAGEN, type SeiteEingabe, type Zusatzbauteil, aufteilLaenge, eigenschaftText, paneelBreiten, stossKorrektur } from "@sio/cover";
 import type { Db } from "@sio/db";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -24,6 +24,12 @@ const hatDetails = (s: SeiteEingabe) =>
   !!s.teillaengenUnten ||
   !!s.teillaengenOben ||
   (s.zusatzbauteile?.length ?? 0) > 0;
+/** Zusatzbauteil in einer Zeile: «2 × 100004 Endkappe (Laufprofil oben, Länge 250 mm)». */
+const zusatzKurz = (b: Zusatzbauteil, artikel: Record<string, { nummer: string; bezeichnung: string }>) => {
+  const art = artikel[b.artikelId];
+  const lage = ZUSATZ_LAGEN.find((l) => l.lage === b.lage)?.text ?? b.lage;
+  return `${b.menge} × ${art ? `${art.nummer} ${art.bezeichnung}` : "?"} (${[lage, b.positionX !== null && `bei ${mm(b.positionX)}`, b.laenge !== null && `Länge ${mm(b.laenge)}`].filter(Boolean).join(", ")})`;
+};
 const BEWEGUNG = { fest: "fest", links: "← links", rechts: "→ rechts" } as const;
 
 export default async function Anlage({ params }: { params: Promise<{ id: string; anlageId: string }> }) {
@@ -120,6 +126,7 @@ export default async function Anlage({ params }: { params: Promise<{ id: string;
                             const d = [
                               ...PANEEL_AUSWAHL.filter((x) => q[x.feld]).map((x) => `${x.titel} ${texte.get(q[x.feld]!) ?? "?"}`),
                               ...PANEEL_MASSE.filter((x) => q[x.feld] != null).map((x) => `${x.titel} ${eigenschaftText("mm", q[x.feld]!)} mm`),
+                              ...(q.zusatzbauteile ?? []).map((b) => zusatzKurz(b, artikel)),
                             ];
                             return d.length ? ` [${d.join(", ")}]` : "";
                           })()}`)
@@ -142,11 +149,7 @@ export default async function Anlage({ params }: { params: Promise<{ id: string;
                     ...SEITE_ZAEHLER.filter((x) => s[x.feld] != null).map((x) => `${x.titel} ${s[x.feld]}`),
                     ...(s.teillaengenUnten ? [`Teillängen unten ${s.teillaengenUnten.map((t) => eigenschaftText("mm", t)).join(" + ")} mm`] : []),
                     ...(s.teillaengenOben ? [`Teillängen oben ${s.teillaengenOben.map((t) => eigenschaftText("mm", t)).join(" + ")} mm`] : []),
-                    ...(s.zusatzbauteile ?? []).map((b) => {
-                      const art = artikel[b.artikelId];
-                      const lage = ZUSATZ_LAGEN.find((l) => l.lage === b.lage)?.text ?? b.lage;
-                      return `${b.menge} × ${art ? `${art.nummer} ${art.bezeichnung}` : "?"} (${[lage, b.positionX !== null && `bei ${mm(b.positionX)}`, b.laenge !== null && `Länge ${mm(b.laenge)}`].filter(Boolean).join(", ")})`;
-                    }),
+                    ...(s.zusatzbauteile ?? []).map((b) => zusatzKurz(b, artikel)),
                   ];
                   return <li key={i}>{`Seite ${i + 1}: ${teile.join(" · ")}`}</li>;
                 })}
