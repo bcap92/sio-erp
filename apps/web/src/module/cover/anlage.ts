@@ -1,9 +1,9 @@
-import { KORREKTUR_JE_STOSS, PANEEL_MAX_BREITE, anlageAusJson, leereAusfuehrung, anlageKurztext, anlagePruefen, type AnlageEingabe, type AnlageRegeln } from "@sio/cover";
+import { KORREKTUR_JE_STOSS, PANEEL_MAX_BREITE, anlageAusJson, leereAusfuehrung, zusatzArtikelIds, anlageKurztext, anlagePruefen, type AnlageEingabe, type AnlageRegeln } from "@sio/cover";
 import { coverAnlage, coverSystem, coverSystemGlas, coverTeil, protokoll, type Db } from "@sio/db";
 import { darf } from "@sio/rechte";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import type { Ausfuehrend, Ergebnis } from "../../lib/typen";
-import { artikelKurz } from "../material/artikel";
+import { artikelKurz, artikelNachNummer } from "../material/artikel";
 import { vorgabeMassLesen } from "../material/vorgaben";
 import { projektLesen } from "../projekte/projekte";
 import { ausfuehrungAuswahlPruefen } from "./auswahl";
@@ -113,6 +113,8 @@ export async function anlageSpeichern(db: Db, wer: Ausfuehrend, e: AnlageSpeiche
     .where(and(eq(coverSystemGlas.systemId, sys.id), eq(coverSystemGlas.glastypId, e.glastypId)));
   if (!glas) return { ok: false, fehler: "Dieser Glastyp ist im gewählten System nicht erlaubt." };
 
+  const aufgeloest = await zusatzNummernAufloesen(db, e.eingabe);
+  if (aufgeloest.length) return { ok: false, fehler: aufgeloest.join(" ") };
   const eingabe = anlageAusJson(e.eingabe);
   if (!eingabe) return { ok: false, fehler: "Eingabe der Seiten ist unvollständig." };
   const r = await anlageRegeln(db);
@@ -121,6 +123,11 @@ export async function anlageSpeichern(db: Db, wer: Ausfuehrend, e: AnlageSpeiche
   if (fehler.length) return { ok: false, fehler: fehler.join(" ") };
   const auswahlFehler = await ausfuehrungAuswahlPruefen(db, eingabe, bisher ? anlageAusJson(bisher.eingabe) : null);
   if (auswahlFehler.length) return { ok: false, fehler: auswahlFehler.join(" ") };
+  const zusatz = zusatzArtikelIds(eingabe.seiten);
+  if (zusatz.length) {
+    const da = await artikelKurz(db, zusatz);
+    if (zusatz.some((id) => !da.has(id))) return { ok: false, fehler: "Ein Zusatzbauteil verweist auf einen Artikel, den es nicht gibt." };
+  }
 
   const werte = {
     projektId: e.projektId,
@@ -147,6 +154,34 @@ export async function anlageSpeichern(db: Db, wer: Ausfuehrend, e: AnlageSpeiche
     });
     return { ok: true, wert: { id: id! } } as const;
   });
+}
+
+/**
+ * Zusatzbauteile aus dem Formular tragen die Artikelnummer (artikelNummer); hier wird sie in die Artikel-Id
+ * übersetzt (in der Eingabe, vor dem Lesen). Gibt Fehlermeldungen für unbekannte Nummern zurück.
+ */
+async function zusatzNummernAufloesen(db: Db, roh: unknown): Promise<string[]> {
+  if (!roh || typeof roh !== "object" || !Array.isArray((roh as { seiten?: unknown }).seiten)) return [];
+  const f: string[] = [];
+  const seiten = (roh as { seiten: unknown[] }).seiten;
+  for (const [i, s] of seiten.entries()) {
+    const z = (s as { zusatzbauteile?: unknown })?.zusatzbauteile;
+    if (!Array.isArray(z)) continue;
+    for (const [j, b] of z.entries()) {
+      const o = b as Record<string, unknown>;
+      if (!o || typeof o.artikelNummer !== "string") continue;
+      const nummer = o.artikelNummer.trim();
+      delete o.artikelNummer;
+      if (!nummer) {
+        f.push(`Seite ${i + 1}, Zusatzbauteil ${j + 1}: Artikelnummer fehlt.`);
+        continue;
+      }
+      const a = await artikelNachNummer(db, nummer);
+      if (!a) f.push(`Seite ${i + 1}, Zusatzbauteil ${j + 1}: Artikel «${nummer}» gibt es nicht.`);
+      else o.artikelId = a.id;
+    }
+  }
+  return f;
 }
 
 async function anlageZeile(db: Db, id: string) {
@@ -219,4 +254,11 @@ export async function anlageLoeschen(db: Db, wer: Ausfuehrend, id: string): Prom
     await tx.insert(protokoll).values({ benutzerId: wer.id, aktion: "cover_anlage_geloescht", objektTyp: "cover_anlage", objektId: id, details: { projektId: a.projektId, bezeichnung: a.bezeichnung, eingabe: a.eingabe } });
   });
   return { ok: true, wert: { projektId: a.projektId } };
+}
+
+/** Artikelnummer und Bezeichnung der Zusatzbauteile einer Anlage (für Formular und Ansicht). */
+export async function zusatzArtikelTexte(db: Db, eingabe: AnlageEingabe | null): Promise<Record<string, { nummer: string; bezeichnung: string }>> {
+  if (!eingabe) return {};
+  const m = await artikelKurz(db, zusatzArtikelIds(eingabe.seiten));
+  return Object.fromEntries([...m].map(([id, a]) => [id, { nummer: a.nummer, bezeichnung: a.bezeichnung }]));
 }

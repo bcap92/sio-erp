@@ -6,7 +6,7 @@ import { kontaktAnlegen } from "../kontakte/kontakte";
 import { artikelAnlegen } from "../material/artikel";
 import { projektAnlegen } from "../projekte/projekte";
 import { vorgabenEinspielen } from "../material/vorgaben";
-import { anlageLesen, anlageLoeschen, anlageSpeichern, anlagenZuProjekt, systemeFuerAnlage } from "./anlage";
+import { anlageLesen, anlageLoeschen, anlageSpeichern, anlagenZuProjekt, systemeFuerAnlage, zusatzArtikelTexte } from "./anlage";
 import { auswahlFuerAnlage, auswahlListe, auswahlSpeichern, auswahlTexte } from "./auswahl";
 import { coverTeilSetzen, systemSpeichern } from "./produktstamm";
 
@@ -180,6 +180,44 @@ describe("COVER-Anlage", () => {
       expect(await anlageSpeichern(db, avor, { ...basis(), eingabe: { ...eingabe, ausfuehrung: { ...leereAusfuehrung(), anzahl: 0 } } })).toEqual({
         ok: false,
         fehler: "Anzahl muss eine ganze Zahl von 1 bis 999 sein.",
+      });
+    });
+  });
+  describe("Seiten-Reiter", () => {
+    it("speichert Teillängen, Zähler und Zusatzbauteile; Artikelnummer wird aufgelöst", async () => {
+      ok(await artikelAnlegen(db, avor, { nummer: "ZB-1", bezeichnung: "Endkappe", einheit: "Stk" }));
+      const s0 = eingabe.seiten[0]!;
+      const mit = (d: Record<string, unknown>) => ({ ...eingabe, seiten: [{ ...s0, ...d }, eingabe.seiten[1]!] });
+      const zusatz = { artikelNummer: "ZB-1", menge: 2, lage: "unten", positionX: 0, laenge: null };
+      expect(await anlageSpeichern(db, avor, { ...basis(), eingabe: mit({ zusatzbauteile: [{ ...zusatz, artikelNummer: "ZB-9" }] }) })).toEqual({
+        ok: false,
+        fehler: "Seite 1, Zusatzbauteil 1: Artikel «ZB-9» gibt es nicht.",
+      });
+      expect(await anlageSpeichern(db, avor, { ...basis(), eingabe: mit({ zusatzbauteile: [{ ...zusatz, artikelNummer: " " }] }) })).toEqual({
+        ok: false,
+        fehler: "Seite 1, Zusatzbauteil 1: Artikelnummer fehlt.",
+      });
+      expect(await anlageSpeichern(db, avor, { ...basis(), eingabe: mit({ zusatzbauteile: [{ ...zusatz, menge: 0 }] }) })).toEqual({
+        ok: false,
+        fehler: "Seite 1, Zusatzbauteil 1: Menge ist eine ganze Zahl von 1 bis 9999.",
+      });
+      // eine Artikel-Id, die es nicht gibt (z. B. von Hand geschickt)
+      expect(await anlageSpeichern(db, avor, { ...basis(), eingabe: mit({ zusatzbauteile: [{ artikelId: "00000000-0000-0000-0000-000000000000", menge: 1, lage: "oben", positionX: null, laenge: null }] }) })).toEqual({
+        ok: false,
+        fehler: "Ein Zusatzbauteil verweist auf einen Artikel, den es nicht gibt.",
+      });
+      const details = { eckmontage: true, ueberstandMaxLinks: 150, anzahlWasserschlitze: 4, anzahlModuleUnten: null, teillaengenUnten: [7500, 7500], teillaengenOben: null };
+      const { id } = ok(await anlageSpeichern(db, avor, { ...basis(), eingabe: mit({ ...details, zusatzbauteile: [zusatz] }) }));
+      const a = await anlageLesen(db, id);
+      const artikelId = a!.eingabe.seiten[0]!.zusatzbauteile![0]!.artikelId;
+      expect(a?.eingabe.seiten[0]).toMatchObject({ ...details, zusatzbauteile: [{ artikelId, menge: 2, lage: "unten", positionX: 0, laenge: null }] });
+      expect(a?.eingabe.seiten[0]?.zusatzbauteile?.[0]).not.toHaveProperty("artikelNummer");
+      expect(await zusatzArtikelTexte(db, a!.eingabe)).toEqual({ [artikelId]: { nummer: "ZB-1", bezeichnung: "Endkappe" } });
+      // Seite ohne Reiter-Angaben bleibt wie bisher
+      expect(a?.eingabe.seiten[1]).not.toHaveProperty("zusatzbauteile");
+      expect(await anlageSpeichern(db, avor, { ...basis(), id, eingabe: mit({ teillaengenUnten: [] }) })).toEqual({
+        ok: false,
+        fehler: "Seite 1: Teillängen unten: 1 bis 20 Längen oder leer (automatisch).",
       });
     });
   });
