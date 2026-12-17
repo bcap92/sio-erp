@@ -1,4 +1,4 @@
-import { KORREKTUR_JE_STOSS, PANEEL_MAX_BREITE, anlageAusJson, leereAusfuehrung, zusatzArtikelIds, anlageKurztext, anlagePruefen, type AnlageEingabe, type AnlageRegeln } from "@sio/cover";
+import { GRP_UEBERSTAND, KORREKTUR_JE_STOSS, PANEEL_MAX_BREITE, anlageAusJson, leereAusfuehrung, zusatzArtikelIds, anlageKurztext, anlagePruefen, type AnlageEingabe, type AnlageRegeln } from "@sio/cover";
 import { coverAnlage, coverSystem, coverSystemGlas, coverTeil, protokoll, type Db } from "@sio/db";
 import { darf } from "@sio/rechte";
 import { and, asc, eq, inArray } from "drizzle-orm";
@@ -47,7 +47,14 @@ export async function anlageRegeln(db: Db): Promise<{ ok: true; regeln: AnlageRe
     korrektur = null;
   }
   if (korrektur === null || korrektur < 0) return { ok: false, fehlt: "Korrektur Länge je Elementstoss" };
-  return { ok: true, regeln: { paneelMaxBreite: max, korrekturJeStoss: korrektur } };
+  let ueberstand: number | null;
+  try {
+    ueberstand = await vorgabeMassLesen(db, GRP_UEBERSTAND);
+  } catch {
+    ueberstand = null;
+  }
+  if (ueberstand === null || ueberstand < 0) return { ok: false, fehlt: "Überstand GRP" };
+  return { ok: true, regeln: { paneelMaxBreite: max, korrekturJeStoss: korrektur, grpUeberstand: ueberstand } };
 }
 
 export interface AnlageSpeichernEingabe {

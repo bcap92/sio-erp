@@ -38,7 +38,18 @@ export const COVER_VORGABEN: Ci40Vorgabewert[] = [
     herkunft: "Burak 17.12.2026 (Referenzanlage R1: 1 × 0.3 bei 2, 7 × 0.3 bei 8 Paneelen)",
     wert: "0.3",
   },
+  {
+    schluessel: "cover.grp_ueberstand",
+    bezeichnung: "Überstand GRP über das Glas, je Ende (GRP = Glas + 2 × Überstand)",
+    bereich: "cover_technik",
+    einheit: "mm",
+    herkunft: "Burak 17.12.2026 (GRP an den Enden bündig; wie Ci40-Vorgabe 6)",
+    wert: "1.5",
+  },
 ];
+
+/** Schlüssel der Vorgabe «Überstand GRP» je Ende. */
+export const GRP_UEBERSTAND = "cover.grp_ueberstand";
 
 /** Schlüssel der Vorgabe «Korrektur Länge je Elementstoss». */
 export const KORREKTUR_JE_STOSS = "cover.korrektur_je_stoss";

@@ -123,7 +123,7 @@ export default async function Anlage({ params }: { params: Promise<{ id: string;
                     <td className="pr-4">{[s.anordnungUnten && `Anordnung ${texte.get(s.anordnungUnten) ?? "?"}`, s.entwaesserung && `Entwässerung ${texte.get(s.entwaesserung) ?? "?"}`].filter(Boolean).join(", ") || "–"}</td>
                     <td>
                       {(() => {
-                        const b = regeln.ok ? paneelBreiten(aufteilLaenge(s.laenge, s.paneele.length, stossKorrektur(s, regeln.regeln)), s.paneele) : null;
+                        const b = regeln.ok ? paneelBreiten(aufteilLaenge(s.laenge, s.paneele.length, stossKorrektur(s, regeln.regeln), regeln.regeln.grpUeberstand), s.paneele) : null;
                         return s.paneele
                           .map((q, k) => `${BEWEGUNG[q.bewegung]}${b ? ` ${eigenschaftText("mm", b[k]!)}` : ""}${q.fixBreite !== null ? " fix" : ""}${q.fluegel ? ` (Flügel ${q.oeffnet === "aussen" ? "aussen" : "innen"})` : ""}${(() => {
                             const d = [

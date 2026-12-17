@@ -97,6 +97,8 @@ export interface AnlageRegeln {
   paneelMaxBreite: number;
   /** Korrektur Länge je Elementstoss in Zehntelmillimetern (Vorgabe cover.korrektur_je_stoss) */
   korrekturJeStoss: number;
+  /** Überstand GRP über das Glas je Ende in Zehntelmillimetern (Vorgabe cover.grp_ueberstand) */
+  grpUeberstand: number;
 }
 
 /**
@@ -104,23 +106,29 @@ export interface AnlageRegeln {
  * Höchstbreite wird. Gerechnet auf der eingegebenen Seitenlänge (Aussenmass); Abzüge für Profile, Fugen und Ecken
  * kommen mit C3.
  */
-export function paneelAnzahlAutomatisch(laenge: number, fixBreiten: number[], maxBreite: number, korrekturJeStoss: number): number {
+export function paneelAnzahlAutomatisch(laenge: number, fixBreiten: number[], maxBreite: number, korrekturJeStoss: number, grpUeberstand: number): number {
   const fixSumme = fixBreiten.reduce((a, b) => a + b, 0);
   if (!(maxBreite > 0) || laenge - fixSumme <= 0) return Math.max(1, fixBreiten.length);
   // jedes weitere Paneel bringt einen Stoss mehr; kleinste Anzahl, bei der kein freies Paneel zu breit wird
   for (let frei = 1; frei <= ANLAGE_GRENZEN.paneeleJeSeite; frei++) {
     const n = fixBreiten.length + frei;
-    if (aufteilLaenge(laenge, n, korrekturJeStoss) - fixSumme <= frei * maxBreite) return n;
+    if (aufteilLaenge(laenge, n, korrekturJeStoss, grpUeberstand) - fixSumme <= frei * maxBreite) return n;
   }
   return fixBreiten.length + ANLAGE_GRENZEN.paneeleJeSeite;
 }
 
 /**
- * Länge, die auf die Paneele aufgeteilt wird: Seitenlänge minus Korrektur je Elementstoss × (Anzahl − 1)
- * (Burak 17.12.2026). Weitere Abzüge (Überstand GRP, Ecken): offene Fragen 36 und 39.
+ * Glaslänge, die auf die Paneele aufgeteilt wird (Burak 17.12.2026): Seitenlänge minus Korrektur je Elementstoss
+ * × (Anzahl − 1) minus 2 × Überstand GRP je Paneel. So ergeben alle GRP (Glas + 2 × Überstand) plus Korrektur
+ * genau die Seitenlänge, bündig an beiden Enden. Ecken: offene Fragen 39 und 44.
  */
-export function aufteilLaenge(laenge: number, anzahlPaneele: number, korrekturJeStoss: number): number {
-  return laenge - Math.max(0, anzahlPaneele - 1) * korrekturJeStoss;
+export function aufteilLaenge(laenge: number, anzahlPaneele: number, korrekturJeStoss: number, grpUeberstand: number): number {
+  return laenge - Math.max(0, anzahlPaneele - 1) * korrekturJeStoss - anzahlPaneele * 2 * grpUeberstand;
+}
+
+/** Länge GRP eines Paneels: Glasbreite + 2 × Überstand. */
+export function grpLaenge(glasBreite: number, grpUeberstand: number): number {
+  return glasBreite + 2 * grpUeberstand;
 }
 
 /**
@@ -267,13 +275,13 @@ function aufteilungPruefen(s: SeiteEingabe, n: string, regeln: AnlageRegeln, f: 
     return;
   }
   if (s.aufteilung === "automatisch") {
-    const soll = paneelAnzahlAutomatisch(s.laenge, fix, regeln.paneelMaxBreite, stossKorrektur(s, regeln));
+    const soll = paneelAnzahlAutomatisch(s.laenge, fix, regeln.paneelMaxBreite, stossKorrektur(s, regeln), regeln.grpUeberstand);
     if (s.paneele.length !== soll) {
       f.push(`${n}: bei automatischer Aufteilung gehören ${soll} Paneele dazu, erfasst sind ${s.paneele.length}.`);
       return;
     }
   }
-  const b = paneelBreiten(aufteilLaenge(s.laenge, s.paneele.length, stossKorrektur(s, regeln)), s.paneele);
+  const b = paneelBreiten(aufteilLaenge(s.laenge, s.paneele.length, stossKorrektur(s, regeln), regeln.grpUeberstand), s.paneele);
   if (!b) {
     f.push(
       fix.length === s.paneele.length
