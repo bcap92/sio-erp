@@ -46,6 +46,11 @@ export default async function Beleg({ params }: { params: Promise<{ id: string }
           <Link href={`/projekte/${b.projekt.id}`} className="underline">{`Projekt ${b.projekt.nummer} ${b.projekt.bezeichnung}`}</Link>
         </p>
       )}
+      {preise && (
+        <a href={`/belege/${b.id}/pdf`} target="_blank" rel="noopener" className="float-right mt-2 rounded-md border px-3 py-1 text-sm">
+          {b.status === "entwurf" ? "PDF (Entwurf)" : "PDF"}
+        </a>
+      )}
       <h1 className="mt-2 text-2xl font-semibold">
         {BELEG_ART_NAMEN[b.art]} <span className="font-mono">{b.nummer}</span>
       </h1>
