@@ -51,6 +51,7 @@ function links(rollen: readonly Rolle[], b: Bereich): { href: string; text: stri
       { href: "/verwaltung/vorgaben", text: "Vorgabewerte" },
       { href: "/verwaltung/einheiten", text: "Einheiten" },
       { href: "/verwaltung/zahlungsempfaenger", text: "Zahlungsempfänger" },
+      { href: "/verwaltung/terminals", text: "Terminals" },
     ];
   return null;
 }

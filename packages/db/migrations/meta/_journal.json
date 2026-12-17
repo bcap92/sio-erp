@@ -155,6 +155,13 @@
       "when": 1797503508420,
       "tag": "0021_ueberstunden",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797504530612,
+      "tag": "0022_terminal",
+      "breakpoints": true
     }
   ]
 }

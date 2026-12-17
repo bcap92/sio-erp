@@ -19,6 +19,8 @@ import { AbsenzFormular, AnspruchFormular } from "../../absenz-formulare";
 import { AbsenzListe, FerienKennzahlen } from "../../absenz-anzeige";
 import { ModellFormular, NachtragFormular } from "../../formulare";
 import { MonatNavigation, MonatTabelle, monatBereich } from "../../monat";
+import { badgeStatus, darfBadgesVerwalten } from "@/module/zeit/terminal";
+import { BadgeEntfernen, BadgeFormular } from "../../badge-formulare";
 
 export const dynamic = "force-dynamic";
 
@@ -44,6 +46,8 @@ export default async function ZeitPerson({ params, searchParams }: { params: Pro
     ferienkonto(d, id, jahr),
     absenzenVon(d, id, jahr),
   ]);
+  const badgeVerwalten = darfBadgesVerwalten(sitzung.rollen);
+  const badgeInfo = badgeVerwalten ? await badgeStatus(d, id, jetzt) : null;
   const offen = tage.filter((t) => t.fehler.length > 0).length;
 
   return (
@@ -106,6 +110,16 @@ export default async function ZeitPerson({ params, searchParams }: { params: Pro
         )}
         {verwalten ? <ModellFormular benutzerId={id} heute={heute} /> : modelle.length === 0 && <p className="text-sm text-neutral-500">Noch kein Arbeitszeitmodell.</p>}
       </Karte>
+      {badgeVerwalten && (
+        <Karte titel="Badge und PIN (Terminal, Tablet)" className="mt-6" aktion={badgeInfo ? <BadgeEntfernen benutzerId={id} /> : undefined}>
+          <p className="mb-4 text-sm text-neutral-600">
+            {badgeInfo
+              ? `Badge zugeteilt am ${badgeInfo.gesetztAm.toLocaleDateString("de-CH", { timeZone: "Europe/Zurich" })}${badgeInfo.gesperrt ? " · zurzeit wegen falscher PIN gesperrt" : ""}. Die Person kann ihre PIN unter «Meine Zeit» ändern.`
+              : "Noch kein Badge. Badge an den USB-Leser halten (oder Nummer eintippen) und eine Start-PIN vergeben."}
+          </p>
+          <BadgeFormular benutzerId={id} vorhanden={!!badgeInfo} />
+        </Karte>
+      )}
     </Rahmen>
   );
 }
