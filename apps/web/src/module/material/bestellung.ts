@@ -11,7 +11,7 @@ import { lagerBuchen, lagereinheit, type Lagereinheit } from "./lager";
  * Entscheide Burak 17.12.2026: Vorschlag, sobald der verfügbare Bestand (Lager + offene Bestellungen) unter dem
  * Mindestbestand liegt; aufgefüllt wird bis zum Zielbestand, aufgerundet auf Mindestmenge und Verpackungseinheit
  * des Lieferanten; die Menge ist änderbar. Keine Bestellfreigabe (16.12.2026). Profile in ganzen Stangen.
- * Annahme (offene Frage 29): Mindestmenge und VE beim Lieferanten gelten für Stangenware in Stangen.
+ * Mindestmenge und VE beim Lieferanten gelten für Stangenware in Stangen (Entscheid Burak 17.12.2026, Frage 29).
  */
 
 const UUID = /^[0-9a-f-]{36}$/i;

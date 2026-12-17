@@ -122,9 +122,9 @@ export const artikelLieferant = pgTable(
     bestellnummer: text("bestellnummer"),
     /** Einkaufspreis beim Lieferanten in Rappen pro Einheit des Artikels */
     preisRappen: integer("preis_rappen"),
-    /** Mindestbestellmenge in Einheiten des Artikels */
+    /** Mindestbestellmenge in Lagereinheiten (Profile: Stangen, Entscheid 17.12.2026) */
     mindestmenge: integer("mindestmenge"),
-    /** Verpackungseinheit: bestellt wird ein Vielfaches davon */
+    /** Verpackungseinheit in Lagereinheiten: bestellt wird ein Vielfaches davon */
     verpackungseinheit: integer("verpackungseinheit"),
     /** Wiederbeschaffungszeit in Arbeitstagen */
     lieferzeitTage: integer("lieferzeit_tage"),
