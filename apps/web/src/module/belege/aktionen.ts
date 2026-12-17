@@ -90,6 +90,7 @@ export async function kopfSpeichern(v: BelegStatusMeldung, form: FormData): Prom
     einleitung: String(form.get("einleitung") ?? ""),
     schluss: String(form.get("schluss") ?? ""),
     rabattBp: rabatt,
+    ...(form.has("liefertermin") ? { liefertermin: String(form.get("liefertermin") ?? "") } : {}),
   });
   revalidatePath(`/belege/${belegId}`);
   return e.ok ? { meldung: "Gespeichert.", versuch } : { fehler: e.fehler, versuch };
