@@ -11,6 +11,7 @@ function links(rollen: readonly Rolle[], b: Bereich): { href: string; text: stri
   if (b === "werkauftrag_planung")
     return [
       { href: "/planung/werkauftraege", text: "Werkaufträge" },
+      { href: "/planung/belastung", text: "Belastung" },
       { href: "/planung/arbeitsplaene", text: "Arbeitspläne" },
       { href: "/planung/arbeitsplaetze", text: "Arbeitsplätze" },
     ];
