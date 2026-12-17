@@ -96,3 +96,4 @@ export function eigenschaftText(einheit: EigenschaftEinheit, wert: number): stri
   }
   return String(wert);
 }
+export * from "./ci40-teile";

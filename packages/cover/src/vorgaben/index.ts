@@ -11,7 +11,8 @@ export interface Ci40Vorgabewert {
 }
 
 /**
- * Technische COVER-Vorgabewerte, wie Ci40 sie am 24.10.2026 verwendet hat (aus dem Ci40-Protokoll).
+ * Technische COVER-Vorgabewerte, wie Ci40 sie am 24.10.2026 verwendet hat (aus dem Ci40-Protokoll), ergänzt um die
+ * Zahlenwerte aus dem Export der Ci40-Datenbank vom 17.12.2026 (offene Frage 38).
  * Nur Startwerte für den Vorgabestamm: ungeprüft, im neuen System verwaltbar (ADR 0007).
  */
 export const CI40_VORGABEWERTE = liste as Ci40Vorgabewert[];

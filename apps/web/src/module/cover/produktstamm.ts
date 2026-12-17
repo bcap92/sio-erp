@@ -1,9 +1,9 @@
-import { teilArt, type CoverTeilArt } from "@sio/cover";
-import { coverSystem, coverSystemGlas, coverTeil, protokoll, type Db } from "@sio/db";
+import { CI40_TEILE, teilArt, type CoverTeilArt } from "@sio/cover";
+import { artikel, coverSystem, coverSystemGlas, coverTeil, protokoll, type Db } from "@sio/db";
 import { darf } from "@sio/rechte";
 import { asc, eq, inArray } from "drizzle-orm";
 import type { Ausfuehrend, Ergebnis } from "../../lib/typen";
-import { artikelKurz } from "../material/artikel";
+import { artikelAnlegen, artikelKurz } from "../material/artikel";
 
 /**
  * COVER-Produktstamm (Etappe C1): technische Eigenschaften je Artikel (Glastyp, Glasleiste, Laufprofil) und
@@ -81,7 +81,7 @@ export async function teileDerArt(db: Db, art: CoverTeilArt): Promise<TeilAuswah
   return t
     .filter((x) => kurz.get(x.artikelId)?.aktiv)
     .map((x) => ({ artikelId: x.artikelId, nummer: kurz.get(x.artikelId)!.nummer, bezeichnung: kurz.get(x.artikelId)!.bezeichnung }))
-    .sort((a, b) => a.nummer.localeCompare(b.nummer, "de-CH"));
+    .sort((a, b) => a.nummer.localeCompare(b.nummer, "de-CH", { numeric: true }));
 }
 
 // ---------- Systeme ----------
@@ -155,6 +155,55 @@ export async function systeme(db: Db): Promise<SystemZeile[]> {
     glasleiste: teil(x.glasleisteId),
     laufprofilUnten: teil(x.laufprofilUntenId),
     laufprofilOben: teil(x.laufprofilObenId),
-    glastypen: glas.filter((g) => g.systemId === x.id).map((g) => teil(g.glastypId)).sort((a, b) => a.nummer.localeCompare(b.nummer, "de-CH")),
+    glastypen: glas.filter((g) => g.systemId === x.id).map((g) => teil(g.glastypId)).sort((a, b) => a.nummer.localeCompare(b.nummer, "de-CH", { numeric: true })),
   }));
+}
+
+// ---------- Übernahme aus Ci40 ----------
+
+export interface Ci40Uebernahme {
+  /** neu angelegte Artikel */
+  angelegt: string[];
+  /** bestehende Artikel, die COVER-Eigenschaften erhalten haben */
+  ergaenzt: string[];
+  /** Artikel, die schon COVER-Eigenschaften hatten (nicht verändert) */
+  unveraendert: string[];
+}
+
+/**
+ * Laufprofile, Glasleisten und Glastypen aus den Ci40-Stammdaten in den Artikelstamm übernehmen. Fehlende
+ * Artikel werden angelegt (Nummer, Bezeichnung, Einheit, Stangenlänge, Abwicklung); bestehende Artikel und
+ * bereits gesetzte COVER-Eigenschaften bleiben unverändert. Systeme legt SIO selbst an (Kombinationen offen).
+ * Darf mehrfach laufen.
+ */
+export async function ci40TeileUebernehmen(db: Db, wer: Ausfuehrend): Promise<Ergebnis<Ci40Uebernahme>> {
+  if (!darfProduktstammBearbeiten(wer.rollen)) return KEIN_RECHT;
+  const r: Ci40Uebernahme = { angelegt: [], ergaenzt: [], unveraendert: [] };
+  for (const t of CI40_TEILE) {
+    const [da] = await db.select({ id: artikel.id }).from(artikel).where(eq(artikel.nummer, t.nummer)).limit(1);
+    let id = da?.id;
+    if (!id) {
+      const neu = await artikelAnlegen(db, wer, {
+        nummer: t.nummer,
+        bezeichnung: t.bezeichnung,
+        einheit: t.einheit,
+        beschaffung: t.beschaffung,
+        lagerlaengeMm: t.lagerlaengeMm,
+        abwicklungMm: t.abwicklungMm,
+        abwicklungEloxiertMm: t.abwicklungEloxiertMm,
+      });
+      if (!neu.ok) return { ok: false, fehler: `${t.nummer}: ${neu.fehler}` };
+      id = neu.wert.id;
+      r.angelegt.push(t.nummer);
+    }
+    if (await coverTeilLesen(db, id)) {
+      if (da) r.unveraendert.push(t.nummer);
+      continue;
+    }
+    const gesetzt = await coverTeilSetzen(db, wer, id, t.art, { ...t.eigenschaften });
+    if (!gesetzt.ok) return { ok: false, fehler: `${t.nummer}: ${gesetzt.fehler}` };
+    if (da) r.ergaenzt.push(t.nummer);
+  }
+  await db.insert(protokoll).values({ benutzerId: wer.id, aktion: "cover_ci40_uebernommen", objektTyp: "cover_teil", details: { ...r } });
+  return { ok: true, wert: r };
 }

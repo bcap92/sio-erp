@@ -2,7 +2,10 @@ import { user, type Db } from "@sio/db";
 import { testDatenbank } from "@sio/db/test";
 import { beforeEach, describe, expect, it } from "vitest";
 import { artikelAnlegen } from "../material/artikel";
-import { coverTeilLesen, coverTeilSetzen, systeme, systemSpeichern, teileDerArt } from "./produktstamm";
+import { ci40TeileUebernehmen, coverTeilLesen, coverTeilSetzen, systeme, systemSpeichern, teileDerArt } from "./produktstamm";
+import { CI40_TEILE } from "@sio/cover";
+import { artikel } from "@sio/db";
+import { eq } from "drizzle-orm";
 
 function ok<T>(e: { ok: true; wert: T } | { ok: false; fehler: string }): T {
   if (!e.ok) throw new Error(e.fehler);
@@ -52,5 +55,26 @@ describe("COVER-Produktstamm", () => {
     expect(s!.glastypen.map((g) => g.nummer)).toEqual(["GL-8"]);
     expect((await coverTeilSetzen(db, avor, lpU, null, {})).ok).toBe(false);
     expect((await coverTeilSetzen(db, avor, grp, "laufprofil", {})).ok).toBe(false);
+  });
+
+  it("Ci40-Teile übernehmen: legt fehlende Artikel an, lässt Bestehendes unverändert, mehrfach möglich", async () => {
+    expect((await ci40TeileUebernehmen(db, ws)).ok).toBe(false);
+    // bestehender Artikel mit gleicher Nummer, ohne COVER-Eigenschaften
+    const lp = ok(await artikelAnlegen(db, avor, { nummer: "100003", bezeichnung: "LPB2 eigene Bezeichnung", einheit: "m", lagerlaengeMm: 6000 })).id;
+    const r = ok(await ci40TeileUebernehmen(db, avor));
+    expect(r.ergaenzt).toEqual(["100003"]);
+    expect(r.angelegt.length).toBe(CI40_TEILE.length - 1);
+    const [a] = await db.select().from(artikel).where(eq(artikel.id, lp));
+    expect(a).toMatchObject({ bezeichnung: "LPB2 eigene Bezeichnung", lagerlaengeMm: 6000 });
+    expect((await coverTeilLesen(db, lp))?.eigenschaften).toMatchObject({ breite: 410, hoehe: 580 });
+    const [glas10] = await db.select().from(artikel).where(eq(artikel.bezeichnung, "Klarglas 10 mm"));
+    expect(glas10).toMatchObject({ einheit: "m²", beschaffung: "auftragsbezogen" });
+    expect((await teileDerArt(db, "glasleiste")).map((t) => t.nummer)).toEqual(["40860-8", "40860-10"]);
+    // zweiter Lauf ändert nichts
+    ok(await coverTeilSetzen(db, avor, lp, "laufprofil", { breite: 411 }));
+    const r2 = ok(await ci40TeileUebernehmen(db, avor));
+    expect(r2.angelegt).toEqual([]);
+    expect(r2.unveraendert.length).toBe(CI40_TEILE.length);
+    expect((await coverTeilLesen(db, lp))?.eigenschaften).toEqual({ breite: 411 });
   });
 });

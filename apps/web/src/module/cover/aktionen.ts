@@ -7,7 +7,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { aktuelleSitzung } from "@/lib/sitzung";
 import { anlageLoeschen, anlageSpeichern } from "./anlage";
-import { coverTeilSetzen, systemSpeichern } from "./produktstamm";
+import { ci40TeileUebernehmen, coverTeilSetzen, systemSpeichern } from "./produktstamm";
 
 export interface CoverStatus {
   meldung?: string;
@@ -106,4 +106,17 @@ export async function anlageEntfernen(v: CoverStatus, form: FormData): Promise<C
   if (!r.ok) return { fehler: r.fehler };
   revalidatePath(`/projekte/${r.wert.projektId}`);
   redirect(`/projekte/${r.wert.projektId}`);
+}
+
+/** Laufprofile, Glasleisten und Glastypen aus den Ci40-Stammdaten übernehmen (fehlende Artikel anlegen). */
+export async function ci40TeileEinspielen(v: CoverStatus): Promise<CoverStatus> {
+  const w = await wer();
+  if (!w) return { fehler: "Nicht angemeldet." };
+  const versuch = (v.versuch ?? 0) + 1;
+  const r = await ci40TeileUebernehmen(db as unknown as Db, w);
+  revalidatePath("/cover/systeme");
+  revalidatePath("/material/artikel");
+  if (!r.ok) return { fehler: r.fehler, versuch };
+  const { angelegt, ergaenzt, unveraendert } = r.wert;
+  return { meldung: `${angelegt.length} Artikel angelegt, ${ergaenzt.length} ergänzt, ${unveraendert.length} unverändert.`, versuch };
 }
