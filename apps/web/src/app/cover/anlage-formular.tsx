@@ -36,8 +36,12 @@ interface SeiteText {
 const BEWEGUNG_TEXT: Record<PaneelBewegung, string> = { fest: "fest", links: "schiebt nach links", rechts: "schiebt nach rechts" };
 
 const zuText = (v: number | null, einheit: "mm" | "grad") => (v === null ? "" : eigenschaftText(einheit, v));
-/** Leeres Feld = null, ungültige Eingabe = -1 (die Prüfung meldet sie dann als ungültig, statt sie zu verschlucken). */
-const zuZahl = (t: string, einheit: "mm" | "grad"): number | null => (t.trim() ? (eigenschaftLesen(einheit, t) ?? -1) : null);
+/**
+ * Leeres Feld = null, ungültige Eingabe = ein Wert ausserhalb des gültigen Bereichs (die Prüfung meldet ihn dann,
+ * statt ihn zu verschlucken). Beim Knickwinkel sind negative Werte gültig, daher dort ein grosser Wert.
+ */
+const zuZahl = (t: string, einheit: "mm" | "grad", ungueltig = -1): number | null => (t.trim() ? (eigenschaftLesen(einheit, t) ?? ungueltig) : null);
+const UNGUELTIGER_KNICK = 99999;
 
 const neuesPaneel = (): PaneelEingabe => ({ bewegung: "fest", fluegel: false, oeffnet: null });
 const neueSeite = (): SeiteText => ({ laenge: "", winkel: "90", wandLinks: "", wandRechts: "", wandabstand: "", paneele: [neuesPaneel(), neuesPaneel()] });
@@ -50,7 +54,7 @@ function eingabeAus(hoehe: string, seiten: SeiteText[]): AnlageEingabe {
       const letzte = i === seiten.length - 1;
       return {
         laenge: zuZahl(s.laenge, "mm") ?? 0,
-        winkelNaechste: letzte ? null : (zuZahl(s.winkel, "grad") ?? 0),
+        winkelNaechste: letzte ? null : (zuZahl(s.winkel, "grad", UNGUELTIGER_KNICK) ?? UNGUELTIGER_KNICK),
         wandLinks: erste ? zuZahl(s.wandLinks, "grad") : null,
         wandRechts: letzte ? zuZahl(s.wandRechts, "grad") : null,
         wandabstand: erste || letzte ? zuZahl(s.wandabstand, "mm") : null,
@@ -140,7 +144,7 @@ export function AnlageFormular({ projektId, systeme, start }: { projektId: strin
                 <legend className="px-1 text-sm font-semibold">Seite {i + 1}</legend>
                 <div className="flex flex-wrap items-end gap-3">
                   <Feld titel="Länge" einheit="mm" hilfe="Aussenmass der Anlage (Aussenkante Laufprofile)" wert={s.laenge} setzen={(v) => seiteAendern(i, (x) => ({ ...x, laenge: v }))} />
-                  {!letzte && <Feld titel="Winkel zur nächsten Seite" einheit="°" wert={s.winkel} setzen={(v) => seiteAendern(i, (x) => ({ ...x, winkel: v }))} hilfe="180° = gerade weiter, 90° = rechtwinklig" />}
+                  {!letzte && <Feld titel="Knick zur nächsten Seite" einheit="°" wert={s.winkel} setzen={(v) => seiteAendern(i, (x) => ({ ...x, winkel: v }))} hilfe="0° = gerade weiter, 90° = rechtwinklige Ecke, negativ = Knick nach aussen" />}
                   {erste && <Feld titel="Wand links" einheit="°" wert={s.wandLinks} setzen={(v) => seiteAendern(i, (x) => ({ ...x, wandLinks: v }))} hilfe="leer = kein Wandanschluss" />}
                   {letzte && <Feld titel="Wand rechts" einheit="°" wert={s.wandRechts} setzen={(v) => seiteAendern(i, (x) => ({ ...x, wandRechts: v }))} hilfe="leer = kein Wandanschluss" />}
                   {(erste || letzte) && <Feld titel="Wandabstand" einheit="mm" wert={s.wandabstand} setzen={(v) => seiteAendern(i, (x) => ({ ...x, wandabstand: v }))} hilfe="zusätzlicher Abstand zur Wand" />}

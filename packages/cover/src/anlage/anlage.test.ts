@@ -31,13 +31,21 @@ describe("anlagePruefen", () => {
     expect(f).toEqual([
       "Höhe fehlt oder ist ungültig (mm, höchstens eine Nachkommastelle).",
       "Seite 1: Länge fehlt oder ist ungültig (mm, höchstens eine Nachkommastelle).",
-      "Seite 1: Winkel zur nächsten Seite fehlt oder liegt nicht zwischen 0 und 360 Grad.",
+      "Seite 1: Knickwinkel zur nächsten Seite fehlt oder liegt nicht zwischen −180 und +180 Grad.",
       "Seite 1: Wandanschluss rechts ist nur bei der letzten Seite möglich.",
       "Seite 1, Paneel 1: Öffnungsrichtung des Flügels fehlt.",
       "Seite 2: die letzte Seite hat keinen Winkel zur nächsten Seite.",
       "Seite 2: Wandanschluss links ist nur bei der ersten Seite möglich.",
       "Seite 2: mindestens ein Paneel.",
     ]);
+  });
+
+  it("Knick nur echt zwischen −180 und +180 Grad, 0 erlaubt", () => {
+    const seite = (w: number | null) => ({ laenge: 1000, winkelNaechste: w, wandLinks: null, wandRechts: null, wandabstand: null, paneele: [fest] });
+    const letzte = seite(null);
+    expect(anlagePruefen({ hoehe: 1000, seiten: [seite(0), letzte] })).toEqual([]);
+    expect(anlagePruefen({ hoehe: 1000, seiten: [seite(-450), letzte] })).toEqual([]);
+    expect(anlagePruefen({ hoehe: 1000, seiten: [seite(1800), letzte] })).toHaveLength(1);
   });
 
   it("verlangt mindestens eine Seite", () => {
@@ -87,11 +95,11 @@ describe("anlageKurztext und Skizze", () => {
     expect(r(s.max)).toEqual({ x: 30000, y: 40000 });
   });
 
-  it("180 Grad läuft gerade weiter", () => {
+  it("0 Grad läuft gerade weiter", () => {
     const s = anlageSkizze({
       hoehe: 1000,
       seiten: [
-        { laenge: 1000, winkelNaechste: 1800, wandLinks: null, wandRechts: null, wandabstand: null, paneele: [fest] },
+        { laenge: 1000, winkelNaechste: 0, wandLinks: null, wandRechts: null, wandabstand: null, paneele: [fest] },
         { laenge: 2000, winkelNaechste: null, wandLinks: null, wandRechts: null, wandabstand: null, paneele: [fest] },
       ],
     });

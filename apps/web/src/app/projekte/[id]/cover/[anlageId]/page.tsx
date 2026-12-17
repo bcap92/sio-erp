@@ -49,7 +49,7 @@ export default async function Anlage({ params }: { params: Promise<{ id: string;
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left">
-                  <th className="pr-4">Seite</th><th className="pr-4">Länge</th><th className="pr-4">Winkel</th><th className="pr-4">Wand</th><th>Paneele</th>
+                  <th className="pr-4">Seite</th><th className="pr-4">Länge</th><th className="pr-4">Knick</th><th className="pr-4">Wand</th><th>Paneele</th>
                 </tr>
               </thead>
               <tbody>

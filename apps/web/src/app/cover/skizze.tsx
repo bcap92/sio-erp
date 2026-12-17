@@ -9,7 +9,7 @@ export function AnlageSkizze({ eingabe, klein = false }: { eingabe: AnlageEingab
   if (!gueltig) return <p className="text-sm text-neutral-500">Skizze erscheint, sobald jede Seite eine Länge hat.</p>;
   const sk = anlageSkizze({
     ...eingabe,
-    seiten: eingabe.seiten.map((s, i) => ({ ...s, winkelNaechste: i === eingabe.seiten.length - 1 ? null : s.winkelNaechste !== null && s.winkelNaechste > 0 ? s.winkelNaechste : 1800 })),
+    seiten: eingabe.seiten.map((s, i) => ({ ...s, winkelNaechste: i === eingabe.seiten.length - 1 ? null : s.winkelNaechste !== null && Math.abs(s.winkelNaechste) < 1800 ? s.winkelNaechste : 0 })),
   });
   const breite = Math.max(sk.max.x - sk.min.x, 1);
   const hoehe = Math.max(sk.max.y - sk.min.y, 1);

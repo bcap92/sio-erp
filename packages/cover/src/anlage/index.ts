@@ -22,7 +22,10 @@ export interface PaneelEingabe {
 export interface SeiteEingabe {
   /** Seitenlänge in Zehntelmillimetern: Aussenmass der Anlage, fertige Aussenkante der Laufprofile (Burak 17.12.2026) */
   laenge: number;
-  /** Winkel zur nächsten Seite in Zehntelgrad (1800 = gerade weiter); bei der letzten Seite null */
+  /**
+   * Knickwinkel zur nächsten Seite in Zehntelgrad (Burak 17.12.2026): 0 = gerade weiter, 900 = rechtwinklige Ecke.
+   * Positiv = Knick zur Raumseite (innen), negativ = nach aussen (Vorzeichen zu bestätigen). Bei der letzten Seite null.
+   */
   winkelNaechste: number | null;
   /** Wandanschluss links/rechts: Winkel zur Wand in Zehntelgrad, null = kein Wandanschluss */
   wandLinks: number | null;
@@ -45,6 +48,8 @@ const RICHTUNGEN: readonly FluegelRichtung[] = ["innen", "aussen"];
 
 const ganz = (v: unknown): v is number => typeof v === "number" && Number.isSafeInteger(v);
 const winkelOk = (v: number) => v > 0 && v < 3600;
+/** Knick: echt zwischen −180 und +180 Grad (±180° hiesse, die nächste Seite läuft zurück). */
+const knickOk = (v: number) => v > -1800 && v < 1800;
 
 /**
  * Formale Prüfung: vollständig, positiv, Winkel zwischen 0 und 360 Grad. Keine Konstruktionsregeln
@@ -65,8 +70,8 @@ export function anlagePruefen(a: AnlageEingabe): string[] {
     if (!ganz(s.laenge) || s.laenge <= 0) f.push(`${n}: Länge fehlt oder ist ungültig (mm, höchstens eine Nachkommastelle).`);
     if (letzte) {
       if (s.winkelNaechste !== null) f.push(`${n}: die letzte Seite hat keinen Winkel zur nächsten Seite.`);
-    } else if (!ganz(s.winkelNaechste) || !winkelOk(s.winkelNaechste)) {
-      f.push(`${n}: Winkel zur nächsten Seite fehlt oder liegt nicht zwischen 0 und 360 Grad.`);
+    } else if (!ganz(s.winkelNaechste) || !knickOk(s.winkelNaechste)) {
+      f.push(`${n}: Knickwinkel zur nächsten Seite fehlt oder liegt nicht zwischen −180 und +180 Grad.`);
     }
     if (s.wandLinks !== null && (!ganz(s.wandLinks) || !winkelOk(s.wandLinks))) f.push(`${n}: Wandwinkel links liegt nicht zwischen 0 und 360 Grad.`);
     if (s.wandRechts !== null && (!ganz(s.wandRechts) || !winkelOk(s.wandRechts))) f.push(`${n}: Wandwinkel rechts liegt nicht zwischen 0 und 360 Grad.`);
@@ -150,7 +155,7 @@ export interface Skizze {
 }
 
 /**
- * Skizze von oben: Seiten aneinandergehängt, Start nach rechts, an jeder Ecke um (180° − Winkel) gedreht.
+ * Skizze von oben: Seiten aneinandergehängt, Start nach rechts, an jeder Ecke um den Knickwinkel gedreht.
  * Paneele werden gleichmässig geteilt – nur Darstellung, keine Berechnung. Einheit: Zehntelmillimeter.
  */
 export function anlageSkizze(a: AnlageEingabe): Skizze {
@@ -171,7 +176,7 @@ export function anlageSkizze(a: AnlageEingabe): Skizze {
       paneele: s.paneele.map((q, i) => ({ mitte: auf((i + 0.5) / n), bewegung: q.bewegung, fluegel: q.fluegel })),
     });
     alle.push(bis);
-    if (s.winkelNaechste !== null) richtung += ((1800 - s.winkelNaechste) / 1800) * Math.PI;
+    if (s.winkelNaechste !== null) richtung += (s.winkelNaechste / 1800) * Math.PI;
     p = bis;
   }
   const waende: Skizze["waende"] = [];
