@@ -5,6 +5,7 @@
  * V1, V2: gerade, 9 Paneele, Öffnungsflügel links (V1) bzw. rechts (V2).
  * Masse in mm wie Ci40 sie ausgibt. Seitenlänge = Aussenlänge LPB2.
  * Ci40-Seiteneingaben V1/V2 (Screenshots Burak 17.12.): Abstand Wand 0/0, Winkel zur Wand 0/0, zus. Korrekturwert Länge 2.4;
+ * L1 (Screenshots 17.12.): Seitenteil Korrektur 0.6, Front 2.4, Wand 0/0; Flügel je am Wandende (1L bzw. 1R).
  * V1 Teillänge oben «zus. Länge rechts» 8 mm (daher ALP2/AMP2 6395 bei Seite 6387).
  */
 export interface R2Seite {
@@ -28,8 +29,8 @@ export const REFERENZ_R2: { anlage: string; seiten: R2Seite[] }[] = [
   {
     anlage: "L1",
     seiten: [
-      { name: "Seitenteil links", ecke: "rechts", laenge: 1625, paneele: 3, paneelBreite: 529.8, lpb2: { aussen: 1625, innen: 1584 }, amp2: { aussen: 1628.4, innen: 1580.4 } },
-      { name: "Front", ecke: "links", laenge: 6205, paneele: 9, paneelBreite: 683.96, lpb2: { aussen: 6205, innen: 6164 }, amp2: { aussen: 6208.4, innen: 6160.4 } },
+      { name: "Seitenteil links", ecke: "rechts", laenge: 1625, korrektur: 0.6, paneele: 3, paneelBreite: 529.8, lpb2: { aussen: 1625, innen: 1584 }, amp2: { aussen: 1628.4, innen: 1580.4 } },
+      { name: "Front", ecke: "links", laenge: 6205, korrektur: 2.4, paneele: 9, paneelBreite: 683.96, lpb2: { aussen: 6205, innen: 6164 }, amp2: { aussen: 6208.4, innen: 6160.4 } },
     ],
   },
   {

@@ -61,6 +61,13 @@ describe("Referenzanlage R2 (sechs Anlagen, 90°-Ecken und gerade)", () => {
     }
   });
 
+  it("L1: Rest nach Ci40-Formel (Ecke + Flügelende) ist beim Seitenteil 6.0 mm grösser als bei der Front (Frage 44b)", () => {
+    const l1 = REFERENZ_R2.find((a) => a.anlage === "L1")!.seiten;
+    const rest = (s: (typeof l1)[number]) => s.laenge - s.paneele * s.paneelBreite - s.paneele * 2 * 1.5 - s.korrektur!;
+    expect(Math.abs(rest(l1[0]!) - 26.0)).toBeLessThan(0.05);
+    expect(Math.abs(rest(l1[1]!) - 19.96)).toBeLessThan(0.05);
+  });
+
   it("Paneelbreite: Abzug von der Seitenlänge je Seitenart konstant (Regel noch offen, Frage 39/44)", () => {
     const abzug = (s: { laenge: number; paneele: number; paneelBreite: number }) => s.laenge - s.paneele * s.paneelBreite;
     const seitenteile = REFERENZ_R2.flatMap((a) => a.seiten.filter((s) => s.paneele === 3)).map(abzug);
