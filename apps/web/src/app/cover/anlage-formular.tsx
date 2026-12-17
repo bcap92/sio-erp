@@ -139,7 +139,7 @@ export function AnlageFormular({ projektId, systeme, start }: { projektId: strin
               <fieldset key={i} className="rounded-xl border border-neutral-200 p-4" data-seite={i + 1}>
                 <legend className="px-1 text-sm font-semibold">Seite {i + 1}</legend>
                 <div className="flex flex-wrap items-end gap-3">
-                  <Feld titel="Länge" einheit="mm" wert={s.laenge} setzen={(v) => seiteAendern(i, (x) => ({ ...x, laenge: v }))} />
+                  <Feld titel="Länge" einheit="mm" hilfe="Aussenmass der Anlage (Aussenkante Laufprofile)" wert={s.laenge} setzen={(v) => seiteAendern(i, (x) => ({ ...x, laenge: v }))} />
                   {!letzte && <Feld titel="Winkel zur nächsten Seite" einheit="°" wert={s.winkel} setzen={(v) => seiteAendern(i, (x) => ({ ...x, winkel: v }))} hilfe="180° = gerade weiter, 90° = rechtwinklig" />}
                   {erste && <Feld titel="Wand links" einheit="°" wert={s.wandLinks} setzen={(v) => seiteAendern(i, (x) => ({ ...x, wandLinks: v }))} hilfe="leer = kein Wandanschluss" />}
                   {letzte && <Feld titel="Wand rechts" einheit="°" wert={s.wandRechts} setzen={(v) => seiteAendern(i, (x) => ({ ...x, wandRechts: v }))} hilfe="leer = kein Wandanschluss" />}

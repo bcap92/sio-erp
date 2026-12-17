@@ -20,7 +20,7 @@ export interface PaneelEingabe {
 }
 
 export interface SeiteEingabe {
-  /** Seitenlänge in Zehntelmillimetern (Aussenmass laut Aufmass, zu bestätigen) */
+  /** Seitenlänge in Zehntelmillimetern: Aussenmass der Anlage, fertige Aussenkante der Laufprofile (Burak 17.12.2026) */
   laenge: number;
   /** Winkel zur nächsten Seite in Zehntelgrad (1800 = gerade weiter); bei der letzten Seite null */
   winkelNaechste: number | null;
