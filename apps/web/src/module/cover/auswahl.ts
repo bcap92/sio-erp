@@ -1,4 +1,4 @@
-import { auswahlIds, auswahlKategorie, type AnlageAusfuehrung, type AuswahlKategorie } from "@sio/cover";
+import { anlageAuswahlIds, auswahlKategorie, type AnlageEingabe, type AuswahlKategorie } from "@sio/cover";
 import { coverAuswahl, protokoll, type Db } from "@sio/db";
 import { and, asc, eq, inArray, ne } from "drizzle-orm";
 import type { Ausfuehrend, Ergebnis } from "../../lib/typen";
@@ -95,11 +95,12 @@ export async function auswahlSpeichern(db: Db, wer: Ausfuehrend, e: AuswahlEinga
 }
 
 /**
- * Prüft die gewählten Einträge einer Ausführung: jede Id muss in der passenden Liste stehen; inaktive Einträge
- * darf eine Anlage nur behalten, nicht neu wählen.
+ * Prüft die gewählten Einträge einer Anlage (Ausführung, Seiten, Paneele): jede Id muss in der passenden Liste
+ * stehen; inaktive Einträge darf eine Anlage nur behalten (irgendwo schon gewählt), nicht neu wählen.
  */
-export async function ausfuehrungAuswahlPruefen(db: Db, neu: AnlageAusfuehrung, bisher: AnlageAusfuehrung | null): Promise<string[]> {
-  const ids = auswahlIds(neu);
+export async function ausfuehrungAuswahlPruefen(db: Db, neu: AnlageEingabe, bisher: AnlageEingabe | null): Promise<string[]> {
+  const ids = anlageAuswahlIds(neu);
+  const schon = new Set(bisher ? anlageAuswahlIds(bisher).map((x) => x.id) : []);
   if (!ids.length) return [];
   const zeilen = await db.select().from(coverAuswahl).where(inArray(coverAuswahl.id, [...new Set(ids.map((x) => x.id))]));
   const nachId = new Map(zeilen.map((z) => [z.id, z]));
@@ -107,21 +108,21 @@ export async function ausfuehrungAuswahlPruefen(db: Db, neu: AnlageAusfuehrung, 
   for (const x of ids) {
     const z = nachId.get(x.id);
     if (!z || z.kategorie !== x.kategorie) f.push(`${x.titel}: Auswahl gibt es nicht.`);
-    else if (!z.aktiv && bisher?.[x.feld] !== x.id) f.push(`${x.titel}: «${z.bezeichnung}» ist nicht mehr aktiv.`);
+    else if (!z.aktiv && !schon.has(x.id)) f.push(`${x.titel}: «${z.bezeichnung}» ist nicht mehr aktiv.`);
   }
   return f;
 }
 
 /** Bezeichnungen zu den gewählten Ids, für die Anzeige. */
-export async function auswahlTexte(db: Db, a: AnlageAusfuehrung): Promise<Map<string, string>> {
-  const ids = auswahlIds(a).map((x) => x.id);
+export async function auswahlTexte(db: Db, a: AnlageEingabe): Promise<Map<string, string>> {
+  const ids = [...new Set(anlageAuswahlIds(a).map((x) => x.id))];
   if (!ids.length) return new Map();
   const z = await db.select({ id: coverAuswahl.id, b: coverAuswahl.bezeichnung, aktiv: coverAuswahl.aktiv }).from(coverAuswahl).where(inArray(coverAuswahl.id, ids));
   return new Map(z.map((x) => [x.id, x.aktiv ? x.b : `${x.b} (inaktiv)`]));
 }
 
 /** Einträge für das Anlageformular: alle aktiven und die bei dieser Anlage schon gewählten inaktiven. */
-export async function auswahlFuerAnlage(db: Db, a: AnlageAusfuehrung | null): Promise<AuswahlEintrag[]> {
-  const gewaehlt = new Set(a ? auswahlIds(a).map((x) => x.id) : []);
+export async function auswahlFuerAnlage(db: Db, a: AnlageEingabe | null): Promise<AuswahlEintrag[]> {
+  const gewaehlt = new Set(a ? anlageAuswahlIds(a).map((x) => x.id) : []);
   return (await auswahlListe(db)).filter((e) => e.aktiv || gewaehlt.has(e.id));
 }

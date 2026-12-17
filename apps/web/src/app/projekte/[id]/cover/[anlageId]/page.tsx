@@ -31,7 +31,7 @@ export default async function Anlage({ params }: { params: Promise<{ id: string;
   let inhalt: React.ReactNode;
   if (bearbeiten) {
     // Ein inzwischen inaktives System bleibt für diese Anlage wählbar.
-    const [alle, r, auswahl] = await Promise.all([systemeFuerAnlage(db as unknown as Db, true), anlageRegeln(db as unknown as Db), auswahlFuerAnlage(db as unknown as Db, a.eingabe.ausfuehrung)]);
+    const [alle, r, auswahl] = await Promise.all([systemeFuerAnlage(db as unknown as Db, true), anlageRegeln(db as unknown as Db), auswahlFuerAnlage(db as unknown as Db, a.eingabe)]);
     const systeme = alle.filter((s) => s.aktiv || s.id === a.systemId);
     inhalt = !r.ok ? (
       <p className="text-sm text-neutral-600">{`Vorgabewert «${r.fehlt}» fehlt. Der Administrator spielt ihn unter Vorgabewerte ein.`}</p>
@@ -47,7 +47,7 @@ export default async function Anlage({ params }: { params: Promise<{ id: string;
   } else {
     const sys = (await systemeFuerAnlage(db as unknown as Db, true)).find((s) => s.id === a.systemId);
     const regeln = await anlageRegeln(db as unknown as Db);
-    const texte = await auswahlTexte(db as unknown as Db, a.eingabe.ausfuehrung);
+    const texte = await auswahlTexte(db as unknown as Db, a.eingabe);
     const af = a.eingabe.ausfuehrung;
     const masse = {
       untenBreite: sys?.untenBreite ?? null,
@@ -86,7 +86,7 @@ export default async function Anlage({ params }: { params: Promise<{ id: string;
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left">
-                  <th className="pr-4">Seite</th><th className="pr-4">Länge</th><th className="pr-4">Korrektur je Stoss</th><th className="pr-4">Knick</th><th className="pr-4">Wand</th><th>Paneele</th>
+                  <th className="pr-4">Seite</th><th className="pr-4">Länge</th><th className="pr-4">Korrektur je Stoss</th><th className="pr-4">Knick</th><th className="pr-4">Wand</th><th className="pr-4">Abweichend</th><th>Paneele</th>
                 </tr>
               </thead>
               <tbody>
@@ -97,11 +97,12 @@ export default async function Anlage({ params }: { params: Promise<{ id: string;
                     <td className="pr-4">{s.korrekturJeStoss === null ? "Vorgabe" : mm(s.korrekturJeStoss)}</td>
                     <td className="pr-4">{grad(s.winkelNaechste)}</td>
                     <td className="pr-4">{[s.wandLinks !== null && `links ${grad(s.wandLinks)}`, s.wandRechts !== null && `rechts ${grad(s.wandRechts)}`, s.wandabstand !== null && `Abstand ${mm(s.wandabstand)}`].filter(Boolean).join(", ") || "–"}</td>
+                    <td className="pr-4">{[s.anordnungUnten && `Anordnung ${texte.get(s.anordnungUnten) ?? "?"}`, s.entwaesserung && `Entwässerung ${texte.get(s.entwaesserung) ?? "?"}`].filter(Boolean).join(", ") || "–"}</td>
                     <td>
                       {(() => {
                         const b = regeln.ok ? paneelBreiten(aufteilLaenge(s.laenge, s.paneele.length, stossKorrektur(s, regeln.regeln)), s.paneele) : null;
                         return s.paneele
-                          .map((q, k) => `${BEWEGUNG[q.bewegung]}${b ? ` ${eigenschaftText("mm", b[k]!)}` : ""}${q.fixBreite !== null ? " fix" : ""}${q.fluegel ? ` (Flügel ${q.oeffnet === "aussen" ? "aussen" : "innen"})` : ""}`)
+                          .map((q, k) => `${BEWEGUNG[q.bewegung]}${b ? ` ${eigenschaftText("mm", b[k]!)}` : ""}${q.fixBreite !== null ? " fix" : ""}${q.fluegel ? ` (Flügel ${q.oeffnet === "aussen" ? "aussen" : "innen"})` : ""}${q.waermebehandlung ? ` [${texte.get(q.waermebehandlung) ?? "?"}]` : ""}`)
                           .join(" · ");
                       })()}
                     </td>

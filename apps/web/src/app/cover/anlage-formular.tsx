@@ -97,6 +97,8 @@ interface PaneelText {
   oeffnet: FluegelRichtung | null;
   /** Fixmass als Text; leer = Breite wird aufgeteilt */
   fix: string;
+  /** Wärmebehandlung abweichend; leer = wie Anlage */
+  waerme: string;
 }
 
 interface SeiteText {
@@ -109,6 +111,9 @@ interface SeiteText {
   korrektur: string;
   aufteilung: Aufteilung;
   paneele: PaneelText[];
+  /** Abweichend von der Anlage; leer = wie Anlage */
+  anordnung: string;
+  entwaesserung: string;
 }
 
 const BEWEGUNG_TEXT: Record<PaneelBewegung, string> = { fest: "fest", links: "schiebt nach links", rechts: "schiebt nach rechts" };
@@ -123,8 +128,8 @@ const zuZahl = (t: string, einheit: "mm" | "grad", ungueltig = -1): number | nul
 const UNGUELTIGER_KNICK = 99999;
 const mmText = (zehntel: number) => `${eigenschaftText("mm", zehntel)} mm`;
 
-const neuesPaneel = (): PaneelText => ({ bewegung: "fest", fluegel: false, oeffnet: null, fix: "" });
-const neueSeite = (): SeiteText => ({ laenge: "", winkel: "90", wandLinks: "", wandRechts: "", wandabstand: "", korrektur: "", aufteilung: "automatisch", paneele: [neuesPaneel()] });
+const neuesPaneel = (): PaneelText => ({ bewegung: "fest", fluegel: false, oeffnet: null, fix: "", waerme: "" });
+const neueSeite = (): SeiteText => ({ laenge: "", winkel: "90", wandLinks: "", wandRechts: "", wandabstand: "", korrektur: "", aufteilung: "automatisch", paneele: [neuesPaneel()], anordnung: "", entwaesserung: "" });
 
 /** Fixmass eines Paneels in Zehntelmillimetern, null wenn frei oder ungültig. */
 const fixWert = (p: PaneelText) => {
@@ -166,7 +171,15 @@ function eingabeAus(hoehe: string, seiten: SeiteText[], ausfuehrung: Ausfuehrung
         wandabstand: erste || letzte ? zuZahl(s.wandabstand, "mm") : null,
         korrekturJeStoss: zuZahl(s.korrektur, "mm"),
         aufteilung: s.aufteilung,
-        paneele: s.paneele.map((p) => ({ bewegung: p.bewegung, fixBreite: zuZahl(p.fix, "mm"), fluegel: p.fluegel, oeffnet: p.fluegel ? (p.oeffnet ?? "innen") : null })),
+        paneele: s.paneele.map((p) => ({
+          bewegung: p.bewegung,
+          fixBreite: zuZahl(p.fix, "mm"),
+          fluegel: p.fluegel,
+          oeffnet: p.fluegel ? (p.oeffnet ?? "innen") : null,
+          waermebehandlung: p.waerme || null,
+        })),
+        anordnungUnten: s.anordnung || null,
+        entwaesserung: s.entwaesserung || null,
       };
     }),
   };
@@ -220,7 +233,9 @@ export function AnlageFormular({
           wandabstand: zuText(s.wandabstand, "mm"),
           korrektur: zuText(s.korrekturJeStoss, "mm"),
           aufteilung: s.aufteilung,
-          paneele: s.paneele.map((p) => ({ bewegung: p.bewegung, fluegel: p.fluegel, oeffnet: p.oeffnet, fix: zuText(p.fixBreite, "mm") })),
+          paneele: s.paneele.map((p) => ({ bewegung: p.bewegung, fluegel: p.fluegel, oeffnet: p.oeffnet, fix: zuText(p.fixBreite, "mm"), waerme: p.waermebehandlung ?? "" })),
+          anordnung: s.anordnungUnten ?? "",
+          entwaesserung: s.entwaesserung ?? "",
         }))
       : [neueSeite()],
   );
@@ -382,6 +397,10 @@ export function AnlageFormular({
                   setzen={(v) => seiteAendern(si, (x) => ({ ...x, korrektur: v }))}
                 />
               </div>
+              <div className="flex flex-wrap gap-3">
+                <Abweichung titel="Anordnung LP unten" kategorie="anordnung" wert={seite.anordnung} anlage={ausfuehrung.wahl.anordnungUnten} optionen={optionen} setzen={(v) => seiteAendern(si, (x) => ({ ...x, anordnung: v }))} />
+                <Abweichung titel="Entwässerung" kategorie="entwaesserung" wert={seite.entwaesserung} anlage={ausfuehrung.wahl.entwaesserung} optionen={optionen} setzen={(v) => seiteAendern(si, (x) => ({ ...x, entwaesserung: v }))} />
+              </div>
               <div className="flex flex-wrap items-end gap-3">
                 <label className="flex flex-col gap-1 text-sm">
                   Aufteilung
@@ -485,6 +504,7 @@ export function AnlageFormular({
                 {paneel.fix.trim() !== "" && (
                   <Feld titel="Fixmass" einheit="mm" hilfe="Die übrigen Paneele teilen sich den Rest." wert={paneel.fix} setzen={(v) => paneelAendern(si, pk, (x) => ({ ...x, fix: v }))} />
                 )}
+                <Abweichung titel="Wärmebehandlung Glas" kategorie="waermebehandlung" wert={paneel.waerme} anlage={ausfuehrung.wahl.waermebehandlung} optionen={optionen} setzen={(v) => paneelAendern(si, pk, (x) => ({ ...x, waerme: v }))} />
                 <span className="text-neutral-600">{`Breite: ${(() => { const b = breitenVon(si); return b ? mmText(b[pk]!) : "–"; })()} (ohne Abzüge)`}</span>
               </div>
               <button type="button" data-neutral className="self-start text-sm" onClick={() => setAuswahl({ seite: si + 1 })}>
@@ -557,5 +577,34 @@ function Ausfuehrung({ t, setzen, optionen }: { t: AusfuehrungText; setzen: (f: 
         </p>
       )}
     </div>
+  );
+}
+
+/** Auswahl, die von der Anlage abweichen darf: leer = wie Anlage (mit dem Wert der Anlage in Klammern). */
+function Abweichung({
+  titel,
+  kategorie,
+  wert,
+  anlage,
+  optionen,
+  setzen,
+}: {
+  titel: string;
+  kategorie: AuswahlKategorie;
+  wert: string;
+  anlage: string;
+  optionen: AuswahlOption[];
+  setzen: (v: string) => void;
+}) {
+  const liste = optionen.filter((o) => o.kategorie === kategorie && (o.aktiv || o.id === wert));
+  const anlageText = optionen.find((o) => o.id === anlage)?.bezeichnung ?? "–";
+  return (
+    <label className="flex flex-col gap-1 text-sm">
+      {titel}
+      <select aria-label={titel} value={wert} onChange={(e) => setzen(e.target.value)} className="w-56">
+        <option value="">{`wie Anlage (${anlageText})`}</option>
+        {liste.map((o) => <option key={o.id} value={o.id}>{o.aktiv ? o.bezeichnung : `${o.bezeichnung} (inaktiv)`}</option>)}
+      </select>
+    </label>
   );
 }

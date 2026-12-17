@@ -26,6 +26,8 @@ export interface PaneelEingabe {
   fluegel: boolean;
   /** nur bei Öffnungsflügel */
   oeffnet: FluegelRichtung | null;
+  /** Wärmebehandlung Glas abweichend von der Anlage (Ci40 Panels.HeatTreatmentId); fehlt/null = wie Anlage */
+  waermebehandlung?: string | null;
 }
 
 export interface SeiteEingabe {
@@ -48,6 +50,9 @@ export interface SeiteEingabe {
   korrekturJeStoss: number | null;
   aufteilung: Aufteilung;
   paneele: PaneelEingabe[];
+  /** Anordnung LP unten und Entwässerung abweichend von der Anlage (Ci40 Sides); fehlt/null = wie Anlage */
+  anordnungUnten?: string | null;
+  entwaesserung?: string | null;
 }
 
 /** Korrektur je Elementstoss, die für eine Seite gilt: eigener Wert oder Vorgabe. */
@@ -117,7 +122,39 @@ export interface AnlageEingabe {
   ausfuehrung: AnlageAusfuehrung;
 }
 
-import { ausfuehrungAusJson, ausfuehrungPruefen, type AnlageAusfuehrung } from "./ausfuehrung";
+import { AUSFUEHRUNG_AUSWAHL, ausfuehrungAusJson, ausfuehrungPruefen, auswahlIds, type AnlageAusfuehrung, type AuswahlKategorie } from "./ausfuehrung";
+
+/** Felder, die je Seite bzw. je Paneel von der Anlage abweichen dürfen (Burak 17.12.2026, wie Ci40). */
+export const SEITE_AUSWAHL = AUSFUEHRUNG_AUSWAHL.filter((d) => d.feld === "anordnungUnten" || d.feld === "entwaesserung") as readonly {
+  feld: "anordnungUnten" | "entwaesserung";
+  kategorie: AuswahlKategorie;
+  titel: string;
+}[];
+export const PANEEL_AUSWAHL = AUSFUEHRUNG_AUSWAHL.filter((d) => d.feld === "waermebehandlung") as readonly { feld: "waermebehandlung"; kategorie: AuswahlKategorie; titel: string }[];
+
+/**
+ * Alle gewählten Einträge der Auswahllisten einer Anlage (Ausführung, Seiten, Paneele) mit Kategorie und Titel
+ * für Meldungen, zur Prüfung gegen die Datenbank.
+ */
+export function anlageAuswahlIds(a: AnlageEingabe): { kategorie: AuswahlKategorie; titel: string; id: string }[] {
+  const r: { kategorie: AuswahlKategorie; titel: string; id: string }[] = auswahlIds(a.ausfuehrung).map(({ kategorie, titel, id }) => ({ kategorie, titel, id }));
+  a.seiten.forEach((s, i) => {
+    for (const d of SEITE_AUSWAHL) {
+      const v = s[d.feld];
+      if (typeof v === "string" && v) r.push({ kategorie: d.kategorie, titel: `Seite ${i + 1}, ${d.titel}`, id: v });
+    }
+    s.paneele.forEach((p, j) => {
+      for (const d of PANEEL_AUSWAHL) {
+        const v = p[d.feld];
+        if (typeof v === "string" && v) r.push({ kategorie: d.kategorie, titel: `Seite ${i + 1}, Paneel ${j + 1}, ${d.titel}`, id: v });
+      }
+    });
+  });
+  return r;
+}
+
+const AUSWAHL_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const auswahlOk = (v: unknown) => v === undefined || v === null || (typeof v === "string" && AUSWAHL_ID.test(v));
 
 export const ANLAGE_GRENZEN = { seiten: 12, paneeleJeSeite: 30 } as const;
 
@@ -160,6 +197,7 @@ export function anlagePruefen(a: AnlageEingabe, regeln: AnlageRegeln): string[] 
       if (!ganz(s.wandabstand) || s.wandabstand < 0) f.push(`${n}: Wandabstand ist ungültig.`);
       else if (s.wandLinks === null && s.wandRechts === null) f.push(`${n}: Wandabstand nur mit Wandanschluss.`);
     }
+    for (const d of SEITE_AUSWAHL) if (!auswahlOk(s[d.feld])) f.push(`${n}: ${d.titel}: Auswahl ungültig.`);
     const korrekturOk = s.korrekturJeStoss === null || (ganz(s.korrekturJeStoss) && s.korrekturJeStoss >= 0);
     if (!korrekturOk) f.push(`${n}: Korrektur je Stoss ist ungültig (mm, ab 0, höchstens eine Nachkommastelle).`);
     if (!Array.isArray(s.paneele) || s.paneele.length === 0) f.push(`${n}: mindestens ein Paneel.`);
@@ -171,6 +209,7 @@ export function anlagePruefen(a: AnlageEingabe, regeln: AnlageRegeln): string[] 
         if (!BEWEGUNGEN.includes(p.bewegung)) f.push(`${pn}: Bewegung ungültig.`);
         if (p.fluegel && (p.oeffnet === null || !RICHTUNGEN.includes(p.oeffnet))) f.push(`${pn}: Öffnungsrichtung des Flügels fehlt.`);
         if (!p.fluegel && p.oeffnet !== null) f.push(`${pn}: Öffnungsrichtung nur bei einem Öffnungsflügel.`);
+        for (const d of PANEEL_AUSWAHL) if (!auswahlOk(p[d.feld])) f.push(`${pn}: ${d.titel}: Auswahl ungültig.`);
       });
       const fixOk = s.paneele.every((p) => p.fixBreite === null || (ganz(p.fixBreite) && p.fixBreite > 0));
       if (fixOk && korrekturOk && ganz(s.laenge) && s.laenge > 0) aufteilungPruefen(s, n, regeln, f);
@@ -213,6 +252,7 @@ export function anlageAusJson(roh: unknown): AnlageEingabe | null {
   const o = roh as Record<string, unknown>;
   if (!Array.isArray(o.seiten)) return null;
   const zahlOderNull = (v: unknown) => (v === null || v === undefined ? null : ganz(v) ? v : Number.NaN);
+  const textOderNull = (v: unknown) => (v === null || v === undefined || v === "" ? null : typeof v === "string" ? v : "ungültig");
   const seiten: SeiteEingabe[] = [];
   for (const s of o.seiten) {
     if (!s || typeof s !== "object") return null;
@@ -227,6 +267,7 @@ export function anlageAusJson(roh: unknown): AnlageEingabe | null {
         fixBreite: zahlOderNull(q.fixBreite),
         fluegel: q.fluegel === true,
         oeffnet: (q.oeffnet ?? null) as FluegelRichtung | null,
+        ...(q.waermebehandlung !== undefined ? { waermebehandlung: textOderNull(q.waermebehandlung) } : {}),
       });
     }
     seiten.push({
@@ -239,6 +280,8 @@ export function anlageAusJson(roh: unknown): AnlageEingabe | null {
       // Anlagen aus der ersten Fassung (vor 17.12.2026) hatten nur eine Anzahl
       aufteilung: (x.aufteilung ?? "anzahl") as Aufteilung,
       paneele,
+      ...(x.anordnungUnten !== undefined ? { anordnungUnten: textOderNull(x.anordnungUnten) } : {}),
+      ...(x.entwaesserung !== undefined ? { entwaesserung: textOderNull(x.entwaesserung) } : {}),
     });
   }
   return { hoehe: ganz(o.hoehe) ? o.hoehe : Number.NaN, seiten, ausfuehrung: ausfuehrungAusJson(o.ausfuehrung) };

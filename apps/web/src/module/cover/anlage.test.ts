@@ -1,4 +1,4 @@
-import { AUSWAHL_KATEGORIEN, COVER_VORGABEN, leereAusfuehrung } from "@sio/cover";
+import { AUSWAHL_KATEGORIEN, COVER_VORGABEN, anlageAusJson, leereAusfuehrung } from "@sio/cover";
 import { coverAuswahlKategorieEnum, user, type Db } from "@sio/db";
 import { testDatenbank } from "@sio/db/test";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -116,7 +116,7 @@ describe("COVER-Anlage", () => {
       const { id } = ok(await anlageSpeichern(db, avor, { ...basis(), eingabe: { ...eingabe, ausfuehrung } }));
       const a = await anlageLesen(db, id);
       expect(a?.eingabe.ausfuehrung).toEqual(ausfuehrung);
-      expect([...(await auswahlTexte(db, a!.eingabe.ausfuehrung)).values()].sort()).toEqual(["RAL 7016", "im Boden versenkt"]);
+      expect([...(await auswahlTexte(db, a!.eingabe)).values()].sort()).toEqual(["RAL 7016", "im Boden versenkt"]);
 
       // falsche Liste
       expect(await anlageSpeichern(db, avor, { ...basis(), id, eingabe: { ...eingabe, ausfuehrung: { ...ausfuehrung, entwaesserung: ral } } })).toEqual({ ok: false, fehler: "Entwässerung: Auswahl gibt es nicht." });
@@ -124,13 +124,25 @@ describe("COVER-Anlage", () => {
       // inaktiv: bestehende Anlage behält den Eintrag, neu wählen geht nicht
       ok(await auswahlSpeichern(db, admin, { id: ral, kategorie: "oberflaeche", bezeichnung: "RAL 7016", artikelNummer: "", reihenfolge: 0, aktiv: false }));
       ok(await anlageSpeichern(db, avor, { ...basis(), id, eingabe: { ...eingabe, ausfuehrung: { ...ausfuehrung, anzahl: 3 } } }));
-      expect(await anlageSpeichern(db, avor, { ...basis(), id, eingabe: { ...eingabe, ausfuehrung: { ...ausfuehrung, oberflaecheLpOben: ral } } })).toEqual({
-        ok: false,
-        fehler: "Oberfläche LP oben: «RAL 7016» ist nicht mehr aktiv.",
-      });
-      expect(await anlageSpeichern(db, avor, { ...basis(), eingabe: { ...eingabe, ausfuehrung } })).toMatchObject({ ok: false });
+      // in derselben Anlage schon verwendet: darf auch an weiterer Stelle stehen; in einer neuen Anlage nicht
+      ok(await anlageSpeichern(db, avor, { ...basis(), id, eingabe: { ...eingabe, ausfuehrung: { ...ausfuehrung, oberflaecheLpOben: ral } } }));
+      expect(await anlageSpeichern(db, avor, { ...basis(), eingabe: { ...eingabe, ausfuehrung } })).toEqual({ ok: false, fehler: "Oberfläche LP unten: «RAL 7016» ist nicht mehr aktiv." });
       expect((await auswahlFuerAnlage(db, null)).map((e) => e.bezeichnung)).toEqual(["im Boden versenkt"]);
-      expect((await auswahlFuerAnlage(db, ausfuehrung)).map((e) => e.bezeichnung).sort()).toEqual(["RAL 7016", "im Boden versenkt"]);
+      expect((await auswahlFuerAnlage(db, anlageAusJson({ ...eingabe, ausfuehrung }))).map((e) => e.bezeichnung).sort()).toEqual(["RAL 7016", "im Boden versenkt"]);
+    });
+
+    it("Abweichung je Seite und Paneel wird gegen die Listen geprüft", async () => {
+      const admin = { id: "admin", rollen: ["administrator"] as const };
+      const versenkt = ok(await auswahlSpeichern(db, admin, { kategorie: "anordnung", bezeichnung: "im Boden versenkt", artikelNummer: "", reihenfolge: 0, aktiv: true })).id;
+      const hst = ok(await auswahlSpeichern(db, admin, { kategorie: "waermebehandlung", bezeichnung: "Heat-Soak-Test", artikelNummer: "", reihenfolge: 0, aktiv: true })).id;
+      const s0 = eingabe.seiten[0]!;
+      const mit = (anordnung: string, waerme: string) => ({ ...eingabe, seiten: [{ ...s0, anordnungUnten: anordnung, paneele: [s0.paneele[0]!, { ...s0.paneele[1]!, waermebehandlung: waerme }] }, eingabe.seiten[1]!] });
+      expect(await anlageSpeichern(db, avor, { ...basis(), eingabe: mit(hst, hst) })).toEqual({ ok: false, fehler: "Seite 1, Anordnung LP unten: Auswahl gibt es nicht." });
+      const { id } = ok(await anlageSpeichern(db, avor, { ...basis(), eingabe: mit(versenkt, hst) }));
+      const a = await anlageLesen(db, id);
+      expect(a?.eingabe.seiten[0]).toMatchObject({ anordnungUnten: versenkt });
+      expect(a?.eingabe.seiten[0]?.paneele[1]).toMatchObject({ waermebehandlung: hst });
+      expect([...(await auswahlTexte(db, a!.eingabe)).values()].sort()).toEqual(["Heat-Soak-Test", "im Boden versenkt"]);
     });
 
     it("Kategorien in Datenbank und Fachlogik stimmen überein", () => {

@@ -50,3 +50,21 @@ describe("Ausführung", () => {
     ]);
   });
 });
+
+describe("Abweichung je Seite und Paneel", () => {
+  it("sammelt alle gewählten Ids und prüft das Format", async () => {
+    const { anlageAuswahlIds, anlagePruefen } = await import("./index");
+    const p = { bewegung: "fest" as const, fixBreite: null, fluegel: false, oeffnet: null };
+    const a = {
+      hoehe: 1000,
+      ausfuehrung: { ...leereAusfuehrung(), anordnungUnten: ID },
+      seiten: [{ laenge: 5000, winkelNaechste: null, wandLinks: null, wandRechts: null, wandabstand: null, korrekturJeStoss: null, aufteilung: "anzahl" as const, entwaesserung: ID, paneele: [{ ...p, waermebehandlung: ID }] }],
+    };
+    expect(anlageAuswahlIds(a).map((x) => x.titel)).toEqual(["Anordnung LP unten", "Seite 1, Entwässerung", "Seite 1, Paneel 1, Wärmebehandlung Glas"]);
+    const R = { paneelMaxBreite: 8000, korrekturJeStoss: 0 };
+    expect(anlagePruefen(a, R)).toEqual([]);
+    const falsch = { ...a, seiten: [{ ...a.seiten[0]!, anordnungUnten: "x", paneele: [{ ...p, waermebehandlung: "y" }] }] };
+    expect(anlagePruefen(falsch, R)).toEqual(["Seite 1: Anordnung LP unten: Auswahl ungültig.", "Seite 1, Paneel 1: Wärmebehandlung Glas: Auswahl ungültig."]);
+    expect(anlageAusJson(JSON.parse(JSON.stringify({ ...a, seiten: [{ ...a.seiten[0]!, anordnungUnten: null }] })))?.seiten[0]).toMatchObject({ anordnungUnten: null, entwaesserung: ID });
+  });
+});

@@ -119,7 +119,7 @@ export async function anlageSpeichern(db: Db, wer: Ausfuehrend, e: AnlageSpeiche
   if (!r.ok) return { ok: false, fehler: `Vorgabewert «${r.fehlt}» fehlt. Der Administrator spielt ihn unter Vorgabewerte ein.` };
   const fehler = anlagePruefen(eingabe, r.regeln);
   if (fehler.length) return { ok: false, fehler: fehler.join(" ") };
-  const auswahlFehler = await ausfuehrungAuswahlPruefen(db, eingabe.ausfuehrung, bisher ? (anlageAusJson(bisher.eingabe)?.ausfuehrung ?? null) : null);
+  const auswahlFehler = await ausfuehrungAuswahlPruefen(db, eingabe, bisher ? anlageAusJson(bisher.eingabe) : null);
   if (auswahlFehler.length) return { ok: false, fehler: auswahlFehler.join(" ") };
 
   const werte = {
