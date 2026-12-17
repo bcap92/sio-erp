@@ -1,0 +1,54 @@
+import { describe, expect, it } from "vitest";
+import { leereAusfuehrung } from "../anlage/ausfuehrung";
+import { anlageZuschnitt, type AnlageEingabe } from "../anlage/index";
+import { REFERENZ_R1 } from "./r1";
+import { REFERENZ_R2 } from "./r2";
+
+const z = (mm: number) => Math.round(mm * 10);
+const seite = (laenge: number, winkelNaechste: number | null, wandLinks: number | null, wandRechts: number | null) => ({
+  laenge,
+  winkelNaechste,
+  wandLinks,
+  wandRechts,
+  wandabstand: null,
+  korrekturJeStoss: null,
+  aufteilung: "anzahl" as const,
+  paneele: [{ bewegung: "fest" as const, fixBreite: null, fluegel: false, oeffnet: null }],
+});
+
+/** Kandidat (offene Frage 44): AMP2 steht aussen 3.4 mm vor; an einer Gehrung wird es um 3.4 / tan(W) länger. */
+const amp2Aussen = (laenge: number, gehrungen: number[]) => laenge + gehrungen.reduce((s, w) => s + 3.4 / Math.tan((w * Math.PI) / 180), 0);
+
+describe("Referenzanlage R2 (sechs Anlagen, 90°-Ecken und gerade)", () => {
+  it("LPB2/ALP2: Zuschnitt aus den Regeln von R1 trifft alle Seiten mit Ecke", () => {
+    for (const a of REFERENZ_R2.filter((x) => x.seiten.length === 2)) {
+      const e: AnlageEingabe = { hoehe: 22690, ausfuehrung: leereAusfuehrung(), seiten: [seite(z(a.seiten[0]!.laenge), 900, 900, null), seite(z(a.seiten[1]!.laenge), null, null, 900)] };
+      anlageZuschnitt(e, { unten: 410, oben: 410 }).forEach((s, i) => {
+        expect(s.unten!.aussen).toBe(z(a.seiten[i]!.lpb2.aussen));
+        expect(s.unten!.innen).toBe(z(a.seiten[i]!.lpb2.innen));
+        expect([s.unten!.links!.winkel, s.unten!.rechts!.winkel]).toEqual(a.seiten[i]!.ecke === "rechts" ? [900, 450] : [450, 900]);
+      });
+    }
+  });
+
+  it("Kandidat AMP2: + 3.4 / tan(Gehrung) je Gehrungsende, innen = aussen − 48 / tan; trifft R1 und R2", () => {
+    for (const a of REFERENZ_R2)
+      for (const s of a.seiten) {
+        const aussen = amp2Aussen(s.laenge, s.ecke ? [45] : []);
+        expect(Math.abs(aussen - s.amp2.aussen)).toBeLessThan(0.01);
+        expect(Math.abs(aussen - (s.ecke ? 48 : 0) - s.amp2.innen)).toBeLessThan(0.01);
+      }
+    for (const s of REFERENZ_R1.seiten) {
+      const amp = s.profile.find((p) => p.profil === "AMP2")!;
+      expect(Math.abs(amp2Aussen(s.laenge, [57.5]) - amp.aussen)).toBeLessThan(0.01);
+    }
+  });
+
+  it("Paneelbreite: Abzug von der Seitenlänge je Seitenart konstant (Regel noch offen, Frage 39/44)", () => {
+    const abzug = (s: { laenge: number; paneele: number; paneelBreite: number }) => s.laenge - s.paneele * s.paneelBreite;
+    const seitenteile = REFERENZ_R2.flatMap((a) => a.seiten.filter((s) => s.paneele === 3)).map(abzug);
+    const fronten = REFERENZ_R2.filter((a) => a.seiten.length === 2).flatMap((a) => a.seiten.filter((s) => s.paneele === 9)).map(abzug);
+    for (const d of seitenteile) expect(Math.abs(d - 35.6)).toBeLessThan(0.05);
+    for (const d of fronten) expect(Math.abs(d - 49.38)).toBeLessThan(0.05);
+  });
+});
