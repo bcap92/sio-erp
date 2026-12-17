@@ -1,4 +1,4 @@
-import { absenz, arbeitszeitmodell, feiertag, protokoll, stempelung, type Db } from "@sio/db";
+import { absenz, arbeitszeitmodell, feiertag, monatsabschluss, protokoll, stempelung, type Db } from "@sio/db";
 import { darf, RECHTE_MATRIX, type Rolle } from "@sio/rechte";
 import { and, asc, eq, gte, lt, lte, sql } from "drizzle-orm";
 import type { Ausfuehrend, Ergebnis } from "../../lib/typen";
@@ -29,6 +29,23 @@ export function darfZeitVerwalten(rollen: readonly Rolle[]): boolean {
 
 const KEIN_RECHT = { ok: false, fehler: "Keine Berechtigung für die Zeitverwaltung." } as const;
 
+// ---------- Sperre abgeschlossener Monate ----------
+
+/** Erster abgeschlossener (bestätigter oder freigegebener) Monat der Person im Zeitraum, sonst null. */
+export async function gesperrterMonat(db: Db, benutzerId: string | null, von: string, bis: string): Promise<string | null> {
+  const [r] = await db
+    .select({ monat: monatsabschluss.monat })
+    .from(monatsabschluss)
+    .where(and(benutzerId ? eq(monatsabschluss.benutzerId, benutzerId) : sql`true`, gte(monatsabschluss.monat, von.slice(0, 7)), lte(monatsabschluss.monat, bis.slice(0, 7))))
+    .orderBy(asc(monatsabschluss.monat))
+    .limit(1);
+  return r?.monat ?? null;
+}
+
+export function sperrText(monat: string): string {
+  return `Der Monat ${monat.slice(5, 7)}.${monat.slice(0, 4)} ist abgeschlossen. Die Personalabteilung kann ihn wieder öffnen.`;
+}
+
 // ---------- Arbeitszeitmodell ----------
 
 export async function modellSetzen(
@@ -43,6 +60,8 @@ export async function modellSetzen(
   if (!Number.isSafeInteger(m.pensumBp) || m.pensumBp < 1 || m.pensumBp > 10000) return { ok: false, fehler: "Pensum zwischen 0,01 und 100 %." };
   const namen = await benutzerNamen(db, [benutzerId]);
   if (!namen.has(benutzerId)) return { ok: false, fehler: "Person nicht gefunden." };
+  const sperre = await gesperrterMonat(db, benutzerId, m.gueltigAb, "9999-12-31");
+  if (sperre) return { ok: false, fehler: sperrText(sperre) };
   await db.transaction(async (tx) => {
     await tx.delete(arbeitszeitmodell).where(and(eq(arbeitszeitmodell.benutzerId, benutzerId), eq(arbeitszeitmodell.gueltigAb, m.gueltigAb)));
     await tx.insert(arbeitszeitmodell).values({ benutzerId, ...m, erfasstVon: wer.id });
@@ -74,6 +93,8 @@ export async function feiertagSetzen(db: Db, wer: Ausfuehrend, f: { datum: strin
   const bezeichnung = f.bezeichnung.trim();
   if (!bezeichnung) return { ok: false, fehler: "Bezeichnung fehlt." };
   if (f.anteilProzent !== 100 && f.anteilProzent !== 50) return { ok: false, fehler: "Ganzer oder halber Tag wählen." };
+  const sperre = await gesperrterMonat(db, null, f.datum, f.datum);
+  if (sperre) return { ok: false, fehler: `Für den Monat ${sperre.slice(5, 7)}.${sperre.slice(0, 4)} sind schon Monatsabschlüsse vorhanden. Zuerst wieder öffnen.` };
   await db.transaction(async (tx) => {
     await tx.insert(feiertag).values({ datum: f.datum, bezeichnung, anteilProzent: f.anteilProzent }).onConflictDoUpdate({ target: feiertag.datum, set: { bezeichnung, anteilProzent: f.anteilProzent } });
     await tx.insert(protokoll).values({ benutzerId: wer.id, aktion: "feiertag_gesetzt", objektTyp: "feiertag", objektId: f.datum, details: { bezeichnung, anteilProzent: f.anteilProzent } });
@@ -84,6 +105,8 @@ export async function feiertagSetzen(db: Db, wer: Ausfuehrend, f: { datum: strin
 export async function feiertagEntfernen(db: Db, wer: Ausfuehrend, datum: string): Promise<Ergebnis<null>> {
   if (!darfZeitVerwalten(wer.rollen)) return KEIN_RECHT;
   if (!DATUM.test(datum)) return { ok: false, fehler: "Ungültiges Datum." };
+  const sperre = await gesperrterMonat(db, null, datum, datum);
+  if (sperre) return { ok: false, fehler: `Für den Monat ${sperre.slice(5, 7)}.${sperre.slice(0, 4)} sind schon Monatsabschlüsse vorhanden. Zuerst wieder öffnen.` };
   await db.transaction(async (tx) => {
     await tx.delete(feiertag).where(eq(feiertag.datum, datum));
     await tx.insert(protokoll).values({ benutzerId: wer.id, aktion: "feiertag_entfernt", objektTyp: "feiertag", objektId: datum });
@@ -124,6 +147,8 @@ export async function stempeln(db: Db, wer: Ausfuehrend, art: string, quelle: St
     const t = tx as unknown as Db;
     // gleichzeitige Stempelungen derselben Person nacheinander prüfen
     await tx.execute(sql_lock(wer.id));
+    const sperre = await gesperrterMonat(t, wer.id, tagVon(jetzt), tagVon(jetzt));
+    if (sperre) return { ok: false, fehler: sperrText(sperre) } as const;
     const z = await zustandHeute(t, wer.id, jetzt);
     const neu = naechsterZustand(z, art as StempelArt);
     if (neu === null) return { ok: false, fehler: z === "aus" ? "Zuerst «Kommen» stempeln." : z === "pause" ? "Sie sind in der Pause: zuerst «Pause Ende» oder «Gehen»." : "Sie sind schon angemeldet." } as const;
@@ -150,6 +175,8 @@ export async function stempelNachtragen(
   const grund = e.grund.trim();
   if (!grund) return { ok: false, fehler: "Grund für den Nachtrag angeben." };
   if (!(await benutzerNamen(db, [e.benutzerId])).has(e.benutzerId)) return { ok: false, fehler: "Person nicht gefunden." };
+  const sperre = await gesperrterMonat(db, e.benutzerId, tagVon(e.zeitpunkt), tagVon(e.zeitpunkt));
+  if (sperre) return { ok: false, fehler: sperrText(sperre) };
   await db.transaction(async (tx) => {
     const [neu] = await tx.insert(stempelung).values({ benutzerId: e.benutzerId, zeitpunkt: e.zeitpunkt, art: e.art as StempelArt, quelle: "nachtrag", grund, erfasstVon: wer.id }).returning({ id: stempelung.id });
     await tx.insert(protokoll).values({ benutzerId: wer.id, aktion: "stempel_nachtrag", objektTyp: "stempelung", objektId: neu!.id, details: { fuer: e.benutzerId, zeitpunkt: e.zeitpunkt.toISOString(), art: e.art, grund } });
@@ -167,6 +194,8 @@ export async function stempelStornieren(db: Db, wer: Ausfuehrend, id: string, gr
     const [s] = await tx.select().from(stempelung).where(eq(stempelung.id, id)).limit(1);
     if (!s) return { ok: false, fehler: "Stempelung nicht gefunden." } as const;
     if (s.storniert) return { ok: false, fehler: "Schon storniert." } as const;
+    const sperre = await gesperrterMonat(tx as unknown as Db, s.benutzerId, tagVon(s.zeitpunkt), tagVon(s.zeitpunkt));
+    if (sperre) return { ok: false, fehler: sperrText(sperre) } as const;
     await tx.update(stempelung).set({ storniert: true, grund: s.grund ? `${s.grund}; Storno: ${g}` : `Storno: ${g}` }).where(eq(stempelung.id, id));
     await tx.insert(protokoll).values({ benutzerId: wer.id, aktion: "stempel_storniert", objektTyp: "stempelung", objektId: id, details: { fuer: s.benutzerId, grund: g } });
     return { ok: true, wert: null } as const;

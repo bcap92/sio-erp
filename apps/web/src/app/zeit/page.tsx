@@ -6,7 +6,10 @@ import { Karte, Kennzahl, Seitenkopf } from "@/components/ui";
 import { db } from "@/lib/db";
 import { aktuelleSitzung } from "@/lib/sitzung";
 import { stundenMinuten, tagVon } from "@/module/zeit/berechnung";
+import { abschlussVon } from "@/module/zeit/abschluss";
 import { modelleVon, saldoBis, zeitraumAuswerten, zustandHeute } from "@/module/zeit/zeit";
+import { MonatStatus } from "./abschluss-anzeige";
+import { Bestaetigen } from "./abschluss-formulare";
 import { StempelKnoepfe } from "./formulare";
 import { MonatNavigation, MonatTabelle, monatBereich } from "./monat";
 
@@ -28,6 +31,8 @@ export default async function MeineZeit({ searchParams }: { searchParams: Promis
     saldoBis(d, sitzung.benutzerId, heute, jetzt),
     modelleVon(d, sitzung.benutzerId),
   ]);
+  const abschluss = await abschlussVon(d, sitzung.benutzerId, b.monat);
+  const vorbei = b.monat < heute.slice(0, 7);
   const heuteZeile = (await zeitraumAuswerten(d, sitzung.benutzerId, heute, heute, jetzt))[0];
 
   return (
@@ -44,6 +49,16 @@ export default async function MeineZeit({ searchParams }: { searchParams: Promis
         <h2 className="text-lg font-semibold">Monat</h2>
         <MonatNavigation basis="/zeit" b={b} />
       </div>
+      {vorbei && modelle.length > 0 && (
+        <div className="karte mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3 text-sm">
+            <span className="font-medium">{`Monatsabschluss ${b.name}`}</span>
+            <MonatStatus status={abschluss?.status ?? "offen"} />
+            {!abschluss && <span className="text-neutral-500">Bitte prüfen und bestätigen. Danach ist der Monat gesperrt.</span>}
+          </div>
+          {!abschluss && <Bestaetigen monat={b.monat} />}
+        </div>
+      )}
       <MonatTabelle tage={tage} heute={heute} />
       <p className="mt-3 text-sm text-neutral-500">Vergessene oder falsche Stempelungen korrigiert die Personalabteilung. Fehlt die gesetzliche Mindestpause, wird der Rest automatisch abgezogen.</p>
     </Rahmen>
