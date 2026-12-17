@@ -1,0 +1,51 @@
+import type { Db } from "@sio/db";
+import { darf } from "@sio/rechte";
+import { redirect } from "next/navigation";
+import { Rahmen } from "@/components/rahmen";
+import { Karte, Kennzahl, Seitenkopf } from "@/components/ui";
+import { db } from "@/lib/db";
+import { aktuelleSitzung } from "@/lib/sitzung";
+import { stundenMinuten, tagVon } from "@/module/zeit/berechnung";
+import { modelleVon, saldoBis, zeitraumAuswerten, zustandHeute } from "@/module/zeit/zeit";
+import { StempelKnoepfe } from "./formulare";
+import { MonatNavigation, MonatTabelle, monatBereich } from "./monat";
+
+export const dynamic = "force-dynamic";
+
+const ZUSTAND = { aus: "Nicht angemeldet", anwesend: "Anwesend", pause: "In der Pause" } as const;
+
+export default async function MeineZeit({ searchParams }: { searchParams: Promise<{ monat?: string }> }) {
+  const sitzung = await aktuelleSitzung();
+  if (!sitzung) redirect("/anmelden");
+  if (!darf(sitzung.rollen, "zeit_eigene", "bearbeiten")) redirect("/");
+  const d = db as unknown as Db;
+  const jetzt = new Date();
+  const heute = tagVon(jetzt);
+  const b = monatBereich((await searchParams).monat, heute);
+  const [zustand, tage, saldo, modelle] = await Promise.all([
+    zustandHeute(d, sitzung.benutzerId, jetzt),
+    zeitraumAuswerten(d, sitzung.benutzerId, b.von, b.bis, jetzt),
+    saldoBis(d, sitzung.benutzerId, heute, jetzt),
+    modelleVon(d, sitzung.benutzerId),
+  ]);
+  const heuteZeile = (await zeitraumAuswerten(d, sitzung.benutzerId, heute, heute, jetzt))[0];
+
+  return (
+    <Rahmen sitzung={sitzung}>
+      <Seitenkopf titel="Meine Zeit" unter={`${ZUSTAND[zustand]} · ${new Intl.DateTimeFormat("de-CH", { dateStyle: "full", timeZone: "Europe/Zurich" }).format(jetzt)}`} />
+      <div className="mb-6 grid gap-4 lg:grid-cols-3">
+        <Karte titel="Stempeln" className="lg:col-span-1">
+          <StempelKnoepfe zustand={zustand} />
+        </Karte>
+        <Kennzahl titel="Heute" wert={stundenMinuten(heuteZeile?.ist ?? 0)} unter={heuteZeile?.soll ? `Soll ${stundenMinuten(heuteZeile.soll)}` : "kein Soll heute"} />
+        <Kennzahl titel="Gleitzeitsaldo" wert={stundenMinuten(saldo)} unter={modelle.length ? "bis heute, kumuliert" : "noch kein Arbeitszeitmodell erfasst (Personal)"} />
+      </div>
+      <div className="mb-3 flex items-center justify-between">
+        <h2 className="text-lg font-semibold">Monat</h2>
+        <MonatNavigation basis="/zeit" b={b} />
+      </div>
+      <MonatTabelle tage={tage} heute={heute} />
+      <p className="mt-3 text-sm text-neutral-500">Vergessene oder falsche Stempelungen korrigiert die Personalabteilung. Fehlt die gesetzliche Mindestpause, wird der Rest automatisch abgezogen.</p>
+    </Rahmen>
+  );
+}
