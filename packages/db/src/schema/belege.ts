@@ -62,6 +62,8 @@ export const belegPosition = pgTable(
     einheit: text("einheit").notNull(),
     einzelpreisRappen: integer("einzelpreis_rappen").notNull(),
     rabattBp: integer("rabatt_bp").notNull().default(0),
+    /** Abzugsposition der Schlussrechnung: verweist auf die abgezogene Anzahlungsrechnung */
+    anzahlungBelegId: uuid("anzahlung_beleg_id").references((): AnyPgColumn => beleg.id, { onDelete: "restrict" }),
   },
   (t) => [unique("beleg_position_pos").on(t.belegId, t.pos), check("beleg_position_rabatt", sql`${t.rabattBp} between 0 and 10000`)],
 );

@@ -50,6 +50,13 @@
       "when": 1797456931264,
       "tag": "0006_belege",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797458511358,
+      "tag": "0007_anzahlung",
+      "breakpoints": true
     }
   ]
 }

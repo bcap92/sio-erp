@@ -26,7 +26,7 @@ describe("Belegberechnung", () => {
       1250,
       810,
     );
-    expect(t).toEqual({ zwischensumme: 104162, rabatt: 13020, netto: 91142, mwst: 7383, total: 98525, rundung: 0, totalGerundet: 98525 });
+    expect(t).toEqual({ zwischensumme: 104162, rabatt: 13020, anzahlungen: 0, netto: 91142, mwst: 7383, total: 98525, rundung: 0, totalGerundet: 98525 });
   });
 
   it("Rundungsdifferenz wird ausgewiesen", () => {
@@ -45,5 +45,20 @@ describe("Belegberechnung", () => {
     expect(mengeLesen("1.2345")).toBeNull();
     expect(mengeText(2500)).toBe("2.5");
     expect(mengeText(3000)).toBe("3");
+  });
+});
+
+describe("Anzahlungsabzug", () => {
+  it("Abzug zählt nicht zur Rabattbasis, MWST auf dem Rest", () => {
+    const t = belegtotal(
+      [
+        { mengeTausendstel: 1000, einzelpreisRappen: 100000, rabattBp: 0 },
+        { mengeTausendstel: 1000, einzelpreisRappen: -27000, rabattBp: 0, anzahlungBelegId: "a" },
+      ],
+      1000,
+      810,
+    );
+    // 1000.00 − 10 % = 900.00; − Anzahlung 270.00 = 630.00; MWST 51.03; Total 681.03 → 681.05
+    expect(t).toEqual({ zwischensumme: 100000, rabatt: 10000, anzahlungen: -27000, netto: 63000, mwst: 5103, total: 68103, rundung: 2, totalGerundet: 68105 });
   });
 });

@@ -109,7 +109,13 @@ export async function folgebelegNeu(_v: BelegStatusMeldung, form: FormData): Pro
   const quelleId = String(form.get("quelleId") ?? "");
   const art = String(form.get("art") ?? "");
   if (!(art in BELEG_ART_NAMEN)) return { fehler: "Unbekannte Belegart." };
-  const e = await folgebelegAnlegen(db as unknown as Db, w, quelleId, art as keyof typeof BELEG_ART_NAMEN);
+  const optionen: { anzahlungBp?: number } = {};
+  if (art === "vorauszahlung") {
+    const bp = prozentZuBasispunkte(String(form.get("anzahlung") ?? ""));
+    if (bp === null || typeof bp !== "number") return { fehler: "Anzahlung in % angeben, z. B. 30." };
+    optionen.anzahlungBp = bp;
+  }
+  const e = await folgebelegAnlegen(db as unknown as Db, w, quelleId, art as keyof typeof BELEG_ART_NAMEN, optionen);
   if (!e.ok) return { fehler: e.fehler };
   revalidatePath(`/belege/${quelleId}`);
   redirect(`/belege/${e.wert.id}`);

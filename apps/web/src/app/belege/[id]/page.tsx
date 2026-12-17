@@ -14,7 +14,12 @@ import { AbschliessenFormular, FolgebelegFormular, KopfFormular, PositionFormula
 
 export const dynamic = "force-dynamic";
 
-const FOLGE_TITEL: Partial<Record<string, string>> = { auftragsbestaetigung: "Auftragsbestätigung erstellen", offerte: "Neue Variante der Offerte" };
+const FOLGE_TITEL: Partial<Record<string, string>> = {
+  auftragsbestaetigung: "Auftragsbestätigung erstellen",
+  offerte: "Neue Variante der Offerte",
+  vorauszahlung: "Anzahlungsrechnung erstellen",
+  rechnung: "Schlussrechnung erstellen",
+};
 
 const chf = (r: number | null) => (r === null ? "" : formatChf(rappen(r)));
 
@@ -104,6 +109,7 @@ export default async function Beleg({ params }: { params: Promise<{ id: string }
           <tbody>
             <tr><td className="pr-6">Zwischensumme</td><td className="text-right">{chf(t.zwischensumme)}</td></tr>
             {t.rabatt !== 0 && <tr><td className="pr-6">{`Rabatt ${basispunkteAnzeigen(b.rabattBp ?? 0)}`}</td><td className="text-right">{`-${chf(t.rabatt)}`}</td></tr>}
+            {t.anzahlungen !== 0 && <tr><td className="pr-6">abzüglich Anzahlungen</td><td className="text-right">{chf(t.anzahlungen)}</td></tr>}
             <tr><td className="pr-6">Netto</td><td className="text-right">{chf(t.netto)}</td></tr>
             <tr><td className="pr-6">{`MWST ${basispunkteAnzeigen(b.mwstSatzBp)}`}</td><td className="text-right">{chf(t.mwst)}</td></tr>
             {t.rundung !== 0 && <tr><td className="pr-6">Rundung</td><td className="text-right">{chf(t.rundung)}</td></tr>}
