@@ -1,5 +1,6 @@
 import { boolean, check, date, index, integer, numeric, pgEnum, pgTable, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { user } from "./auth";
 import { kontakt } from "./kontakte";
 
@@ -40,6 +41,8 @@ export const artikel = pgTable(
     abwicklungEloxiertMm: integer("abwicklung_eloxiert_mm"),
     /** Mindestbestand in Lagereinheiten (Stangen bzw. Einheit) */
     mindestbestand: integer("mindestbestand"),
+    /** Üblicher Lagerplatz (Vorschlag bei Zugang und Entnahme) */
+    lagerplatzId: uuid("lagerplatz_id").references((): AnyPgColumn => lagerplatz.id, { onDelete: "set null" }),
     aktiv: boolean("aktiv").notNull().default(true),
     erstelltAm: timestamp("erstellt_am", { withTimezone: true }).notNull().defaultNow(),
     geaendertAm: timestamp("geaendert_am", { withTimezone: true }).notNull().defaultNow(),
@@ -128,5 +131,49 @@ export const artikelLieferant = pgTable(
     uniqueIndex("artikel_lieferant_ein_bevorzugter").on(t.artikelId).where(sql`${t.bevorzugt}`),
     index("artikel_lieferant_lieferant_idx").on(t.lieferantId),
     check("artikel_lieferant_werte", sql`coalesce(${t.preisRappen}, 0) >= 0 and coalesce(${t.mindestmenge}, 1) > 0 and coalesce(${t.verpackungseinheit}, 1) > 0 and coalesce(${t.lieferzeitTage}, 0) >= 0`),
+  ],
+);
+
+/**
+ * Lagerplätze im Hauptlager (Entscheid Burak 16.12.2026: nur ein Hauptlager mit Lagerplätzen).
+ * Code frei wählbar (z. B. «A-01-03»), deaktivieren statt löschen.
+ */
+export const lagerplatz = pgTable("lagerplatz", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  code: text("code").notNull().unique(),
+  bezeichnung: text("bezeichnung"),
+  aktiv: boolean("aktiv").notNull().default(true),
+  erstelltAm: timestamp("erstellt_am", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const lagerbewegungArtEnum = pgEnum("lagerbewegung_art", ["zugang", "entnahme", "korrektur"]);
+
+/**
+ * Lagerbewegungen: der Bestand ist die Summe aller Bewegungen je Artikel und Lagerplatz.
+ * Menge in Tausendsteln der Lagereinheit, Vorzeichen = Richtung (Entnahme negativ).
+ * Lagereinheit: bei Stangenware (lagerlaenge_mm gesetzt) ganze Stangen (Entscheid Burak 17.12.2026),
+ * sonst die Artikeleinheit. Bewegungen werden nie geändert oder gelöscht; Fehler werden mit einer Korrektur ausgeglichen.
+ */
+export const lagerbewegung = pgTable(
+  "lagerbewegung",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    artikelId: uuid("artikel_id")
+      .notNull()
+      .references(() => artikel.id, { onDelete: "restrict" }),
+    lagerplatzId: uuid("lagerplatz_id")
+      .notNull()
+      .references(() => lagerplatz.id, { onDelete: "restrict" }),
+    art: lagerbewegungArtEnum("art").notNull(),
+    mengeTausendstel: integer("menge_tausendstel").notNull(),
+    /** Entnahme für einen Werkauftrag (optional) */
+    werkauftragId: uuid("werkauftrag_id"),
+    bemerkung: text("bemerkung"),
+    benutzerId: text("benutzer_id").references(() => user.id, { onDelete: "set null" }),
+    zeit: timestamp("zeit", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("lagerbewegung_artikel_idx").on(t.artikelId, t.lagerplatzId),
+    check("lagerbewegung_richtung", sql`(${t.art} = 'zugang' and ${t.mengeTausendstel} > 0) or (${t.art} = 'entnahme' and ${t.mengeTausendstel} < 0) or (${t.art} = 'korrektur' and ${t.mengeTausendstel} <> 0)`),
   ],
 );

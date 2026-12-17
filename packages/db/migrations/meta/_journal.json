@@ -92,6 +92,20 @@
       "when": 1797497220080,
       "tag": "0012_plan_woche",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797497475652,
+      "tag": "0013_lagerplatz",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797497543378,
+      "tag": "0014_lagerbewegung",
+      "breakpoints": true
     }
   ]
 }

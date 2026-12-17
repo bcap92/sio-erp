@@ -15,7 +15,11 @@ function links(rollen: readonly Rolle[], b: Bereich): { href: string; text: stri
       { href: "/planung/arbeitsplaene", text: "Arbeitspläne" },
       { href: "/planung/arbeitsplaetze", text: "Arbeitsplätze" },
     ];
-  if (b === "material") return [{ href: "/material/artikel", text: "Artikelstamm" }];
+  if (b === "material")
+    return [
+      { href: "/material/lager", text: "Lagerbestand" },
+      { href: "/material/artikel", text: "Artikelstamm" },
+    ];
   if (b === "einstellungen" && darf(rollen, "einstellungen", "bearbeiten"))
     return [
       { href: "/verwaltung/benutzer", text: "Benutzer und Rollen" },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BEREICHE, RECHTE_MATRIX, ROLLEN, darf, darfPreiseSehen, istRolle, sichtbareBereiche } from "./matrix";
+import { BEREICHE, RECHTE_MATRIX, ROLLEN, darf, darfEntnahmeBuchen, darfPreiseSehen, istRolle, sichtbareBereiche } from "./matrix";
 
 describe("Rechte-Matrix", () => {
   it("hat für jede Rolle jeden Bereich", () => {
@@ -45,5 +45,15 @@ describe("Rechte-Matrix", () => {
       expect(darfPreiseSehen([r])).toBe(true);
     }
     expect(darfPreiseSehen(["werkstatt", "auftragsabwicklung"])).toBe(true);
+  });
+});
+
+describe("Entnahme buchen", () => {
+  it("Werkstatt und Montage dürfen entnehmen, Buchhaltung nicht", () => {
+    expect(darfEntnahmeBuchen(["werkstatt"])).toBe(true);
+    expect(darfEntnahmeBuchen(["montage"])).toBe(true);
+    expect(darfEntnahmeBuchen(["auftragsabwicklung"])).toBe(true);
+    expect(darfEntnahmeBuchen(["buchhaltung_personal"])).toBe(false);
+    expect(darfEntnahmeBuchen(["geschaeftsleitung"])).toBe(false);
   });
 });
