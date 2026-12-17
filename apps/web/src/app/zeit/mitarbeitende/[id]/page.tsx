@@ -6,7 +6,10 @@ import { Karte, Kennzahl, Seitenkopf } from "@/components/ui";
 import { db } from "@/lib/db";
 import { aktuelleSitzung } from "@/lib/sitzung";
 import { benutzerNamen } from "@/module/verwaltung/benutzer";
-import { absenzenVon, ferienkonto } from "@/module/zeit/absenzen";
+import { abschlussVon } from "@/module/zeit/abschluss";
+import { absenzenVon, darfAbsenzFreigeben, ferienkonto } from "@/module/zeit/absenzen";
+import { MonatStatus } from "../../abschluss-anzeige";
+import { Freigeben, Oeffnen } from "../../abschluss-formulare";
 import { ABSENZ_ARTEN, stundenMinuten, tagVon, tageText } from "@/module/zeit/berechnung";
 import { darfZeitAndereSehen, darfZeitVerwalten, modelleVon, saldoBis, zeitraumAuswerten } from "@/module/zeit/zeit";
 import { AbsenzFormular, AnspruchFormular } from "../../absenz-formulare";
@@ -29,7 +32,8 @@ export default async function ZeitPerson({ params, searchParams }: { params: Pro
   const heute = tagVon(jetzt);
   const b = monatBereich((await searchParams).monat, heute);
   const jahr = Number(b.von.slice(0, 4));
-  const [tage, saldo, modelle, konto, absenzen] = await Promise.all([
+  const [abschluss, tage, saldo, modelle, konto, absenzen] = await Promise.all([
+    abschlussVon(d, id, b.monat),
     zeitraumAuswerten(d, id, b.von, b.bis, jetzt),
     saldoBis(d, id, heute, jetzt),
     modelleVon(d, id),
@@ -53,7 +57,12 @@ export default async function ZeitPerson({ params, searchParams }: { params: Pro
       )}
       <div className="mb-3 flex items-center justify-between">
         <h2 className="text-lg font-semibold">Monat</h2>
-        <MonatNavigation basis={`/zeit/mitarbeitende/${id}`} b={b} />
+        <div className="flex items-center gap-4">
+          {b.monat < heute.slice(0, 7) && <MonatStatus status={abschluss?.status ?? "offen"} />}
+          {abschluss?.status === "bestaetigt" && id !== sitzung.benutzerId && darfAbsenzFreigeben(sitzung.rollen) && <Freigeben benutzerId={id} monat={b.monat} />}
+          {abschluss && verwalten && <Oeffnen benutzerId={id} monat={b.monat} />}
+          <MonatNavigation basis={`/zeit/mitarbeitende/${id}`} b={b} />
+        </div>
       </div>
       <MonatTabelle tage={tage} heute={heute} {...(verwalten ? { storno: { benutzerId: id } } : {})} />
       <h2 className="mt-8 mb-3 text-lg font-semibold">{`Ferien und Absenzen ${jahr}`}</h2>

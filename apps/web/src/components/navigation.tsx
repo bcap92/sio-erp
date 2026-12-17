@@ -36,7 +36,12 @@ function links(rollen: readonly Rolle[], b: Bereich): { href: string; text: stri
     ];
   if (b === "zeit_andere")
     return [
-      ...(darfAbsenzFreigeben(rollen) ? [{ href: "/zeit/antraege", text: "Anträge" }] : []),
+      ...(darfAbsenzFreigeben(rollen)
+        ? [
+            { href: "/zeit/antraege", text: "Anträge" },
+            { href: "/zeit/abschluss", text: "Monatsabschluss" },
+          ]
+        : []),
       ...(darfZeitAndereSehen(rollen) ? [{ href: "/zeit/mitarbeitende", text: "Zeiten Mitarbeitende" }] : []),
     ];
   if (b === "einstellungen" && darf(rollen, "einstellungen", "bearbeiten"))

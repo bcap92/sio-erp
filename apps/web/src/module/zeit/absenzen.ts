@@ -4,7 +4,7 @@ import { and, asc, eq, gte, lte, sql } from "drizzle-orm";
 import type { Ausfuehrend, Ergebnis } from "../../lib/typen";
 import { benutzerNamen } from "../verwaltung/benutzer";
 import { ABSENZ_ARTEN, ferientageZehntel, tageZwischen, wochentag, type AbsenzArt } from "./berechnung";
-import { darfZeitVerwalten } from "./zeit";
+import { darfZeitVerwalten, gesperrterMonat, sperrText } from "./zeit";
 
 /**
  * Ferien und Absenzen: Antrag durch die Person, Freigabe durch Geschäftsleitung oder Buchhaltung/Personal
@@ -57,6 +57,8 @@ async function anlegen(db: Db, wer: Ausfuehrend, benutzerId: string, e: AbsenzEi
   return db.transaction(async (tx) => {
     const t = tx as unknown as Db;
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`absenz:${benutzerId}`}))`);
+    const sperre = await gesperrterMonat(t, benutzerId, e.von, e.bis);
+    if (sperre) return { ok: false, fehler: sperrText(sperre) } as const;
     if (await ueberschneidung(t, benutzerId, e.von, e.bis)) return { ok: false, fehler: "In diesem Zeitraum gibt es schon eine Absenz oder einen offenen Antrag." } as const;
     const bemerkung = e.bemerkung?.trim() || null;
     const [neu] = await tx
@@ -106,6 +108,8 @@ export async function absenzEntscheiden(db: Db, wer: Ausfuehrend, id: string, be
     if (!a) return { ok: false, fehler: "Antrag nicht gefunden." } as const;
     if (a.benutzerId === wer.id) return { ok: false, fehler: "Eigene Anträge gibt eine andere Person frei." } as const;
     if (a.status !== "beantragt") return { ok: false, fehler: "Der Antrag ist nicht mehr offen." } as const;
+    const sperre = bewilligen ? await gesperrterMonat(tx as unknown as Db, a.benutzerId, a.von, a.bis) : null;
+    if (sperre) return { ok: false, fehler: sperrText(sperre) } as const;
     await tx.update(absenz).set({ status: bewilligen ? "bewilligt" : "abgelehnt", entschiedenVon: wer.id, entschiedenAm: jetzt, grund: g || null }).where(eq(absenz.id, id));
     await tx.insert(protokoll).values({ benutzerId: wer.id, aktion: bewilligen ? "absenz_bewilligt" : "absenz_abgelehnt", objektTyp: "absenz", objektId: id, details: { fuer: a.benutzerId, grund: g || null } });
     return { ok: true, wert: null } as const;
@@ -133,6 +137,8 @@ export async function absenzStornieren(db: Db, wer: Ausfuehrend, id: string, gru
     const a = await laden(tx as unknown as Db, id);
     if (!a) return { ok: false, fehler: "Absenz nicht gefunden." } as const;
     if (a.status !== "bewilligt") return { ok: false, fehler: "Nur bewilligte Absenzen lassen sich stornieren." } as const;
+    const sperre = await gesperrterMonat(tx as unknown as Db, a.benutzerId, a.von, a.bis);
+    if (sperre) return { ok: false, fehler: sperrText(sperre) } as const;
     await tx.update(absenz).set({ status: "storniert", grund: g }).where(eq(absenz.id, id));
     await tx.insert(protokoll).values({ benutzerId: wer.id, aktion: "absenz_storniert", objektTyp: "absenz", objektId: id, details: { fuer: a.benutzerId, grund: g } });
     return { ok: true, wert: null } as const;

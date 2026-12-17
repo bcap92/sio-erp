@@ -1,4 +1,4 @@
-import { boolean, check, date, index, integer, pgEnum, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, date, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { user } from "./auth";
 
@@ -120,4 +120,34 @@ export const ferienanspruch = pgTable(
     erfasstAm: timestamp("erfasst_am", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.benutzerId, t.jahr] }), check("ferienanspruch_tage", sql`${t.tageZehntel} between 0 and 3650`)],
+);
+
+export const monatStatusEnum = pgEnum("monat_status", ["bestaetigt", "freigegeben"]);
+
+/**
+ * Monatsabschluss (Soll-Konzept): die Person bestätigt ihren Monat, Geschäftsleitung oder Buchhaltung/Personal gibt
+ * ihn frei. Ab der Bestätigung ist der Monat gesperrt; nur Personal kann ihn mit Grund wieder öffnen (Zeile wird
+ * entfernt, Protokoll bleibt). Die Werte werden beim Bestätigen und Freigeben festgehalten (Grundlage Lohn/Abacus).
+ */
+export const monatsabschluss = pgTable(
+  "monatsabschluss",
+  {
+    benutzerId: text("benutzer_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** «JJJJ-MM» */
+    monat: text("monat").notNull(),
+    status: monatStatusEnum("status").notNull(),
+    sollMinuten: integer("soll_minuten").notNull(),
+    istMinuten: integer("ist_minuten").notNull(),
+    saldoMonat: integer("saldo_monat").notNull(),
+    saldoKumuliert: integer("saldo_kumuliert").notNull(),
+    /** bewilligte Absenztage je Art in Zehnteltagen, z. B. {"ferien": 45} */
+    absenzTage: jsonb("absenz_tage").$type<Record<string, number>>().notNull(),
+    bestaetigtVon: text("bestaetigt_von").references(() => user.id, { onDelete: "set null" }),
+    bestaetigtAm: timestamp("bestaetigt_am", { withTimezone: true }).notNull(),
+    freigegebenVon: text("freigegeben_von").references(() => user.id, { onDelete: "set null" }),
+    freigegebenAm: timestamp("freigegeben_am", { withTimezone: true }),
+  },
+  (t) => [primaryKey({ columns: [t.benutzerId, t.monat] }), check("monatsabschluss_monat", sql`${t.monat} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`)],
 );
