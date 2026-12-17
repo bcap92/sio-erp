@@ -40,6 +40,8 @@ export interface KontaktEingabe {
   notiz?: string | null;
   /** Rabatt in Prozent als Text, z. B. «12.5» oder «12,5» (nur Fachpartner) */
   rabatt?: string | null;
+  /** Zahlungsfrist in Tagen (nur Fachpartner), leer = allgemeine Frist */
+  zahlungsfrist?: string | null;
   rollen?: readonly string[];
 }
 
@@ -101,6 +103,7 @@ interface Bereinigt {
   web: string | null;
   notiz: string | null;
   rabattBp: number | null;
+  zahlungsfristTage: number | null;
   suchname: string;
 }
 
@@ -135,6 +138,11 @@ function bereinigen(e: KontaktEingabe): { fehler: string } | { daten: Bereinigt;
   const rabatt = prozentZuBasispunkte(e.rabatt);
   if (rabatt !== null && typeof rabatt === "object") return { fehler: rabatt.fehler };
   if (rabatt !== null && !rollen.includes("fachpartner")) return { fehler: "Rabatt gibt es nur für Fachpartner." };
+  const fristText = (e.zahlungsfrist ?? "").trim();
+  if (fristText && !/^\d{1,3}$/.test(fristText)) return { fehler: "Zahlungsfrist in ganzen Tagen eingeben, z. B. 30." };
+  const frist = fristText ? Number(fristText) : null;
+  if (frist !== null && frist > 365) return { fehler: "Zahlungsfrist höchstens 365 Tage." };
+  if (frist !== null && !rollen.includes("fachpartner")) return { fehler: "Eine eigene Zahlungsfrist gibt es nur für Fachpartner." };
   const vorname = art === "person" ? leerZuNull(e.vorname) : null;
   const firmaId = art === "person" ? leerZuNull(e.firmaId) : null;
   return {
@@ -157,6 +165,7 @@ function bereinigen(e: KontaktEingabe): { fehler: string } | { daten: Bereinigt;
       web: leerZuNull(e.web),
       notiz: leerZuNull(e.notiz),
       rabattBp: rabatt,
+      zahlungsfristTage: frist,
       suchname: suchnameBilden(name, vorname),
     },
   };
@@ -241,7 +250,7 @@ export async function kontaktAnlegen(
   });
 }
 
-const PROTOKOLL_FELDER = ["name", "vorname", "anrede", "zusatz", "firmaId", "funktion", "strasse", "plz", "ort", "land", "telefon", "mobile", "email", "web", "notiz", "rabattBp"] as const;
+const PROTOKOLL_FELDER = ["name", "vorname", "anrede", "zusatz", "firmaId", "funktion", "strasse", "plz", "ort", "land", "telefon", "mobile", "email", "web", "notiz", "rabattBp", "zahlungsfristTage"] as const;
 
 /** Neue Kundennummern zählen nach der höchsten vergebenen (auch übernommenen HBS-) Nummer weiter. */
 async function nummernfolgeNachziehen(db: Db): Promise<void> {
@@ -262,7 +271,10 @@ export async function kontaktAendern(db: Db, wer: Ausfuehrend, id: string, e: Ko
     const fFehler = await firmaPruefen(tx as unknown as Db, b.daten.firmaId);
     if (fFehler) return { ok: false, fehler: fFehler } as const;
     // Wer keine Preise sieht, sieht auch den Rabatt nicht und kann ihn nicht ändern
-    if (!darfPreiseSehen(wer.rollen)) b.daten.rabattBp = alt.rabattBp;
+    if (!darfPreiseSehen(wer.rollen)) {
+      b.daten.rabattBp = alt.rabattBp;
+      b.daten.zahlungsfristTage = alt.zahlungsfristTage;
+    }
     const altRollen = (await tx.select({ r: kontaktRolle.rolle }).from(kontaktRolle).where(eq(kontaktRolle.kontaktId, id))).map((x) => x.r);
     const aenderungen: Record<string, { vorher: unknown; nachher: unknown }> = {};
     for (const f of PROTOKOLL_FELDER) if (alt[f] !== b.daten[f]) aenderungen[f] = { vorher: alt[f], nachher: b.daten[f] };
@@ -368,7 +380,7 @@ export async function kontaktLesen(db: Db, id: string, mitKonditionen = false) {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
   const [gelesen] = await db.select().from(kontakt).where(eq(kontakt.id, id)).limit(1);
   if (!gelesen) return null;
-  const k = mitKonditionen ? gelesen : { ...gelesen, rabattBp: null };
+  const k = mitKonditionen ? gelesen : { ...gelesen, rabattBp: null, zahlungsfristTage: null };
   const rollen = (await rollenZu(db, [id])).get(id) ?? [];
   const firma = k.firmaId
     ? ((await db.select({ id: kontakt.id, nummer: kontakt.nummer, name: kontakt.name }).from(kontakt).where(eq(kontakt.id, k.firmaId)).limit(1))[0] ?? null)
@@ -450,4 +462,10 @@ export async function kontakteAuswahl(db: Db, rolle?: KontaktRolle): Promise<{ i
 export async function kontaktRabatt(db: Db, id: string): Promise<number> {
   const [k] = await db.select({ r: kontakt.rabattBp }).from(kontakt).where(eq(kontakt.id, id)).limit(1);
   return k?.r ?? 0;
+}
+
+/** Für andere Module: eigene Zahlungsfrist eines Fachpartners in Tagen, null = allgemeine Frist. */
+export async function kontaktZahlungsfrist(db: Db, id: string): Promise<number | null> {
+  const [k] = await db.select({ f: kontakt.zahlungsfristTage }).from(kontakt).where(eq(kontakt.id, id)).limit(1);
+  return k?.f ?? null;
 }

@@ -2,7 +2,7 @@ import { beleg, belegPosition, protokoll, type Db } from "@sio/db";
 import { darf } from "@sio/rechte";
 import { and, asc, desc, eq, max, ne } from "drizzle-orm";
 import type { Ausfuehrend, Ergebnis } from "../../lib/typen";
-import { basispunkteAnzeigen, kontaktNamen, kontaktRabatt } from "../kontakte/kontakte";
+import { basispunkteAnzeigen, kontaktNamen, kontaktRabatt, kontaktZahlungsfrist } from "../kontakte/kontakte";
 import { aktuellerPreis, artikelLesen, heute } from "../material/artikel";
 import { vorgabeWertLesen } from "../material/vorgaben";
 import { projektLesen, projektStatusSetzen } from "../projekte/projekte";
@@ -26,6 +26,9 @@ export const BELEG_ART_NAMEN = {
 export const BELEG_STATUS_NAMEN = { entwurf: "Entwurf", abgeschlossen: "Abgeschlossen", storniert: "Storniert" } as const;
 
 export const MWST_SCHLUESSEL = "kalkulation.mwst_normalsatz";
+export const ZAHLUNGSFRIST_SCHLUESSEL = "kalkulation.zahlungsfrist_tage";
+/** Belegarten mit Zahlungsfrist */
+const RECHNUNGEN = new Set<string>(["vorauszahlung", "akonto", "rechnung"]);
 const KEINE_BERECHTIGUNG = { ok: false, fehler: "Keine Berechtigung, Belege zu bearbeiten." } as const;
 
 /** Prozentwert aus den Vorgaben («8.1») in Hundertstelprozent (810); Fehler, wenn er fehlt. */
@@ -41,6 +44,30 @@ export async function mwstSatzBp(db: Db, stichtag: string): Promise<number | { f
   if (!m || nach.length > 2) return { fehler: `MWST-Satz ${wert} ist ungültig.` };
   const bp = Number(m[1]) * 100 + Number(nach.padEnd(2, "0"));
   return bp > 10000 ? { fehler: `MWST-Satz ${wert} ist ungültig.` } : bp;
+}
+
+/**
+ * Zahlungsfrist in Tagen: eigene Frist des Fachpartners, sonst die allgemeine Frist aus den Vorgaben
+ * (Entscheid Burak 16.12.2026). Fehlt beides, gibt es keine Rechnung (keine stillen Standardwerte).
+ */
+export async function zahlungsfrist(db: Db, empfaengerId: string, stichtag: string): Promise<number | { fehler: string }> {
+  const eigen = await kontaktZahlungsfrist(db, empfaengerId);
+  if (eigen !== null) return eigen;
+  let wert: string;
+  try {
+    wert = await vorgabeWertLesen(db, ZAHLUNGSFRIST_SCHLUESSEL, stichtag);
+  } catch {
+    return { fehler: "Allgemeine Zahlungsfrist fehlt: bitte unter Verwaltung › Vorgabewerte erfassen (Administrator)." };
+  }
+  if (!/^\d{1,3}$/.test(wert.trim()) || Number(wert) > 365) return { fehler: `Allgemeine Zahlungsfrist ${wert} ist ungültig (ganze Tage).` };
+  return Number(wert);
+}
+
+/** Fälligkeitsdatum (ISO) = Belegdatum + Frist */
+export function faelligAm(datum: string, tage: number): string {
+  const d = new Date(`${datum}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + tage);
+  return d.toISOString().slice(0, 10);
 }
 
 export async function offerteAnlegen(db: Db, wer: Ausfuehrend, projektId: string): Promise<Ergebnis<{ id: string; nummer: number }>> {
@@ -195,6 +222,12 @@ export async function folgebelegAnlegen(
   const datum = heute();
   const satz = await mwstSatzBp(db, datum);
   if (typeof satz === "object") return { ok: false, fehler: satz.fehler };
+  let zahlungsfristTage: number | null = null;
+  if (RECHNUNGEN.has(art)) {
+    const f = await zahlungsfrist(db, q.empfaengerId, datum);
+    if (typeof f === "object") return { ok: false, fehler: f.fehler };
+    zahlungsfristTage = f;
+  }
   const quellPositionen = await db.select().from(belegPosition).where(eq(belegPosition.belegId, q.id)).orderBy(asc(belegPosition.pos));
   type Neu = Omit<typeof belegPosition.$inferInsert, "belegId" | "pos"> & { pos?: number };
   let positionen: Neu[] = quellPositionen.map((p) => ({
@@ -266,6 +299,7 @@ export async function folgebelegAnlegen(
         schluss: q.schluss,
         rabattBp,
         mwstSatzBp: satz,
+        zahlungsfristTage,
         erstelltVon: wer.id,
       })
       .returning({ id: beleg.id, nummer: beleg.nummer });
@@ -328,6 +362,7 @@ export async function belegLesen(db: Db, id: string, mitPreisen = false) {
     empfaenger,
     vorgaenger: vorgaenger ? { id: vorgaenger.id, nummer: vorgaenger.nummer, art: vorgaenger.art } : null,
     nachfolger: nachfolger.map((v) => ({ id: v.id, nummer: v.nummer, art: v.art, status: v.status })),
+    faellig: b.zahlungsfristTage === null ? null : faelligAm(b.datum, b.zahlungsfristTage),
     folgearten: b.status === "abgeschlossen" ? [...(FOLGEBELEGE[b.art] ?? [])] : [],
     projekt: projekt ? { id: projekt.id, nummer: projekt.nummer, bezeichnung: projekt.bezeichnung } : null,
     positionen: positionen.map((p) => ({

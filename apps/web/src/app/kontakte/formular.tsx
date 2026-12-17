@@ -34,6 +34,7 @@ export interface KontaktWerte {
   notiz?: string | null;
   /** Rabatt in Prozent als Text; undefined = für diese Person ausgeblendet */
   rabatt?: string | null;
+  zahlungsfrist?: string | null;
   rollen?: string[];
 }
 
@@ -91,6 +92,12 @@ export function KontaktFormular({ werte: start, firmen }: { werte: KontaktWerte;
         <label className="flex flex-col text-sm">
           Rabatt Fachpartner (%)
           <input name="rabatt" defaultValue={werte.rabatt ?? ""} inputMode="decimal" placeholder="z. B. 12.5" className={feld} />
+        </label>
+      )}
+      {werte.zahlungsfrist !== undefined && (
+        <label className="flex flex-col text-sm">
+          Zahlungsfrist Fachpartner (Tage)
+          <input name="zahlungsfrist" defaultValue={werte.zahlungsfrist ?? ""} inputMode="numeric" placeholder="leer = allgemeine Frist" className={feld} />
         </label>
       )}
       <label className="col-span-2 flex flex-col text-sm">

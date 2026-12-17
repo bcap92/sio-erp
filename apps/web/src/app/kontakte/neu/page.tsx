@@ -21,7 +21,7 @@ export default async function NeuerKontakt({ searchParams }: { searchParams: Pro
     <Rahmen sitzung={sitzung}>
       <h1 className="mb-6 text-2xl font-semibold">{person ? "Neue Person" : "Neue Firma"}</h1>
       <KontaktFormular
-        werte={{ art: person ? "person" : "firma", firmaId: person ? (firma ?? null) : null, ...(darfPreiseSehen(sitzung.rollen) ? { rabatt: "" } : {}) }}
+        werte={{ art: person ? "person" : "firma", firmaId: person ? (firma ?? null) : null, ...(darfPreiseSehen(sitzung.rollen) ? { rabatt: "", zahlungsfrist: "" } : {}) }}
         firmen={firmen}
       />
     </Rahmen>

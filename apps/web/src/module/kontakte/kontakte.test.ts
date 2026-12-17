@@ -2,7 +2,7 @@ import { protokoll, user, type Db } from "@sio/db";
 import { testDatenbank } from "@sio/db/test";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { basispunkteAnzeigen, prozentZuBasispunkte, dublettenSuchen, kontaktAendern, kontaktAktivSetzen, kontaktAnlegen, kontaktListe, kontaktLesen, suchnameBilden } from "./kontakte";
+import { basispunkteAnzeigen, prozentZuBasispunkte, dublettenSuchen, kontaktAendern, kontaktAktivSetzen, kontaktAnlegen, kontaktListe, kontaktLesen, kontaktZahlungsfrist, suchnameBilden } from "./kontakte";
 
 let db: Db;
 const avor = { id: "avor", rollen: ["auftragsabwicklung"] as const };
@@ -145,5 +145,19 @@ describe("Rabatt je Fachpartner (Frage 19)", () => {
     if (!e.ok) throw new Error(e.fehler);
     expect((await kontaktLesen(db, e.wert.id, true))?.rabattBp).toBe(1250);
     expect((await kontaktLesen(db, e.wert.id))?.rabattBp).toBeNull();
+  });
+});
+
+describe("Zahlungsfrist Fachpartner", () => {
+  it("nur für Fachpartner, ganze Tage bis 365", async () => {
+    const db = await testDatenbank();
+    await db.insert(user).values({ id: "x", name: "x", email: "x@beispiel.ch" });
+    const wer = { id: "x", rollen: ["auftragsabwicklung"] as const };
+    expect(await kontaktAnlegen(db, wer, { art: "firma", name: "Kunde AG", rollen: ["endkunde"], zahlungsfrist: "30" })).toMatchObject({ ok: false });
+    expect(await kontaktAnlegen(db, wer, { art: "firma", name: "Partner AG", rollen: ["fachpartner"], zahlungsfrist: "400" })).toMatchObject({ ok: false });
+    expect(await kontaktAnlegen(db, wer, { art: "firma", name: "Partner AG", rollen: ["fachpartner"], zahlungsfrist: "3.5" })).toMatchObject({ ok: false });
+    const k = await kontaktAnlegen(db, wer, { art: "firma", name: "Partner AG", rollen: ["fachpartner"], zahlungsfrist: "20" });
+    if (!k.ok) throw new Error(k.fehler);
+    expect(await kontaktZahlungsfrist(db, k.wert.id)).toBe(20);
   });
 });

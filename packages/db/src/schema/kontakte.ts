@@ -43,6 +43,8 @@ export const kontakt = pgTable(
      * (Entscheid Burak 16.12.2026, Frage 19: ein Rabattsatz je Fachpartner). Leer bei anderen Kontakten.
      */
     rabattBp: integer("rabatt_bp"),
+    /** Zahlungsfrist in Tagen für Fachpartner (Entscheid Burak 16.12.2026); leer = allgemeine Frist aus den Vorgaben */
+    zahlungsfristTage: integer("zahlungsfrist_tage"),
     /** Normalisierter Name für Suche und Dublettenprüfung (klein, ohne Rechtsform und Sonderzeichen) */
     suchname: text("suchname").notNull(),
     aktiv: boolean("aktiv").notNull().default(true),
@@ -51,6 +53,7 @@ export const kontakt = pgTable(
   },
   (t) => [
     check("kontakt_rabatt_bereich", sql`${t.rabattBp} between 0 and 10000`),
+    check("kontakt_zahlungsfrist_bereich", sql`${t.zahlungsfristTage} between 0 and 365`),
     index("kontakt_suchname_idx").on(t.suchname),
     index("kontakt_email_idx").on(t.email),
     index("kontakt_firma_idx").on(t.firmaId),

@@ -37,6 +37,8 @@ export const beleg = pgTable(
     rabattBp: integer("rabatt_bp").notNull().default(0),
     /** MWST-Satz in Hundertstelprozent, beim Anlegen aus den Vorgabewerten übernommen */
     mwstSatzBp: integer("mwst_satz_bp").notNull(),
+    /** Rechnungen: Zahlungsfrist in Tagen ab Belegdatum (Fachpartner, sonst allgemeine Vorgabe) */
+    zahlungsfristTage: integer("zahlungsfrist_tage"),
     erstelltVon: text("erstellt_von").references(() => user.id, { onDelete: "set null" }),
     erstelltAm: timestamp("erstellt_am", { withTimezone: true }).notNull().defaultNow(),
     geaendertAm: timestamp("geaendert_am", { withTimezone: true }).notNull().defaultNow(),

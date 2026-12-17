@@ -44,7 +44,7 @@ export default async function Kontakt({ params }: { params: Promise<{ id: string
       {bearbeiten ? (
         <div className="mt-6">
           <KontaktFormular
-            werte={{ ...k, rollen: k.rollen, ...(konditionen ? { rabatt: k.rabattBp === null ? "" : (k.rabattBp / 100).toFixed(2) } : {}) }}
+            werte={{ ...k, rollen: k.rollen, ...(konditionen ? { rabatt: k.rabattBp === null ? "" : (k.rabattBp / 100).toFixed(2), zahlungsfrist: k.zahlungsfristTage === null ? "" : String(k.zahlungsfristTage) } : {}) }}
             firmen={firmen}
           />
           <div className="mt-3"><AktivFormular id={k.id} aktiv={k.aktiv} /></div>
@@ -59,6 +59,7 @@ export default async function Kontakt({ params }: { params: Promise<{ id: string
             ["Funktion", k.funktion],
             ["Notiz", k.notiz],
             ["Rabatt", k.rabattBp === null ? null : basispunkteAnzeigen(k.rabattBp)],
+            ["Zahlungsfrist", k.zahlungsfristTage === null ? null : `${k.zahlungsfristTage} Tage`],
           ]
             .filter(([, w]) => w)
             .map(([t, w]) => (

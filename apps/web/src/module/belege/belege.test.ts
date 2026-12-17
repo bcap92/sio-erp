@@ -1,4 +1,4 @@
-import { protokoll, user, type Db } from "@sio/db";
+import { kontakt, protokoll, user, type Db } from "@sio/db";
 import { testDatenbank } from "@sio/db/test";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -6,7 +6,7 @@ import { kontaktAnlegen } from "../kontakte/kontakte";
 import { artikelAnlegen, preisSetzen } from "../material/artikel";
 import { vorgabeSetzen } from "../material/vorgaben";
 import { projektAnlegen, projektLesen } from "../projekte/projekte";
-import { belegAbschliessen, belegeZuProjekt, folgebelegAnlegen, belegKopfAendern, belegLesen, MWST_SCHLUESSEL, offerteAnlegen, positionEntfernen, positionHinzufuegen } from "./belege";
+import { belegAbschliessen, belegeZuProjekt, folgebelegAnlegen, belegKopfAendern, belegLesen, MWST_SCHLUESSEL, ZAHLUNGSFRIST_SCHLUESSEL, faelligAm, offerteAnlegen, positionEntfernen, positionHinzufuegen } from "./belege";
 
 let db: Db;
 const avor = { id: "avor", rollen: ["auftragsabwicklung"] as const };
@@ -158,8 +158,9 @@ describe("Folgebelege", () => {
 });
 
 describe("Anzahlung und Schlussrechnung", () => {
-  async function abgeschlosseneAb() {
+  async function abgeschlosseneAb(frist = true) {
     await mitMwst();
+    if (frist) await vorgabeSetzen(db, admin, ZAHLUNGSFRIST_SCHLUESSEL, "30", "2020-01-01");
     const o = await offerteAnlegen(db, avor, projektId);
     if (!o.ok) throw new Error(o.fehler);
     // 2 m à 18.50 + Montage 500.00 − 5 % = 37.00 + 475.00 = 512.00; Rabatt Fachpartner 12.5 % = 64.00; Netto 448.00
@@ -210,5 +211,47 @@ describe("Anzahlung und Schlussrechnung", () => {
     const r = await folgebelegAnlegen(db, avor, ab.id, "rechnung");
     if (!r.ok) throw new Error(r.fehler);
     expect((await belegLesen(db, r.wert.id, true))!.total).toMatchObject({ netto: 44800, anzahlungen: 0 });
+  });
+});
+
+describe("Zahlungsfrist", () => {
+  async function ab() {
+    await mitMwst();
+    const o = await offerteAnlegen(db, avor, projektId);
+    if (!o.ok) throw new Error(o.fehler);
+    await positionHinzufuegen(db, avor, o.wert.id, { artikelId, mengeTausendstel: 1000 });
+    await belegAbschliessen(db, avor, o.wert.id);
+    const a = await folgebelegAnlegen(db, avor, o.wert.id, "auftragsbestaetigung");
+    if (!a.ok) throw new Error(a.fehler);
+    expect((await belegLesen(db, a.wert.id))!.zahlungsfristTage).toBeNull();
+    await belegAbschliessen(db, avor, a.wert.id);
+    return a.wert;
+  }
+
+  it("ohne allgemeine Frist keine Rechnung (kein stiller Standardwert)", async () => {
+    const a = await ab();
+    expect(await folgebelegAnlegen(db, avor, a.id, "rechnung")).toEqual({
+      ok: false,
+      fehler: "Allgemeine Zahlungsfrist fehlt: bitte unter Verwaltung › Vorgabewerte erfassen (Administrator).",
+    });
+  });
+
+  it("allgemeine Frist, ausser der Fachpartner hat eine eigene", async () => {
+    const a = await ab();
+    await vorgabeSetzen(db, admin, ZAHLUNGSFRIST_SCHLUESSEL, "30", "2020-01-01");
+    const r = await folgebelegAnlegen(db, avor, a.id, "rechnung");
+    if (!r.ok) throw new Error(r.fehler);
+    const b = await belegLesen(db, r.wert.id);
+    expect(b).toMatchObject({ zahlungsfristTage: 30, faellig: faelligAm(b!.datum, 30) });
+    // eigene Frist am Fachpartner (Empfänger) gilt vor der allgemeinen
+    await db.update(kontakt).set({ zahlungsfristTage: 10 }).where(eq(kontakt.id, b!.empfaengerId));
+    const v = await folgebelegAnlegen(db, avor, a.id, "vorauszahlung", { anzahlungBp: 3000 });
+    if (!v.ok) throw new Error(v.fehler);
+    expect((await belegLesen(db, v.wert.id))!.zahlungsfristTage).toBe(10);
+  });
+
+  it("Fälligkeit über Monats- und Jahresende", () => {
+    expect(faelligAm("2026-12-16", 30)).toBe("2027-01-15");
+    expect(faelligAm("2028-02-20", 10)).toBe("2028-03-01");
   });
 });
