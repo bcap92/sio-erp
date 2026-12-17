@@ -10,7 +10,13 @@ export interface NavGruppe {
 
 export function NavListe({ gruppen }: { gruppen: NavGruppe[] }) {
   const pfad = usePathname();
-  const aktiv = (href: string) => (href === "/" ? pfad === "/" : pfad === href || pfad.startsWith(`${href}/`));
+  const passt = (href: string) => (href === "/" ? pfad === "/" : pfad === href || pfad.startsWith(`${href}/`));
+  // Nur der längste passende Eintrag ist aktiv (z. B. /zeit/mitarbeitende nicht zusätzlich /zeit).
+  const bester = gruppen
+    .flatMap((g) => g.eintraege.map((e) => e.href))
+    .filter((h): h is string => h !== null && passt(h))
+    .sort((a, b) => b.length - a.length)[0];
+  const aktiv = (href: string) => href === bester;
   return (
     <nav aria-label="Hauptnavigation" className="flex flex-col gap-5">
       {gruppen.map((g, i) => (

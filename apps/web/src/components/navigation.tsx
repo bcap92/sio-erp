@@ -1,4 +1,5 @@
 import { BEREICH_NAMEN, darf, sichtbareBereiche, type Bereich, type Rolle } from "@sio/rechte";
+import { darfZeitAndereSehen } from "@/module/zeit/zeit";
 import { NavListe, type NavGruppe } from "./nav-liste";
 
 /** Bereiche, die schon Seiten haben; die übrigen folgen in späteren Etappen. */
@@ -26,6 +27,12 @@ function links(rollen: readonly Rolle[], b: Bereich): { href: string; text: stri
         : []),
       { href: "/material/artikel", text: "Artikelstamm" },
     ];
+  if (b === "zeit_eigene")
+    return [
+      { href: "/zeit", text: "Meine Zeit" },
+      { href: "/zeit/feiertage", text: "Feiertage" },
+    ];
+  if (b === "zeit_andere") return darfZeitAndereSehen(rollen) ? [{ href: "/zeit/mitarbeitende", text: "Zeiten Mitarbeitende" }] : [];
   if (b === "einstellungen" && darf(rollen, "einstellungen", "bearbeiten"))
     return [
       { href: "/verwaltung/benutzer", text: "Benutzer und Rollen" },

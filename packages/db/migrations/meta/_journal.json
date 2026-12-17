@@ -120,6 +120,13 @@
       "when": 1797498402613,
       "tag": "0016_bestellung",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797499547090,
+      "tag": "0017_zeiterfassung",
+      "breakpoints": true
     }
   ]
 }
