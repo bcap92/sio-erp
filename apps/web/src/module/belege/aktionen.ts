@@ -1,0 +1,104 @@
+"use server";
+
+import { chfZuRappen } from "@sio/cover";
+import type { Db } from "@sio/db";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { db } from "@/lib/db";
+import { aktuelleSitzung } from "@/lib/sitzung";
+import { prozentZuBasispunkte } from "../kontakte/kontakte";
+import { belegAbschliessen, belegKopfAendern, offerteAnlegen, positionEntfernen, positionHinzufuegen } from "./belege";
+import { mengeLesen } from "./berechnung";
+
+export interface BelegStatusMeldung {
+  meldung?: string;
+  fehler?: string;
+  versuch?: number;
+}
+
+const NICHT_ANGEMELDET = { fehler: "Nicht angemeldet." };
+
+async function wer() {
+  const s = await aktuelleSitzung();
+  return s ? { id: s.benutzerId, rollen: s.rollen } : null;
+}
+
+function prozent(form: FormData, name: string): number | { fehler: string } {
+  const r = prozentZuBasispunkte(String(form.get(name) ?? ""));
+  return r === null ? 0 : r;
+}
+
+export async function offerteNeu(_v: BelegStatusMeldung, form: FormData): Promise<BelegStatusMeldung> {
+  const w = await wer();
+  if (!w) return NICHT_ANGEMELDET;
+  const projektId = String(form.get("projektId") ?? "");
+  const e = await offerteAnlegen(db as unknown as Db, w, projektId);
+  if (!e.ok) return { fehler: e.fehler };
+  revalidatePath(`/projekte/${projektId}`);
+  redirect(`/belege/${e.wert.id}`);
+}
+
+export async function positionNeu(v: BelegStatusMeldung, form: FormData): Promise<BelegStatusMeldung> {
+  const w = await wer();
+  if (!w) return NICHT_ANGEMELDET;
+  const belegId = String(form.get("belegId") ?? "");
+  const versuch = (v.versuch ?? 0) + 1;
+  const menge = mengeLesen(String(form.get("menge") ?? ""));
+  if (menge === null) return { fehler: "Menge als Zahl eingeben, z. B. 2.5.", versuch };
+  const rabatt = prozent(form, "rabatt");
+  if (typeof rabatt === "object") return { fehler: rabatt.fehler, versuch };
+  let preis: number | null = null;
+  const preisText = String(form.get("preis") ?? "").trim();
+  if (preisText) {
+    try {
+      preis = chfZuRappen(preisText);
+    } catch {
+      return { fehler: "Preis in CHF eingeben, z. B. 18.50.", versuch };
+    }
+  }
+  const e = await positionHinzufuegen(db as unknown as Db, w, belegId, {
+    artikelId: String(form.get("artikelId") ?? "") || null,
+    text: String(form.get("text") ?? ""),
+    einheit: String(form.get("einheit") ?? ""),
+    mengeTausendstel: menge,
+    einzelpreisRappen: preis,
+    rabattBp: rabatt,
+  });
+  revalidatePath(`/belege/${belegId}`);
+  return e.ok ? { meldung: "Position hinzugefügt.", versuch } : { fehler: e.fehler, versuch };
+}
+
+export async function positionWeg(_v: BelegStatusMeldung, form: FormData): Promise<BelegStatusMeldung> {
+  const w = await wer();
+  if (!w) return NICHT_ANGEMELDET;
+  const belegId = String(form.get("belegId") ?? "");
+  const e = await positionEntfernen(db as unknown as Db, w, belegId, String(form.get("positionId") ?? ""));
+  revalidatePath(`/belege/${belegId}`);
+  return e.ok ? {} : { fehler: e.fehler };
+}
+
+export async function kopfSpeichern(v: BelegStatusMeldung, form: FormData): Promise<BelegStatusMeldung> {
+  const w = await wer();
+  if (!w) return NICHT_ANGEMELDET;
+  const belegId = String(form.get("belegId") ?? "");
+  const versuch = (v.versuch ?? 0) + 1;
+  const rabatt = prozent(form, "rabatt");
+  if (typeof rabatt === "object") return { fehler: rabatt.fehler, versuch };
+  const e = await belegKopfAendern(db as unknown as Db, w, belegId, {
+    titel: String(form.get("titel") ?? ""),
+    einleitung: String(form.get("einleitung") ?? ""),
+    schluss: String(form.get("schluss") ?? ""),
+    rabattBp: rabatt,
+  });
+  revalidatePath(`/belege/${belegId}`);
+  return e.ok ? { meldung: "Gespeichert.", versuch } : { fehler: e.fehler, versuch };
+}
+
+export async function abschliessen(_v: BelegStatusMeldung, form: FormData): Promise<BelegStatusMeldung> {
+  const w = await wer();
+  if (!w) return NICHT_ANGEMELDET;
+  const belegId = String(form.get("belegId") ?? "");
+  const e = await belegAbschliessen(db as unknown as Db, w, belegId);
+  revalidatePath(`/belege/${belegId}`);
+  return e.ok ? { meldung: "Abgeschlossen." } : { fehler: e.fehler };
+}
