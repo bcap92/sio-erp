@@ -26,8 +26,6 @@ export interface PaneelEingabe {
   fluegel: boolean;
   /** nur bei Öffnungsflügel */
   oeffnet: FluegelRichtung | null;
-  /** Wärmebehandlung Glas abweichend von der Anlage (Ci40 Panels.HeatTreatmentId); fehlt/null = wie Anlage */
-  waermebehandlung?: string | null;
 }
 
 export interface SeiteEingabe {
@@ -124,16 +122,18 @@ export interface AnlageEingabe {
 
 import { AUSFUEHRUNG_AUSWAHL, ausfuehrungAusJson, ausfuehrungPruefen, auswahlIds, type AnlageAusfuehrung, type AuswahlKategorie } from "./ausfuehrung";
 
-/** Felder, die je Seite bzw. je Paneel von der Anlage abweichen dürfen (Burak 17.12.2026, wie Ci40). */
+/**
+ * Felder, die je Seite von der Anlage abweichen dürfen (Burak 17.12.2026, wie Ci40). Die Wärmebehandlung gilt immer
+ * für alle Paneele der Anlage (Burak 17.12.2026), keine Abweichung je Paneel.
+ */
 export const SEITE_AUSWAHL = AUSFUEHRUNG_AUSWAHL.filter((d) => d.feld === "anordnungUnten" || d.feld === "entwaesserung") as readonly {
   feld: "anordnungUnten" | "entwaesserung";
   kategorie: AuswahlKategorie;
   titel: string;
 }[];
-export const PANEEL_AUSWAHL = AUSFUEHRUNG_AUSWAHL.filter((d) => d.feld === "waermebehandlung") as readonly { feld: "waermebehandlung"; kategorie: AuswahlKategorie; titel: string }[];
 
 /**
- * Alle gewählten Einträge der Auswahllisten einer Anlage (Ausführung, Seiten, Paneele) mit Kategorie und Titel
+ * Alle gewählten Einträge der Auswahllisten einer Anlage (Ausführung und Seiten) mit Kategorie und Titel
  * für Meldungen, zur Prüfung gegen die Datenbank.
  */
 export function anlageAuswahlIds(a: AnlageEingabe): { kategorie: AuswahlKategorie; titel: string; id: string }[] {
@@ -143,12 +143,6 @@ export function anlageAuswahlIds(a: AnlageEingabe): { kategorie: AuswahlKategori
       const v = s[d.feld];
       if (typeof v === "string" && v) r.push({ kategorie: d.kategorie, titel: `Seite ${i + 1}, ${d.titel}`, id: v });
     }
-    s.paneele.forEach((p, j) => {
-      for (const d of PANEEL_AUSWAHL) {
-        const v = p[d.feld];
-        if (typeof v === "string" && v) r.push({ kategorie: d.kategorie, titel: `Seite ${i + 1}, Paneel ${j + 1}, ${d.titel}`, id: v });
-      }
-    });
   });
   return r;
 }
@@ -209,7 +203,6 @@ export function anlagePruefen(a: AnlageEingabe, regeln: AnlageRegeln): string[] 
         if (!BEWEGUNGEN.includes(p.bewegung)) f.push(`${pn}: Bewegung ungültig.`);
         if (p.fluegel && (p.oeffnet === null || !RICHTUNGEN.includes(p.oeffnet))) f.push(`${pn}: Öffnungsrichtung des Flügels fehlt.`);
         if (!p.fluegel && p.oeffnet !== null) f.push(`${pn}: Öffnungsrichtung nur bei einem Öffnungsflügel.`);
-        for (const d of PANEEL_AUSWAHL) if (!auswahlOk(p[d.feld])) f.push(`${pn}: ${d.titel}: Auswahl ungültig.`);
       });
       const fixOk = s.paneele.every((p) => p.fixBreite === null || (ganz(p.fixBreite) && p.fixBreite > 0));
       if (fixOk && korrekturOk && ganz(s.laenge) && s.laenge > 0) aufteilungPruefen(s, n, regeln, f);
@@ -267,7 +260,6 @@ export function anlageAusJson(roh: unknown): AnlageEingabe | null {
         fixBreite: zahlOderNull(q.fixBreite),
         fluegel: q.fluegel === true,
         oeffnet: (q.oeffnet ?? null) as FluegelRichtung | null,
-        ...(q.waermebehandlung !== undefined ? { waermebehandlung: textOderNull(q.waermebehandlung) } : {}),
       });
     }
     seiten.push({

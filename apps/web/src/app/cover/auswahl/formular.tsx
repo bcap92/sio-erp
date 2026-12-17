@@ -49,13 +49,16 @@ export function Eintrag({
   e,
   mitArtikel,
 }: {
-  e: { id: string; kategorie: string; bezeichnung: string; artikel: { id: string; nummer: string; bezeichnung: string } | null; reihenfolge: number; aktiv: boolean };
+  e: { id: string; kategorie: string; bezeichnung: string; artikel: { id: string; nummer: string; bezeichnung: string } | null; reihenfolge: number; aktiv: boolean; standard: boolean };
   mitArtikel: boolean;
 }) {
   const [status, aktion, laeuft] = useActionState(auswahlSichern, leer);
   const [bezeichnung, setBezeichnung] = useState(e.bezeichnung);
   const [reihenfolge, setReihenfolge] = useState(String(e.reihenfolge));
   const [aktiv, setAktiv] = useState(e.aktiv);
+  const [standard, setStandard] = useState(e.standard);
+  // ein anderer Eintrag wurde Standard: Anzeige nachführen
+  useEffect(() => setStandard(e.standard), [e.standard]);
   const [nummer, setNummer] = useState(e.artikel?.nummer ?? "");
   return (
     <form action={aktion} className="flex flex-wrap items-center gap-2 py-1">
@@ -71,6 +74,10 @@ export function Eintrag({
       <label className="flex items-center gap-1 text-sm">
         <input type="checkbox" name="aktiv" value="1" checked={aktiv} onChange={(x) => setAktiv(x.target.checked)} />
         aktiv
+      </label>
+      <label className="flex items-center gap-1 text-sm" title="Neue Anlagen übernehmen diesen Eintrag">
+        <input type="checkbox" name="standard" value="1" checked={standard} onChange={(x) => setStandard(x.target.checked)} />
+        Standard
       </label>
       <button type="submit" data-neutral disabled={laeuft} className="text-sm">Speichern</button>
       <Status s={status} />

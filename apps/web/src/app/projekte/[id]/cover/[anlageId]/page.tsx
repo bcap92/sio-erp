@@ -102,7 +102,7 @@ export default async function Anlage({ params }: { params: Promise<{ id: string;
                       {(() => {
                         const b = regeln.ok ? paneelBreiten(aufteilLaenge(s.laenge, s.paneele.length, stossKorrektur(s, regeln.regeln)), s.paneele) : null;
                         return s.paneele
-                          .map((q, k) => `${BEWEGUNG[q.bewegung]}${b ? ` ${eigenschaftText("mm", b[k]!)}` : ""}${q.fixBreite !== null ? " fix" : ""}${q.fluegel ? ` (Flügel ${q.oeffnet === "aussen" ? "aussen" : "innen"})` : ""}${q.waermebehandlung ? ` [${texte.get(q.waermebehandlung) ?? "?"}]` : ""}`)
+                          .map((q, k) => `${BEWEGUNG[q.bewegung]}${b ? ` ${eigenschaftText("mm", b[k]!)}` : ""}${q.fixBreite !== null ? " fix" : ""}${q.fluegel ? ` (Flügel ${q.oeffnet === "aussen" ? "aussen" : "innen"})` : ""}`)
                           .join(" · ");
                       })()}
                     </td>

@@ -1,5 +1,5 @@
 {
-  "id": "16585930-b3b7-4654-ae0f-d2c44b989b27",
+  "id": "51cc829d-6775-4dfc-9a94-159758155f0d",
   "prevId": "7df6d93a-5bc7-49e9-ad5d-0f943dc85362",
   "version": "7",
   "dialect": "postgresql",
@@ -4491,6 +4491,13 @@
           "primaryKey": false,
           "notNull": true,
           "default": true
+        },
+        "standard": {
+          "name": "standard",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "geaendert_von": {
           "name": "geaendert_von",

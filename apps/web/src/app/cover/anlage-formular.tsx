@@ -54,6 +54,14 @@ export interface AuswahlOption {
   kategorie: AuswahlKategorie;
   bezeichnung: string;
   aktiv: boolean;
+  standard: boolean;
+}
+
+/** Neue Anlage: je Auswahlfeld der aktive Standard der Liste, sonst leer. */
+function standardAusfuehrung(optionen: AuswahlOption[]): AnlageAusfuehrung {
+  const a = leereAusfuehrung();
+  for (const d of AUSFUEHRUNG_AUSWAHL) a[d.feld] = optionen.find((o) => o.kategorie === d.kategorie && o.aktiv && o.standard)?.id ?? null;
+  return a;
 }
 
 /** Ausführung als Texte im Formular; Auswahl und Schalter direkt. */
@@ -97,8 +105,6 @@ interface PaneelText {
   oeffnet: FluegelRichtung | null;
   /** Fixmass als Text; leer = Breite wird aufgeteilt */
   fix: string;
-  /** Wärmebehandlung abweichend; leer = wie Anlage */
-  waerme: string;
 }
 
 interface SeiteText {
@@ -128,7 +134,7 @@ const zuZahl = (t: string, einheit: "mm" | "grad", ungueltig = -1): number | nul
 const UNGUELTIGER_KNICK = 99999;
 const mmText = (zehntel: number) => `${eigenschaftText("mm", zehntel)} mm`;
 
-const neuesPaneel = (): PaneelText => ({ bewegung: "fest", fluegel: false, oeffnet: null, fix: "", waerme: "" });
+const neuesPaneel = (): PaneelText => ({ bewegung: "fest", fluegel: false, oeffnet: null, fix: "" });
 const neueSeite = (): SeiteText => ({ laenge: "", winkel: "90", wandLinks: "", wandRechts: "", wandabstand: "", korrektur: "", aufteilung: "automatisch", paneele: [neuesPaneel()], anordnung: "", entwaesserung: "" });
 
 /** Fixmass eines Paneels in Zehntelmillimetern, null wenn frei oder ungültig. */
@@ -176,7 +182,6 @@ function eingabeAus(hoehe: string, seiten: SeiteText[], ausfuehrung: Ausfuehrung
           fixBreite: zuZahl(p.fix, "mm"),
           fluegel: p.fluegel,
           oeffnet: p.fluegel ? (p.oeffnet ?? "innen") : null,
-          waermebehandlung: p.waerme || null,
         })),
         anordnungUnten: s.anordnung || null,
         entwaesserung: s.entwaesserung || null,
@@ -220,7 +225,7 @@ export function AnlageFormular({
   const [bezeichnung, setBezeichnung] = useState(start?.bezeichnung ?? "");
   // frühere Freitext-Angabe (vor den Auswahllisten); bleibt gespeichert, bis jemand sie leert
   const [oberflaeche, setOberflaeche] = useState(start?.oberflaeche ?? "");
-  const [ausfuehrung, setAusfuehrung] = useState<AusfuehrungText>(ausfuehrungText(start?.eingabe.ausfuehrung ?? leereAusfuehrung()));
+  const [ausfuehrung, setAusfuehrung] = useState<AusfuehrungText>(ausfuehrungText(start?.eingabe.ausfuehrung ?? standardAusfuehrung(optionen)));
   const [bemerkung, setBemerkung] = useState(start?.bemerkung ?? "");
   const [hoehe, setHoehe] = useState(start ? zuText(start.eingabe.hoehe, "mm") : "");
   const [seiten, setSeiten] = useState<SeiteText[]>(
@@ -233,7 +238,7 @@ export function AnlageFormular({
           wandabstand: zuText(s.wandabstand, "mm"),
           korrektur: zuText(s.korrekturJeStoss, "mm"),
           aufteilung: s.aufteilung,
-          paneele: s.paneele.map((p) => ({ bewegung: p.bewegung, fluegel: p.fluegel, oeffnet: p.oeffnet, fix: zuText(p.fixBreite, "mm"), waerme: p.waermebehandlung ?? "" })),
+          paneele: s.paneele.map((p) => ({ bewegung: p.bewegung, fluegel: p.fluegel, oeffnet: p.oeffnet, fix: zuText(p.fixBreite, "mm") })),
           anordnung: s.anordnungUnten ?? "",
           entwaesserung: s.entwaesserung ?? "",
         }))
@@ -504,7 +509,6 @@ export function AnlageFormular({
                 {paneel.fix.trim() !== "" && (
                   <Feld titel="Fixmass" einheit="mm" hilfe="Die übrigen Paneele teilen sich den Rest." wert={paneel.fix} setzen={(v) => paneelAendern(si, pk, (x) => ({ ...x, fix: v }))} />
                 )}
-                <Abweichung titel="Wärmebehandlung Glas" kategorie="waermebehandlung" wert={paneel.waerme} anlage={ausfuehrung.wahl.waermebehandlung} optionen={optionen} setzen={(v) => paneelAendern(si, pk, (x) => ({ ...x, waerme: v }))} />
                 <span className="text-neutral-600">{`Breite: ${(() => { const b = breitenVon(si); return b ? mmText(b[pk]!) : "–"; })()} (ohne Abzüge)`}</span>
               </div>
               <button type="button" data-neutral className="self-start text-sm" onClick={() => setAuswahl({ seite: si + 1 })}>

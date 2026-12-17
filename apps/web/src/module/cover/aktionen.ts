@@ -137,6 +137,7 @@ export async function auswahlSichern(v: CoverStatus, form: FormData): Promise<Co
     artikelNummer: text(form, "artikelNummer"),
     reihenfolge,
     aktiv: id ? form.get("aktiv") === "1" : true,
+    standard: form.get("standard") === "1",
   });
   revalidatePath("/cover/auswahl");
   if (!r.ok) return { fehler: r.fehler, werte: werteAus(form), versuch };

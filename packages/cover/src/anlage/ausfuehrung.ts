@@ -26,7 +26,7 @@ export interface AuswahlKategorieDefinition {
 export const AUSWAHL_KATEGORIEN: readonly AuswahlKategorieDefinition[] = [
   { kategorie: "anordnung", name: "Anordnung Laufprofil unten", beschreibung: "z. B. aufgesetzt oder im Boden versenkt", ci40: "PlacingLowerProfile", artikel: false },
   { kategorie: "entwaesserung", name: "Entwässerung", beschreibung: "Art der Entwässerung im Laufprofil unten", ci40: "Drainage", artikel: false },
-  { kategorie: "waermebehandlung", name: "Wärmebehandlung Glas", beschreibung: "z. B. Heat-Soak-Test", ci40: "HeatTreatment", artikel: false },
+  { kategorie: "waermebehandlung", name: "Wärmebehandlung Glas", beschreibung: "gilt für alle Paneele der Anlage, z. B. Heat-Soak-Test", ci40: "HeatTreatment", artikel: false },
   { kategorie: "dichtung_lp", name: "Dichtung Laufprofil", beschreibung: "Dichtung im Laufprofil unten oder oben", ci40: "SealingBasic", artikel: true },
   { kategorie: "rundschnur_grp", name: "Rundschnur Glasrahmenprofil", beschreibung: "Rundschnur im Glasrahmenprofil (GRP)", ci40: "SealingRoundcordGrp", artikel: true },
   { kategorie: "buerste_grp", name: "Bürstendichtung Glasrahmenprofil", beschreibung: "Bürste am GRP unten oder oben", ci40: "SealingBrush", artikel: true },

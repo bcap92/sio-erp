@@ -23,6 +23,8 @@ export interface AuswahlEintrag {
   artikel: { id: string; nummer: string; bezeichnung: string } | null;
   reihenfolge: number;
   aktiv: boolean;
+  /** Standard der Liste: neue Anlagen übernehmen ihn */
+  standard: boolean;
 }
 
 /** Alle Einträge (auch inaktive), nach Kategorie, Reihenfolge und Bezeichnung. */
@@ -38,6 +40,7 @@ export async function auswahlListe(db: Db): Promise<AuswahlEintrag[]> {
       artikel: e.artikelId && a ? { id: e.artikelId, nummer: a.nummer, bezeichnung: a.bezeichnung } : null,
       reihenfolge: e.reihenfolge,
       aktiv: e.aktiv,
+      standard: e.standard,
     };
   });
 }
@@ -50,6 +53,8 @@ export interface AuswahlEingabe {
   artikelNummer: string;
   reihenfolge: number;
   aktiv: boolean;
+  /** als Standard der Liste setzen (ein anderer Standard wird aufgehoben); nur aktive Einträge */
+  standard: boolean;
 }
 
 export async function auswahlSpeichern(db: Db, wer: Ausfuehrend, e: AuswahlEingabe): Promise<Ergebnis<{ id: string }>> {
@@ -67,6 +72,7 @@ export async function auswahlSpeichern(db: Db, wer: Ausfuehrend, e: AuswahlEinga
     if (!a) return { ok: false, fehler: `Artikel «${nummer}» gibt es nicht. Zuerst im Artikelstamm anlegen.` };
     artikelId = a.id;
   } else if (nummer) return { ok: false, fehler: `Einträge der Liste «${def.name}» haben keinen Artikel.` };
+  if (e.standard && !e.aktiv) return { ok: false, fehler: "Ein inaktiver Eintrag kann nicht Standard sein." };
   if (e.id !== undefined) {
     if (!UUID.test(e.id)) return { ok: false, fehler: "Eintrag nicht gefunden." };
     const [alt] = await db.select().from(coverAuswahl).where(eq(coverAuswahl.id, e.id));
@@ -78,8 +84,12 @@ export async function auswahlSpeichern(db: Db, wer: Ausfuehrend, e: AuswahlEinga
     .where(and(eq(coverAuswahl.kategorie, def.kategorie), eq(coverAuswahl.bezeichnung, bezeichnung), ...(e.id ? [ne(coverAuswahl.id, e.id)] : [])));
   if (gleich.length) return { ok: false, fehler: `«${bezeichnung}» gibt es in der Liste «${def.name}» schon.` };
 
-  const werte = { kategorie: def.kategorie, bezeichnung, artikelId, reihenfolge: e.reihenfolge, aktiv: e.aktiv, geaendertVon: wer.id, geaendertAm: new Date() };
+  const werte = { kategorie: def.kategorie, bezeichnung, artikelId, reihenfolge: e.reihenfolge, aktiv: e.aktiv, standard: e.standard, geaendertVon: wer.id, geaendertAm: new Date() };
   return db.transaction(async (tx) => {
+    if (e.standard) {
+      const andere = and(eq(coverAuswahl.kategorie, def.kategorie), eq(coverAuswahl.standard, true), ...(e.id ? [ne(coverAuswahl.id, e.id)] : []));
+      await tx.update(coverAuswahl).set({ standard: false }).where(andere);
+    }
     let id = e.id;
     if (id) await tx.update(coverAuswahl).set(werte).where(eq(coverAuswahl.id, id));
     else id = (await tx.insert(coverAuswahl).values(werte).returning({ id: coverAuswahl.id }))[0]!.id;
@@ -88,7 +98,7 @@ export async function auswahlSpeichern(db: Db, wer: Ausfuehrend, e: AuswahlEinga
       aktion: e.id ? "cover_auswahl_geaendert" : "cover_auswahl_angelegt",
       objektTyp: "cover_auswahl",
       objektId: id,
-      details: { kategorie: def.kategorie, bezeichnung, artikelId, reihenfolge: e.reihenfolge, aktiv: e.aktiv },
+      details: { kategorie: def.kategorie, bezeichnung, artikelId, reihenfolge: e.reihenfolge, aktiv: e.aktiv, standard: e.standard },
     });
     return { ok: true, wert: { id: id! } } as const;
   });

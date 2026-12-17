@@ -108,6 +108,8 @@ export const coverAuswahl = pgTable(
     artikelId: uuid("artikel_id").references(() => artikel.id, { onDelete: "restrict" }),
     reihenfolge: integer("reihenfolge").notNull().default(0),
     aktiv: boolean("aktiv").notNull().default(true),
+    /** Standard der Liste: eine neue Anlage übernimmt ihn (höchstens einer je Kategorie) */
+    standard: boolean("standard").notNull().default(false),
     geaendertVon: text("geaendert_von").references(() => user.id, { onDelete: "set null" }),
     geaendertAm: timestamp("geaendert_am", { withTimezone: true }).notNull().defaultNow(),
   },
