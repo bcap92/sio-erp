@@ -1,0 +1,34 @@
+# SIO ERP lokal testen: «docker compose up --build», dann http://localhost:3000 öffnen.
+# Anleitung: docs/lokal-testen.md
+services:
+  datenbank:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: sio
+      POSTGRES_PASSWORD: sio-lokal
+      POSTGRES_DB: sio
+    volumes:
+      - datenbank:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  app:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    depends_on:
+      - datenbank
+    ports:
+      - "3000:3000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgres://sio:sio-lokal@datenbank:5432/sio
+      BETTER_AUTH_URL: http://localhost:3000
+    volumes:
+      - daten:/daten
+    restart: unless-stopped
+
+volumes:
+  datenbank:
+  daten:
