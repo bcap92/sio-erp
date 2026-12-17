@@ -23,7 +23,7 @@ export function NavListe({ gruppen }: { gruppen: NavGruppe[] }) {
                 href={e.href}
                 aria-current={aktiv(e.href) ? "page" : undefined}
                 className={`rounded-lg px-3 py-1.5 text-[14px] transition ${
-                  aktiv(e.href) ? "bg-marke-600 font-medium text-white shadow-sm" : "text-neutral-700 hover:bg-black/5"
+                  aktiv(e.href) ? "bg-white font-medium text-marke-700 shadow-sm ring-1 ring-black/5" : "text-neutral-700 hover:bg-black/5"
                 }`}
               >
                 {e.text}

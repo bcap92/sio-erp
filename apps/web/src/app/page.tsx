@@ -50,7 +50,7 @@ export default async function Startseite() {
       <Seitenkopf
         titel={`${gruss}, ${vorname}`}
         unter={new Intl.DateTimeFormat("de-CH", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Zurich" }).format(new Date())}
-        aktionen={darf(sitzung.rollen, "kontakte_projekte", "bearbeiten") && <Link href="/projekte/neu" className="rounded-full bg-marke-600 px-4 py-1.5 text-sm font-medium text-white no-underline shadow-sm hover:bg-marke-700 hover:text-white">Neues Projekt</Link>}
+        aktionen={darf(sitzung.rollen, "kontakte_projekte", "bearbeiten") && <Link href="/projekte/neu" className="rounded-full bg-sio-dunkel px-4 py-1.5 text-sm font-medium text-white no-underline shadow-sm hover:bg-sio-dunkel-hover hover:text-white">Neues Projekt</Link>}
       />
 
       {(jeStatus || kz) && (

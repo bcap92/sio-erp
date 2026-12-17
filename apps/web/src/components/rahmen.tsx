@@ -14,9 +14,10 @@ export function Rahmen({ sitzung, children }: { sitzung: Sitzung; children: Reac
   return (
     <div className="grid min-h-screen grid-cols-[248px_1fr]">
       <aside className="sticky top-0 flex h-screen flex-col border-r border-linie bg-neutral-100/70 px-3 py-5 backdrop-blur-xl">
-        <div className="mb-6 flex items-center gap-2.5 px-3">
-          <div className="grid h-8 w-8 place-items-center rounded-[9px] bg-marke-600 text-[13px] font-bold text-white shadow-sm">SIO</div>
-          <div className="text-[15px] font-semibold tracking-tight">SIO ERP</div>
+        <div className="mb-6 flex items-end gap-2 px-3">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/sio-logo.svg" alt="SIO" className="h-6 w-auto" />
+          <span className="text-[13px] font-medium tracking-wide text-neutral-500">ERP</span>
         </div>
         <div className="flex-1 overflow-y-auto">
           <Navigation rollen={sitzung.rollen} />

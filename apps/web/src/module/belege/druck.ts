@@ -29,6 +29,7 @@ export async function belegDruckdaten(db: Db, id: string): Promise<BelegDruck | 
     titel: b.titel,
     projektNummer: b.projekt?.nummer ?? null,
     absender: z ? { name: z.name, strasse: z.strasse, hausnummer: z.hausnummer, plz: z.plz, ort: z.ort, land: z.land } : null,
+    kontakt: z ? { telefon: z.telefon, email: z.email, webseite: z.webseite } : null,
     empfaenger: { zeilen: empfaengerZeilen },
     einleitung: b.einleitung,
     schluss: b.schluss,
