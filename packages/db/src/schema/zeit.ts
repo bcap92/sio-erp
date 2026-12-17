@@ -1,4 +1,4 @@
-import { boolean, check, date, index, integer, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, date, index, integer, pgEnum, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { user } from "./auth";
 
@@ -70,4 +70,54 @@ export const stempelung = pgTable(
     index("stempelung_benutzer_zeit_idx").on(t.benutzerId, t.zeitpunkt),
     check("stempelung_grund", sql`${t.quelle} <> 'nachtrag' or ${t.grund} is not null`),
   ],
+);
+
+/** Absenzarten gemäss Soll-Konzept. */
+export const absenzArtEnum = pgEnum("absenz_art", ["ferien", "krankheit", "unfall", "militaer", "weiterbildung", "kompensation"]);
+export const absenzStatusEnum = pgEnum("absenz_status", ["beantragt", "bewilligt", "abgelehnt", "zurueckgezogen", "storniert"]);
+
+/**
+ * Absenz von «von» bis «bis» (Kalendertage, gezählt werden Arbeitstage). Halber Tag nur bei einem einzelnen Tag.
+ * Antrag mit Freigabe durch Geschäftsleitung oder Buchhaltung/Personal (Entscheid Burak 17.12.2026); Personal kann
+ * Absenzen auch direkt bewilligt erfassen. Nichts wird gelöscht: Rückzug, Ablehnung und Storno bleiben sichtbar.
+ */
+export const absenz = pgTable(
+  "absenz",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    benutzerId: text("benutzer_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    art: absenzArtEnum("art").notNull(),
+    von: date("von").notNull(),
+    bis: date("bis").notNull(),
+    halbtag: boolean("halbtag").notNull().default(false),
+    bemerkung: text("bemerkung"),
+    status: absenzStatusEnum("status").notNull(),
+    erfasstVon: text("erfasst_von").references(() => user.id, { onDelete: "set null" }),
+    erfasstAm: timestamp("erfasst_am", { withTimezone: true }).notNull().defaultNow(),
+    entschiedenVon: text("entschieden_von").references(() => user.id, { onDelete: "set null" }),
+    entschiedenAm: timestamp("entschieden_am", { withTimezone: true }),
+    /** Grund bei Ablehnung oder Storno */
+    grund: text("grund"),
+  },
+  (t) => [
+    index("absenz_benutzer_idx").on(t.benutzerId, t.von),
+    check("absenz_zeitraum", sql`${t.bis} >= ${t.von} and (not ${t.halbtag} or ${t.von} = ${t.bis})`),
+  ],
+);
+
+/** Ferienanspruch je Person und Jahr in Zehnteltagen (25 Tage = 250), von Personal erfasst; Rest des Vorjahres wird übertragen. */
+export const ferienanspruch = pgTable(
+  "ferienanspruch",
+  {
+    benutzerId: text("benutzer_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    jahr: integer("jahr").notNull(),
+    tageZehntel: integer("tage_zehntel").notNull(),
+    erfasstVon: text("erfasst_von").references(() => user.id, { onDelete: "set null" }),
+    erfasstAm: timestamp("erfasst_am", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.benutzerId, t.jahr] }), check("ferienanspruch_tage", sql`${t.tageZehntel} between 0 and 3650`)],
 );

@@ -6,8 +6,11 @@ import { Karte, Kennzahl, Seitenkopf } from "@/components/ui";
 import { db } from "@/lib/db";
 import { aktuelleSitzung } from "@/lib/sitzung";
 import { benutzerNamen } from "@/module/verwaltung/benutzer";
-import { stundenMinuten, tagVon } from "@/module/zeit/berechnung";
+import { absenzenVon, ferienkonto } from "@/module/zeit/absenzen";
+import { ABSENZ_ARTEN, stundenMinuten, tagVon, tageText } from "@/module/zeit/berechnung";
 import { darfZeitAndereSehen, darfZeitVerwalten, modelleVon, saldoBis, zeitraumAuswerten } from "@/module/zeit/zeit";
+import { AbsenzFormular, AnspruchFormular } from "../../absenz-formulare";
+import { AbsenzListe, FerienKennzahlen } from "../../absenz-anzeige";
 import { ModellFormular, NachtragFormular } from "../../formulare";
 import { MonatNavigation, MonatTabelle, monatBereich } from "../../monat";
 
@@ -25,7 +28,14 @@ export default async function ZeitPerson({ params, searchParams }: { params: Pro
   const jetzt = new Date();
   const heute = tagVon(jetzt);
   const b = monatBereich((await searchParams).monat, heute);
-  const [tage, saldo, modelle] = await Promise.all([zeitraumAuswerten(d, id, b.von, b.bis, jetzt), saldoBis(d, id, heute, jetzt), modelleVon(d, id)]);
+  const jahr = Number(b.von.slice(0, 4));
+  const [tage, saldo, modelle, konto, absenzen] = await Promise.all([
+    zeitraumAuswerten(d, id, b.von, b.bis, jetzt),
+    saldoBis(d, id, heute, jetzt),
+    modelleVon(d, id),
+    ferienkonto(d, id, jahr),
+    absenzenVon(d, id, jahr),
+  ]);
   const offen = tage.filter((t) => t.fehler.length > 0).length;
 
   return (
@@ -46,6 +56,17 @@ export default async function ZeitPerson({ params, searchParams }: { params: Pro
         <MonatNavigation basis={`/zeit/mitarbeitende/${id}`} b={b} />
       </div>
       <MonatTabelle tage={tage} heute={heute} {...(verwalten ? { storno: { benutzerId: id } } : {})} />
+      <h2 className="mt-8 mb-3 text-lg font-semibold">{`Ferien und Absenzen ${jahr}`}</h2>
+      <FerienKennzahlen k={konto} />
+      {verwalten && (
+        <Karte titel="Absenz erfassen (bewilligt) und Ferienanspruch" className="mb-6">
+          <div className="flex flex-col gap-5">
+            <AbsenzFormular heute={heute} benutzerId={id} arten={ABSENZ_ARTEN} />
+            <AnspruchFormular benutzerId={id} jahr={jahr} tage={konto.anspruch === null ? "" : tageText(konto.anspruch)} />
+          </div>
+        </Karte>
+      )}
+      <AbsenzListe liste={absenzen} storno={verwalten} />
       <Karte titel="Arbeitszeitmodell" className="mt-6">
         {modelle.length > 0 && (
           <table className="mb-4 text-sm">

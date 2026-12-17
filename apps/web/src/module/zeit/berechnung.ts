@@ -135,3 +135,43 @@ export function zeitpunktLokal(tag: string, hhmm: string): Date | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(tag) || !m || Number(m[1]) > 23 || Number(m[2]) > 59) return null;
   return new Date(tagesbeginn(tag).getTime() + (Number(m[1]) * 60 + Number(m[2])) * 60000);
 }
+
+export type AbsenzArt = "ferien" | "krankheit" | "unfall" | "militaer" | "weiterbildung" | "kompensation";
+export const ABSENZ_TEXT: Record<AbsenzArt, string> = {
+  ferien: "Ferien",
+  krankheit: "Krankheit",
+  unfall: "Unfall",
+  militaer: "Militär/Zivildienst",
+  weiterbildung: "Weiterbildung",
+  kompensation: "Kompensation",
+};
+export const ABSENZ_ARTEN = Object.keys(ABSENZ_TEXT) as AbsenzArt[];
+
+/**
+ * Zeitgutschrift einer bewilligten Absenz an einem Tag: das Tagessoll (bei halbem Tag die Hälfte).
+ * Kompensation schreibt nichts gut: der freie Tag geht zulasten des Gleitzeitsaldos.
+ */
+export function absenzGutschrift(soll: number, art: AbsenzArt, halbtag: boolean): number {
+  if (art === "kompensation") return 0;
+  return halbtag ? Math.round(soll / 2) : soll;
+}
+
+/**
+ * Bezogene Ferientage in Zehnteltagen von «von» bis «bis»: Montag bis Freitag, Feiertage zählen nicht
+ * (halber Feiertag = halber Ferientag), halber Ferientag = 5 Zehntel. Annahme offene Frage 30: Arbeitstage Mo–Fr.
+ */
+export function ferientageZehntel(von: string, bis: string, halbtag: boolean, feiertagProzent: (tag: string) => number): number {
+  let summe = 0;
+  for (const tag of tageZwischen(von, bis)) {
+    if (wochentag(tag) > 5) continue;
+    const rest = 100 - feiertagProzent(tag);
+    summe += (rest * (halbtag ? 5 : 10)) / 100;
+  }
+  return Math.round(summe);
+}
+
+/** Zehnteltage als Text: 250 -> «25», 225 -> «22,5». */
+export function tageText(zehntel: number): string {
+  const v = zehntel / 10;
+  return Number.isInteger(v) ? String(v) : v.toFixed(1).replace(".", ",");
+}

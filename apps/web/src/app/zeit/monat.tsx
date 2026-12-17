@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Etikett } from "@/components/ui";
-import { STEMPEL_TEXT, stundenMinuten, uhrzeit, wochentag } from "@/module/zeit/berechnung";
+import { ABSENZ_TEXT, STEMPEL_TEXT, stundenMinuten, uhrzeit, wochentag } from "@/module/zeit/berechnung";
 import type { TagZeile } from "@/module/zeit/zeit";
 import { StornoFormular } from "./formulare";
 
@@ -50,6 +50,13 @@ export function MonatTabelle({ tage, heute, storno }: { tage: TagZeile[]; heute:
                 <td className="py-2.5 pr-3 pl-5 whitespace-nowrap">
                   <span className={t.tag === heute ? "font-semibold text-neutral-900" : ""}>{`${WT[wochentag(t.tag)]} ${t.tag.slice(8, 10)}.${t.tag.slice(5, 7)}.`}</span>
                   {t.feiertag && <span className="ml-2"><Etikett ton="violett">{t.feiertag}</Etikett></span>}
+                  {t.absenz && (
+                    <span className="ml-2">
+                      <Etikett ton={t.absenz.status === "bewilligt" ? "gruen" : "orange"}>
+                        {`${ABSENZ_TEXT[t.absenz.art]}${t.absenz.halbtag ? " ½" : ""}${t.absenz.status === "beantragt" ? " (beantragt)" : ""}`}
+                      </Etikett>
+                    </span>
+                  )}
                 </td>
                 <td className="pr-3">
                   <div className="flex flex-wrap gap-x-3 gap-y-1">
