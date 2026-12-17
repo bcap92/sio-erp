@@ -183,6 +183,13 @@
       "when": 1797511338646,
       "tag": "0025_cover_anlage",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797527018815,
+      "tag": "0026_cover_auswahl",
+      "breakpoints": true
     }
   ]
 }

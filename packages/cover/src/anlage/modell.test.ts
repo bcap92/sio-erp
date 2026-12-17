@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { AnlageEingabe } from "./index";
 import { anlageModell } from "./modell";
+import { leereAusfuehrung } from "./ausfuehrung";
 
 const a: AnlageEingabe = {
-  hoehe: 22000,
+  hoehe: 22000, ausfuehrung: leereAusfuehrung(),
   seiten: [
     { laenge: 30000, winkelNaechste: 900, wandLinks: 900, wandRechts: null, wandabstand: null, korrekturJeStoss: null, aufteilung: "anzahl", paneele: [{ bewegung: "fest", fixBreite: null, fluegel: false, oeffnet: null }, { bewegung: "links", fixBreite: null, fluegel: false, oeffnet: null }] },
     { laenge: 20000, winkelNaechste: null, wandLinks: null, wandRechts: null, wandabstand: null, korrekturJeStoss: null, aufteilung: "anzahl", paneele: [{ bewegung: "rechts", fixBreite: null, fluegel: true, oeffnet: "innen" }] },
