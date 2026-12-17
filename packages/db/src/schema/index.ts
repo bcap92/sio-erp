@@ -6,3 +6,4 @@ export * from "./projekte";
 export * from "./belege";
 export * from "./planung";
 export * from "./zeit";
+export * from "./cover";

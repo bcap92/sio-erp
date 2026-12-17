@@ -209,3 +209,11 @@ export async function artikelNachNummer(db: Db, nummer: string): Promise<{ id: s
   const [a] = await db.select({ id: artikel.id, nummer: artikel.nummer, bezeichnung: artikel.bezeichnung }).from(artikel).where(eq(artikel.nummer, n)).limit(1);
   return a ?? null;
 }
+
+/** Kurzangaben zu Artikeln (für andere Module, z. B. COVER-Produktstamm). */
+export async function artikelKurz(db: Db, ids: string[]): Promise<Map<string, { nummer: string; bezeichnung: string; aktiv: boolean }>> {
+  const gueltig = ids.filter((i) => /^[0-9a-f-]{36}$/i.test(i));
+  if (gueltig.length === 0) return new Map();
+  const r = await db.select({ id: artikel.id, nummer: artikel.nummer, bezeichnung: artikel.bezeichnung, aktiv: artikel.aktiv }).from(artikel).where(inArray(artikel.id, gueltig));
+  return new Map(r.map((a) => [a.id, { nummer: a.nummer, bezeichnung: a.bezeichnung, aktiv: a.aktiv }]));
+}
