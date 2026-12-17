@@ -4,6 +4,7 @@ import { darf, darfPreiseSehen } from "@sio/rechte";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Rahmen } from "@/components/rahmen";
+import { BELEG_STATUS_TON, Etikett, Felder, Karte, PROJEKT_STATUS_TON, Seitenkopf } from "@/components/ui";
 import { db } from "@/lib/db";
 import { aktuelleSitzung } from "@/lib/sitzung";
 import { BELEG_ART_NAMEN, BELEG_STATUS_NAMEN, belegeZuProjekt } from "@/module/belege/belege";
@@ -43,67 +44,87 @@ export default async function Projekt({ params }: { params: Promise<{ id: string
     ...Object.fromEntries(PROJEKT_ROLLEN.map((r) => [`rolle_${r}`, p.kontakte[r]?.id ?? ""])),
   };
 
+  const datumCh = (iso: string) => iso.replace(/^(\d{4})-(\d{2})-(\d{2})$/, "$3.$2.$1");
+
   return (
     <Rahmen sitzung={sitzung}>
-      <p className="text-sm"><Link href="/projekte" className="underline">Projekte</Link></p>
-      <h1 className="mt-2 text-2xl font-semibold">
-        <span className="font-mono">{p.nummer}</span> {p.bezeichnung}
-      </h1>
-      <div className="mt-2 flex items-center gap-4 text-neutral-600">
-        <span>Status: {PROJEKT_STATUS_NAMEN[p.status]}</span>
-        {bearbeiten && <StatusFormular key={p.status} id={p.id} status={p.status} optionen={PROJEKT_STATUS.map((s) => [s, PROJEKT_STATUS_NAMEN[s]])} />}
+      <Seitenkopf
+        zurueck={<Link href="/projekte">‹ Projekte</Link>}
+        titel={p.bezeichnung}
+        unter={
+          <span className="flex items-center gap-3">
+            <span className="font-mono">{p.nummer}</span>
+            <Etikett ton={PROJEKT_STATUS_TON[p.status] ?? "grau"}>{PROJEKT_STATUS_NAMEN[p.status]}</Etikett>
+          </span>
+        }
+        aktionen={bearbeiten && <StatusFormular key={p.status} id={p.id} status={p.status} optionen={PROJEKT_STATUS.map((s) => [s, PROJEKT_STATUS_NAMEN[s]])} />}
+      />
+
+      <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
+        <Karte titel="Beteiligte">
+          <Felder
+            zeilen={[
+              ...PROJEKT_ROLLEN.map((r): [string, React.ReactNode] => {
+                const k = p.kontakte[r];
+                return [PROJEKT_ROLLEN_NAMEN[r], k ? <Link href={`/kontakte/${k.id}`}>{k.name}</Link> : null];
+              }),
+              ["Rechnung geht an", p.rechnungAn?.name ?? null],
+            ]}
+          />
+        </Karte>
+        <Karte titel="Objekt">
+          <Felder
+            zeilen={[
+              ["Liegenschaft", [p.liegenschaftStrasse, [p.liegenschaftPlz, p.liegenschaftOrt].filter(Boolean).join(" ")].filter(Boolean).join(", ") || null],
+              ["Zuständig", p.verantwortlich ?? null],
+            ]}
+          />
+          {p.notiz && <p className="mt-4 text-sm whitespace-pre-line text-neutral-600">{p.notiz}</p>}
+        </Karte>
       </div>
 
-      <dl className="mt-6 grid max-w-3xl grid-cols-[12rem_1fr] gap-y-1 text-sm">
-        {PROJEKT_ROLLEN.map((r) => {
-          const k = p.kontakte[r];
-          return (
-            <div key={r} className="contents">
-              <dt className="text-neutral-500">{PROJEKT_ROLLEN_NAMEN[r]}</dt>
-              <dd>{k ? <Link href={`/kontakte/${k.id}`} className="underline">{k.name}</Link> : <span className="text-neutral-400">–</span>}</dd>
-            </div>
-          );
-        })}
-        <dt className="text-neutral-500">Rechnung geht an</dt>
-        <dd>{p.rechnungAn?.name ?? "–"}</dd>
-        <dt className="text-neutral-500">Liegenschaft</dt>
-        <dd>{[p.liegenschaftStrasse, [p.liegenschaftPlz, p.liegenschaftOrt].filter(Boolean).join(" ")].filter(Boolean).join(", ") || "–"}</dd>
-        <dt className="text-neutral-500">Zuständig</dt>
-        <dd>{p.verantwortlich ?? "–"}</dd>
-      </dl>
-
       {belegeLesen && (
-        <section className="mt-10">
-          <div className="flex items-center gap-4">
-            <h2 className="text-lg font-semibold">Belege</h2>
-            {preise && darf(sitzung.rollen, "belege", "bearbeiten") && <OfferteNeuFormular projektId={p.id} />}
-          </div>
+        <Karte titel="Belege" className="mt-6" aktion={preise && darf(sitzung.rollen, "belege", "bearbeiten") && <OfferteNeuFormular projektId={p.id} />}>
           {belege.length === 0 ? (
-            <p className="mt-2 text-sm text-neutral-500">Noch keine Belege.</p>
+            <p className="text-sm text-neutral-500">Noch keine Belege. Mit «Neue Offerte» beginnen.</p>
           ) : (
-            <table className="mt-2 border-collapse text-sm">
+            <table className="w-full">
+              <thead>
+                <tr className="text-left">
+                  <th className="pr-4">Nr.</th>
+                  <th className="pr-4">Art</th>
+                  <th className="pr-4">Titel</th>
+                  <th className="pr-4">Datum</th>
+                  <th className="pr-4">Status</th>
+                  {preise && <th className="text-right">Total CHF</th>}
+                </tr>
+              </thead>
               <tbody>
                 {belege.map((b) => (
-                  <tr key={b.id} className="border-b">
-                    <td className="py-1.5 pr-4"><Link href={`/belege/${b.id}`} className="font-mono underline">{b.nummer}</Link></td>
+                  <tr key={b.id}>
+                    <td className="pr-4"><Link href={`/belege/${b.id}`} className="font-mono no-underline">{b.nummer}</Link></td>
                     <td className="pr-4">{BELEG_ART_NAMEN[b.art]}</td>
-                    <td className="pr-4">{b.titel}</td>
-                    <td className="pr-4">{b.datum}</td>
-                    <td className="pr-4">{BELEG_STATUS_NAMEN[b.status]}</td>
-                    {preise && <td className="text-right">{b.totalRappen === null ? "" : `CHF ${formatChf(rappen(b.totalRappen))}`}</td>}
+                    <td className="pr-4 text-neutral-600">{b.titel}</td>
+                    <td className="pr-4 text-neutral-600">{datumCh(b.datum)}</td>
+                    <td className="pr-4"><Etikett ton={BELEG_STATUS_TON[b.status] ?? "grau"}>{BELEG_STATUS_NAMEN[b.status]}</Etikett></td>
+                    {preise && <td className="text-right font-medium">{b.totalRappen === null ? "" : formatChf(rappen(b.totalRappen))}</td>}
                   </tr>
                 ))}
               </tbody>
             </table>
           )}
-        </section>
+        </Karte>
       )}
 
       {bearbeiten && (
-        <>
-          <h2 className="mt-10 mb-3 text-lg font-semibold">Bearbeiten</h2>
-          <ProjektFormular id={p.id} start={start} kontakte={kontakte} fachpartner={bestellerAuswahl} mitarbeitende={mitarbeitende} />
-        </>
+        <details className="karte mt-6 group">
+          <summary className="cursor-pointer list-none text-base font-semibold tracking-tight">
+            Projekt bearbeiten <span className="ml-1 inline-block text-neutral-400 transition group-open:rotate-90">›</span>
+          </summary>
+          <div className="mt-4">
+            <ProjektFormular id={p.id} start={start} kontakte={kontakte} fachpartner={bestellerAuswahl} mitarbeitende={mitarbeitende} />
+          </div>
+        </details>
       )}
     </Rahmen>
   );

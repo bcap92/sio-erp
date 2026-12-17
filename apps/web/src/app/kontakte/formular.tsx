@@ -6,7 +6,7 @@ import { Status } from "@/components/status";
 import { kontaktNeu, kontaktSpeichern, kontaktUmschalten, type KontaktStatus } from "@/module/kontakte/aktionen";
 
 const leer: KontaktStatus = {};
-const feld = "rounded-md border px-2 py-1 text-sm";
+const feld = "";
 const ROLLEN: [string, string][] = [
   ["endkunde", "Endkunde"],
   ["fachpartner", "Fachpartner"],
@@ -42,7 +42,7 @@ function Feld({ name, titel, wert, breit, typ }: { name: string; titel: string; 
   return (
     <label className={`flex flex-col text-sm ${breit ? "col-span-2" : ""}`}>
       {titel}
-      <input name={name} type={typ ?? "text"} defaultValue={wert ?? ""} className={feld} />
+      <input name={name} type={typ ?? "text"} defaultValue={wert ?? ""}  />
     </label>
   );
 }
@@ -53,13 +53,13 @@ export function KontaktFormular({ werte: start, firmen }: { werte: KontaktWerte;
   const werte: KontaktWerte = status.werte ? ({ ...start, ...status.werte, art: start.art } as KontaktWerte) : start;
   const person = werte.art === "person";
   return (
-    <form key={status.versuch ?? 0} action={aktion} className="grid max-w-3xl grid-cols-2 gap-3 rounded-lg border border-neutral-200 p-4">
+    <form key={status.versuch ?? 0} action={aktion} className="grid max-w-3xl grid-cols-2 gap-3">
       {werte.id && <input type="hidden" name="id" value={werte.id} />}
       <input type="hidden" name="art" value={werte.art} />
       {person && (
         <label className="col-span-2 flex flex-col text-sm">
           Firma (für Ansprechpersonen)
-          <select name="firmaId" defaultValue={werte.firmaId ?? ""} className={feld}>
+          <select name="firmaId" defaultValue={werte.firmaId ?? ""} >
             <option value="">– keine (Privatperson) –</option>
             {firmen.map((f) => (
               <option key={f.id} value={f.id}>{`${f.name}${f.ort ? `, ${f.ort}` : ""} (${f.nummer})`}</option>
@@ -91,18 +91,18 @@ export function KontaktFormular({ werte: start, firmen }: { werte: KontaktWerte;
       {werte.rabatt !== undefined && (
         <label className="flex flex-col text-sm">
           Rabatt Fachpartner (%)
-          <input name="rabatt" defaultValue={werte.rabatt ?? ""} inputMode="decimal" placeholder="z. B. 12.5" className={feld} />
+          <input name="rabatt" defaultValue={werte.rabatt ?? ""} inputMode="decimal" placeholder="z. B. 12.5"  />
         </label>
       )}
       {werte.zahlungsfrist !== undefined && (
         <label className="flex flex-col text-sm">
           Zahlungsfrist Fachpartner (Tage)
-          <input name="zahlungsfrist" defaultValue={werte.zahlungsfrist ?? ""} inputMode="numeric" placeholder="leer = allgemeine Frist" className={feld} />
+          <input name="zahlungsfrist" defaultValue={werte.zahlungsfrist ?? ""} inputMode="numeric" placeholder="leer = allgemeine Frist"  />
         </label>
       )}
       <label className="col-span-2 flex flex-col text-sm">
         Notiz
-        <textarea name="notiz" defaultValue={werte.notiz ?? ""} rows={3} className={feld} />
+        <textarea name="notiz" defaultValue={werte.notiz ?? ""} rows={3}  />
       </label>
       {status.dubletten && status.dubletten.length > 0 && (
         <div className="col-span-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm" role="alert">
@@ -121,7 +121,7 @@ export function KontaktFormular({ werte: start, firmen }: { werte: KontaktWerte;
         </div>
       )}
       <div className="col-span-2 flex items-center gap-4">
-        <button type="submit" disabled={laeuft} className="rounded-md border px-4 py-1.5 text-sm">{neu ? "Kontakt anlegen" : "Speichern"}</button>
+        <button type="submit" disabled={laeuft}>{neu ? "Kontakt anlegen" : "Speichern"}</button>
         {!status.dubletten?.length && <Status s={status} />}
       </div>
     </form>
@@ -134,7 +134,7 @@ export function AktivFormular({ id, aktiv }: { id: string; aktiv: boolean }) {
     <form action={aktion} className="flex items-center gap-2">
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="aktiv" value={aktiv ? "nein" : "ja"} />
-      <button type="submit" disabled={laeuft} className="rounded-md border px-3 py-1 text-sm">{aktiv ? "Deaktivieren" : "Wieder aktivieren"}</button>
+      <button data-neutral type="submit" disabled={laeuft}>{aktiv ? "Deaktivieren" : "Wieder aktivieren"}</button>
       <Status s={status} />
     </form>
   );

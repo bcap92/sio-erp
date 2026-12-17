@@ -1,6 +1,6 @@
 import { projekt, projektKontakt, protokoll, type Db } from "@sio/db";
 import { darf } from "@sio/rechte";
-import { and, asc, desc, eq, ilike, inArray, max, or, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, inArray, max, notInArray, or, type SQL } from "drizzle-orm";
 import type { Ausfuehrend, Ergebnis } from "../../lib/typen";
 import { aktiveKontakte, kontaktNamen } from "../kontakte/kontakte";
 import { benutzerNamen } from "../verwaltung/benutzer";
@@ -257,4 +257,23 @@ export async function projektLesen(db: Db, id: string) {
   const rechnungAn = kontakte.rechnung ?? kontakte.besteller ?? kontakte.endkunde;
   const lieferungAn = kontakte.lieferung ?? kontakte.endkunde;
   return { ...p, nummer: projektnummerText(p), kontakte, rechnungAn, lieferungAn, verantwortlich };
+}
+
+/** Für die Übersicht: Anzahl Projekte je Status. */
+export async function projekteJeStatus(db: Db): Promise<Record<ProjektStatus, number>> {
+  const r = await db.select({ status: projekt.status, n: count() }).from(projekt).groupBy(projekt.status);
+  const z = Object.fromEntries(PROJEKT_STATUS.map((s) => [s, 0])) as Record<ProjektStatus, number>;
+  for (const x of r) z[x.status] = x.n;
+  return z;
+}
+
+/** Für die Übersicht: laufende Projekte, für die jemand zuständig ist (ohne abgeschlossene und verlorene). */
+export async function meineProjekte(db: Db, benutzerId: string, limit = 8): Promise<ProjektZeile[]> {
+  const zeilen = await db
+    .select()
+    .from(projekt)
+    .where(and(eq(projekt.verantwortlichId, benutzerId), notInArray(projekt.status, ["abgeschlossen", "verloren"])))
+    .orderBy(desc(projekt.geaendertAm))
+    .limit(limit);
+  return zeilenAufbereiten(db, zeilen);
 }

@@ -37,7 +37,7 @@ export async function Zahlteil({ z }: { z: ZahlteilDaten }) {
   const ref = qrReferenzAnzeigen(z.referenz);
   const betrag = betragText(z.betragRappen).replace(/\B(?=(\d{3})+(?!\d)\.)/g, " ");
   return (
-    <section aria-label="QR-Zahlteil" className="mt-10 flex h-[105mm] w-[210mm] border-t border-dashed border-neutral-400 bg-white font-sans text-black">
+    <section aria-label="QR-Zahlteil" className="flex h-[105mm] w-[210mm] bg-white font-sans text-black">
       <div className="flex w-[62mm] flex-col border-r border-dashed border-neutral-400 p-[5mm] text-[8pt] leading-[9pt]">
         <div className="text-[11pt] font-bold">Empfangsschein</div>
         <div className="mt-[3mm] space-y-[2.5mm]">

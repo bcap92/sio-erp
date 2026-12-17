@@ -3,6 +3,7 @@ import { darf } from "@sio/rechte";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Rahmen } from "@/components/rahmen";
+import { Etikett, PROJEKT_STATUS_TON, Seitenkopf } from "@/components/ui";
 import { db } from "@/lib/db";
 import { aktuelleSitzung } from "@/lib/sitzung";
 import { PROJEKT_STATUS, PROJEKT_STATUS_NAMEN, projektListe } from "@/module/projekte/projekte";
@@ -19,53 +20,56 @@ export default async function Projekte({ searchParams }: { searchParams: Promise
 
   return (
     <Rahmen sitzung={sitzung}>
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Projekte</h1>
-        {bearbeiten && <Link href="/projekte/neu" className="rounded-md border px-3 py-1.5 text-sm">Neues Projekt</Link>}
-      </div>
-      <form className="mt-6 flex flex-wrap items-center gap-2" role="search">
-        <input name="suche" defaultValue={suche} placeholder="Bezeichnung, Ort oder Laufnummer" className="w-80 rounded-md border px-3 py-1.5" aria-label="Projekte suchen" />
-        <select name="status" defaultValue={status} className="rounded-md border px-2 py-1.5 text-sm" aria-label="Status">
+      <Seitenkopf
+        titel="Projekte"
+        unter={`${liste.length} ${liste.length === 1 ? "Projekt" : "Projekte"}`}
+        aktionen={bearbeiten && <Link href="/projekte/neu" className="rounded-full bg-marke-600 px-4 py-1.5 text-sm font-medium text-white no-underline shadow-sm hover:bg-marke-700 hover:text-white">Neues Projekt</Link>}
+      />
+      <form className="mb-4 flex flex-wrap items-center gap-2" role="search">
+        <input name="suche" defaultValue={suche} placeholder="Bezeichnung, Ort oder Laufnummer" className="w-80" aria-label="Projekte suchen" />
+        <select name="status" defaultValue={status} aria-label="Status">
           <option value="">alle Status</option>
           {PROJEKT_STATUS.map((s) => (
             <option key={s} value={s}>{PROJEKT_STATUS_NAMEN[s]}</option>
           ))}
         </select>
-        <button className="rounded-md border px-3 py-1.5 text-sm">Suchen</button>
+        <button data-neutral>Suchen</button>
       </form>
-      <table className="mt-4 w-full border-collapse text-sm">
-        <thead>
-          <tr className="border-b text-left text-neutral-500">
-            <th className="py-2 pr-3">Projekt</th>
-            <th className="pr-3">Bezeichnung</th>
-            <th className="pr-3">Endkunde</th>
-            <th className="pr-3">Besteller</th>
-            <th className="pr-3">Ort</th>
-            <th className="pr-3">Status</th>
-            <th>Zuständig</th>
-          </tr>
-        </thead>
-        <tbody>
-          {liste.map((p) => (
-            <tr key={p.id} className="border-b">
-              <td className="py-2 pr-3 font-mono whitespace-nowrap">
-                <Link href={`/projekte/${p.id}`} className="underline">{p.nummer}</Link>
-              </td>
-              <td className="pr-3">{p.bezeichnung}</td>
-              <td className="pr-3">{p.endkunde ?? ""}</td>
-              <td className="pr-3">{p.besteller ?? ""}</td>
-              <td className="pr-3">{p.ort ?? ""}</td>
-              <td className="pr-3">{PROJEKT_STATUS_NAMEN[p.status]}</td>
-              <td>{p.verantwortlich ?? ""}</td>
-            </tr>
-          ))}
-          {liste.length === 0 && (
+      <div className="karte overflow-x-auto p-0">
+        <table className="w-full text-sm">
+          <thead>
             <tr>
-              <td colSpan={7} className="py-6 text-neutral-500">{suche || status ? "Keine Treffer." : "Noch keine Projekte."}</td>
+              <th className="py-3 pr-3 pl-5">Projekt</th>
+              <th className="pr-3">Bezeichnung</th>
+              <th className="pr-3">Endkunde</th>
+              <th className="pr-3">Besteller</th>
+              <th className="pr-3">Ort</th>
+              <th className="pr-3">Status</th>
+              <th className="pr-5">Zuständig</th>
             </tr>
-          )}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {liste.map((p) => (
+              <tr key={p.id}>
+                <td className="py-3 pr-3 pl-5 font-mono whitespace-nowrap">
+                  <Link href={`/projekte/${p.id}`}>{p.nummer}</Link>
+                </td>
+                <td className="pr-3 font-medium">{p.bezeichnung}</td>
+                <td className="pr-3">{p.endkunde ?? ""}</td>
+                <td className="pr-3">{p.besteller ?? ""}</td>
+                <td className="pr-3">{p.ort ?? ""}</td>
+                <td className="pr-3"><Etikett ton={PROJEKT_STATUS_TON[p.status] ?? "grau"}>{PROJEKT_STATUS_NAMEN[p.status]}</Etikett></td>
+                <td className="pr-5">{p.verantwortlich ?? ""}</td>
+              </tr>
+            ))}
+            {liste.length === 0 && (
+              <tr>
+                <td colSpan={7} className="px-5 py-8 text-center text-neutral-500">{suche || status ? "Keine Treffer." : "Noch keine Projekte."}</td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
     </Rahmen>
   );
 }
