@@ -14,6 +14,7 @@ import { mengeText } from "@/module/belege/berechnung";
 import { bestandJeLagerplatz, lagerbewegungen, lagereinheit } from "@/module/material/lager";
 import { lagerplaetzeListe } from "@/module/material/lagerplaetze";
 import { BuchungFormular, StandardplatzFormular } from "../../lager-formulare";
+import { LagerwerteFormular } from "../../bestell-formulare";
 import { EntfernenFormular, LieferantFormular } from "./formulare";
 
 const ART_TEXT = { zugang: "Zugang", entnahme: "Entnahme", korrektur: "Korrektur" } as const;
@@ -55,7 +56,7 @@ export default async function Artikel({ params }: { params: Promise<{ id: string
         {a.bezeichnung} <span className="font-mono text-base text-neutral-500">{a.nummer}</span>
       </h1>
       <p className="mt-1 text-neutral-600">
-        {[`Einheit ${a.einheit}`, a.beschaffung === "auftragsbezogen" ? "auftragsbezogen" : "lagergeführt", a.lagerlaengeMm ? `Stange ${a.lagerlaengeMm} mm` : null, a.mindestbestand !== null ? `Mindestbestand ${a.mindestbestand}` : null]
+        {[`Einheit ${a.einheit}`, a.beschaffung === "auftragsbezogen" ? "auftragsbezogen" : "lagergeführt", a.lagerlaengeMm ? `Stange ${a.lagerlaengeMm} mm` : null, a.mindestbestand !== null ? `Mindestbestand ${a.mindestbestand}` : null, a.zielbestand !== null ? `Zielbestand ${a.zielbestand}` : null]
           .filter(Boolean)
           .join(" · ")}
       </p>
@@ -68,6 +69,11 @@ export default async function Artikel({ params }: { params: Promise<{ id: string
         >
           {bestand.length > 0 && (
             <p className="mb-4 text-sm text-neutral-600">{bestand.map((b) => `${b.code}: ${mengeText(b.mengeTausendstel)} ${le.text}`).join(" · ")}</p>
+          )}
+          {bearbeiten && (
+            <div className="mb-5 border-b border-linie pb-5">
+              <LagerwerteFormular artikelId={a.id} mindest={a.mindestbestand} ziel={a.zielbestand} einheit={le.text} />
+            </div>
           )}
           {entnehmen && (plaetze.length === 0 ? (
             <p className="text-sm text-neutral-500">Zuerst unter <Link href="/material/lagerplaetze">Lagerplätze</Link> mindestens einen Platz erfassen.</p>

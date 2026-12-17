@@ -29,7 +29,7 @@ export default async function Lager({ searchParams }: { searchParams: Promise<{ 
       />
       <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <Kennzahl titel="Lagerartikel" wert={alle.length} unter={suche ? `Suche «${suche}»` : "aktiv und lagergeführt"} />
-        <Kennzahl titel="Unter Mindestbestand" wert={unter} unter={unter ? "Bestellung prüfen" : "alles im grünen Bereich"} />
+        <Kennzahl titel="Unter Mindestbestand" wert={unter} unter={unter ? <Link href="/material/bestellvorschlag">Bestellvorschlag öffnen</Link> : "alles im grünen Bereich"} />
       </div>
       <form className="mb-4 flex flex-wrap items-center gap-2" role="search">
         <input name="suche" defaultValue={suche} placeholder="Artikelnummer oder Bezeichnung" className="w-80" aria-label="Artikel suchen" />

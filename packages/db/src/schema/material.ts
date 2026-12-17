@@ -41,13 +41,18 @@ export const artikel = pgTable(
     abwicklungEloxiertMm: integer("abwicklung_eloxiert_mm"),
     /** Mindestbestand in Lagereinheiten (Stangen bzw. Einheit) */
     mindestbestand: integer("mindestbestand"),
+    /** Zielbestand in Lagereinheiten: der Bestellvorschlag füllt bis hierhin auf (Entscheid Burak 17.12.2026) */
+    zielbestand: integer("zielbestand"),
     /** Üblicher Lagerplatz (Vorschlag bei Zugang und Entnahme) */
     lagerplatzId: uuid("lagerplatz_id").references((): AnyPgColumn => lagerplatz.id, { onDelete: "set null" }),
     aktiv: boolean("aktiv").notNull().default(true),
     erstelltAm: timestamp("erstellt_am", { withTimezone: true }).notNull().defaultNow(),
     geaendertAm: timestamp("geaendert_am", { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index("artikel_bezeichnung_idx").on(t.bezeichnung)],
+  (t) => [
+    index("artikel_bezeichnung_idx").on(t.bezeichnung),
+    check("artikel_zielbestand", sql`${t.zielbestand} is null or (${t.zielbestand} >= 0 and (${t.mindestbestand} is null or ${t.zielbestand} >= ${t.mindestbestand}))`),
+  ],
 );
 
 /** Preise je Artikel mit Gültigkeit; der gültige Preis ist der jüngste mit gueltig_ab <= Stichtag. Betrag in Rappen pro Einheit. */
@@ -117,9 +122,9 @@ export const artikelLieferant = pgTable(
     bestellnummer: text("bestellnummer"),
     /** Einkaufspreis beim Lieferanten in Rappen pro Einheit des Artikels */
     preisRappen: integer("preis_rappen"),
-    /** Mindestbestellmenge in Einheiten des Artikels */
+    /** Mindestbestellmenge in Lagereinheiten (Profile: Stangen, Entscheid 17.12.2026) */
     mindestmenge: integer("mindestmenge"),
-    /** Verpackungseinheit: bestellt wird ein Vielfaches davon */
+    /** Verpackungseinheit in Lagereinheiten: bestellt wird ein Vielfaches davon */
     verpackungseinheit: integer("verpackungseinheit"),
     /** Wiederbeschaffungszeit in Arbeitstagen */
     lieferzeitTage: integer("lieferzeit_tage"),
@@ -175,5 +180,58 @@ export const lagerbewegung = pgTable(
   (t) => [
     index("lagerbewegung_artikel_idx").on(t.artikelId, t.lagerplatzId),
     check("lagerbewegung_richtung", sql`(${t.art} = 'zugang' and ${t.mengeTausendstel} > 0) or (${t.art} = 'entnahme' and ${t.mengeTausendstel} < 0) or (${t.art} = 'korrektur' and ${t.mengeTausendstel} <> 0)`),
+  ],
+);
+
+/**
+ * Bestellungen an Lieferanten (Einkauf). Keine Bestellfreigabe (Entscheid 16.12.2026): Entwurf -> bestellt -> erledigt.
+ * Nummer aus derselben Folge wie die Belege (ab 200000), damit jede Nummer im System eindeutig ist.
+ */
+export const bestellStatusEnum = pgEnum("bestell_status", ["entwurf", "bestellt", "erledigt", "storniert"]);
+
+export const bestellung = pgTable(
+  "bestellung",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    nummer: integer("nummer").notNull().unique().default(sql`nextval('beleg_nummer_seq')`),
+    lieferantId: uuid("lieferant_id")
+      .notNull()
+      .references(() => kontakt.id, { onDelete: "restrict" }),
+    status: bestellStatusEnum("status").notNull().default("entwurf"),
+    datum: date("datum").notNull(),
+    /** Gewünschter Liefertermin */
+    liefertermin: date("liefertermin"),
+    bemerkung: text("bemerkung"),
+    erstelltVon: text("erstellt_von").references(() => user.id, { onDelete: "set null" }),
+    erstelltAm: timestamp("erstellt_am", { withTimezone: true }).notNull().defaultNow(),
+    bestelltAm: timestamp("bestellt_am", { withTimezone: true }),
+  },
+  (t) => [index("bestellung_lieferant_idx").on(t.lieferantId), index("bestellung_status_idx").on(t.status)],
+);
+
+/** Bestellpositionen: Menge in Tausendsteln der Lagereinheit (Profile in ganzen Stangen), Preis je Lagereinheit in Rappen. */
+export const bestellPosition = pgTable(
+  "bestell_position",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    bestellungId: uuid("bestellung_id")
+      .notNull()
+      .references(() => bestellung.id, { onDelete: "cascade" }),
+    pos: integer("pos").notNull(),
+    artikelId: uuid("artikel_id")
+      .notNull()
+      .references(() => artikel.id, { onDelete: "restrict" }),
+    /** Artikelnummer beim Lieferanten zum Zeitpunkt der Bestellung */
+    bestellnummer: text("bestellnummer"),
+    mengeTausendstel: integer("menge_tausendstel").notNull(),
+    /** Bereits geliefert (Wareneingang) */
+    geliefertTausendstel: integer("geliefert_tausendstel").notNull().default(0),
+    /** Einkaufspreis je Lagereinheit in Rappen; null = unbekannt */
+    preisRappen: integer("preis_rappen"),
+  },
+  (t) => [
+    unique("bestell_position_artikel").on(t.bestellungId, t.artikelId),
+    index("bestell_position_artikel_idx").on(t.artikelId),
+    check("bestell_position_werte", sql`${t.mengeTausendstel} > 0 and ${t.geliefertTausendstel} >= 0 and coalesce(${t.preisRappen}, 0) >= 0`),
   ],
 );

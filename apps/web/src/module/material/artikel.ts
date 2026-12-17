@@ -26,6 +26,7 @@ export interface ArtikelEingabe {
   abwicklungMm?: number | null;
   abwicklungEloxiertMm?: number | null;
   mindestbestand?: number | null;
+  zielbestand?: number | null;
 }
 
 
@@ -45,7 +46,9 @@ function pruefen(e: ArtikelEingabe): string | null {
     ganzzahl("Stangenlänge", e.lagerlaengeMm) ??
     ganzzahl("Abwicklung", e.abwicklungMm) ??
     ganzzahl("Abwicklung eloxiert", e.abwicklungEloxiertMm) ??
-    ganzzahl("Mindestbestand", e.mindestbestand)
+    ganzzahl("Mindestbestand", e.mindestbestand) ??
+    ganzzahl("Zielbestand", e.zielbestand) ??
+    (e.zielbestand != null && e.mindestbestand != null && e.zielbestand < e.mindestbestand ? "Der Zielbestand darf nicht kleiner als der Mindestbestand sein." : null)
   );
 }
 
@@ -70,6 +73,7 @@ export async function artikelAnlegen(db: Db, wer: Ausfuehrend, e: ArtikelEingabe
         abwicklungMm: e.abwicklungMm ?? null,
         abwicklungEloxiertMm: e.abwicklungEloxiertMm ?? null,
         mindestbestand: e.mindestbestand ?? null,
+        zielbestand: e.zielbestand ?? null,
       })
       .returning({ id: artikel.id });
     await tx.insert(protokoll).values({ benutzerId: wer.id, aktion: "artikel_angelegt", objektTyp: "artikel", objektId: neu!.id, details: { nummer } });
@@ -141,6 +145,7 @@ export interface ArtikelZeile {
   abwicklungMm: number | null;
   abwicklungEloxiertMm: number | null;
   mindestbestand: number | null;
+  zielbestand: number | null;
   aktiv: boolean;
   /** null = Preise für diese Person ausgeblendet (darfPreiseSehen) */
   preise: Record<Preisart, number | null> | null;
@@ -174,6 +179,7 @@ export async function artikelListe(db: Db, suche = "", stichtag: string = heute(
       abwicklungMm: a.abwicklungMm,
       abwicklungEloxiertMm: a.abwicklungEloxiertMm,
       mindestbestand: a.mindestbestand,
+      zielbestand: a.zielbestand,
       aktiv: a.aktiv,
       preise: mitPreisen ? { einstand: p("einstand"), kalkulation: p("kalkulation") } : null,
     };

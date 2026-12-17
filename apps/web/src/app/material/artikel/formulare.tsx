@@ -30,6 +30,7 @@ export function ArtikelFormular({ einheiten }: { einheiten: { kuerzel: string; b
       </label>
       <label className="flex flex-col text-sm">Stangenlänge (mm, nur Profile)<input name="lagerlaengeMm" inputMode="numeric"  /></label>
       <label className="flex flex-col text-sm">Mindestbestand (Lagereinheiten)<input name="mindestbestand" inputMode="numeric"  /></label>
+      <label className="flex flex-col text-sm">Zielbestand (Lagereinheiten, Bestellvorschlag füllt bis hier auf)<input name="zielbestand" inputMode="numeric"  /></label>
       <label className="flex flex-col text-sm">Abwicklung (mm, beschichtete Fläche)<input name="abwicklungMm" inputMode="numeric"  /></label>
       <label className="flex flex-col text-sm">Abwicklung eloxiert (mm)<input name="abwicklungEloxiertMm" inputMode="numeric"  /></label>
       <div className="col-span-2 flex items-center gap-4">
