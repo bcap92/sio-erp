@@ -9,6 +9,9 @@ import { benutzerNamen } from "@/module/verwaltung/benutzer";
 import { abschlussVon } from "@/module/zeit/abschluss";
 import { absenzenVon, darfAbsenzFreigeben, ferienkonto } from "@/module/zeit/absenzen";
 import { MonatStatus } from "../../abschluss-anzeige";
+import { saldobuchungenVon } from "@/module/zeit/ueberstunden";
+import { SaldobuchungListe } from "../../ueberstunden-anzeige";
+import { SaldobuchungFormular } from "../../ueberstunden-formulare";
 import { Freigeben, Oeffnen } from "../../abschluss-formulare";
 import { ABSENZ_ARTEN, stundenMinuten, tagVon, tageText } from "@/module/zeit/berechnung";
 import { darfZeitAndereSehen, darfZeitVerwalten, modelleVon, saldoBis, zeitraumAuswerten } from "@/module/zeit/zeit";
@@ -32,6 +35,7 @@ export default async function ZeitPerson({ params, searchParams }: { params: Pro
   const heute = tagVon(jetzt);
   const b = monatBereich((await searchParams).monat, heute);
   const jahr = Number(b.von.slice(0, 4));
+  const buchungen = await saldobuchungenVon(d, id, jahr);
   const [abschluss, tage, saldo, modelle, konto, absenzen] = await Promise.all([
     abschlussVon(d, id, b.monat),
     zeitraumAuswerten(d, id, b.von, b.bis, jetzt),
@@ -76,6 +80,12 @@ export default async function ZeitPerson({ params, searchParams }: { params: Pro
         </Karte>
       )}
       <AbsenzListe liste={absenzen} storno={verwalten} />
+      <Karte titel={`Überstunden und Saldobuchungen ${jahr}`} className="mt-6">
+        <div className="flex flex-col gap-4">
+          {verwalten && <SaldobuchungFormular benutzerId={id} heute={heute} />}
+          <SaldobuchungListe liste={buchungen} storno={verwalten} />
+        </div>
+      </Karte>
       <Karte titel="Arbeitszeitmodell" className="mt-6">
         {modelle.length > 0 && (
           <table className="mb-4 text-sm">

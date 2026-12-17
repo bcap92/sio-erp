@@ -44,6 +44,7 @@ export default async function Monatsabschluss({ searchParams }: { searchParams: 
               <th className="pr-3 text-right">Ist</th>
               <th className="pr-3 text-right">Saldo Monat</th>
               <th className="pr-3 text-right">Saldo kumuliert</th>
+              <th className="pr-3 text-right">Auszahlung</th>
               <th className="pr-3">Absenzen (Tage)</th>
               <th className="pr-5"></th>
             </tr>
@@ -61,6 +62,7 @@ export default async function Monatsabschluss({ searchParams }: { searchParams: 
                 <td className="pr-3 text-right tabular-nums">{stundenMinuten(p.istMinuten)}</td>
                 <td className={`pr-3 text-right tabular-nums ${p.saldoMonat < 0 ? "text-red-700" : ""}`}>{stundenMinuten(p.saldoMonat)}</td>
                 <td className={`pr-3 text-right tabular-nums ${p.saldoKumuliert < 0 ? "text-red-700" : ""}`}>{stundenMinuten(p.saldoKumuliert)}</td>
+                <td className="pr-3 text-right tabular-nums">{p.auszahlungMinuten ? stundenMinuten(p.auszahlungMinuten) : ""}</td>
                 <td className="pr-3 text-neutral-600">{absenzTageText(p.absenzTage)}</td>
                 <td className="pr-5">
                   <div className="flex flex-col items-end gap-1">

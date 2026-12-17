@@ -69,6 +69,11 @@ export function MonatTabelle({ tage, heute, storno }: { tage: TagZeile[]; heute:
                       </span>
                     ))}
                   </div>
+                  {t.korrekturen.map((k, i) => (
+                    <div key={i} className="mt-1">
+                      <Etikett ton={k.status === "bewilligt" ? "blau" : "orange"}>{`${k.art === "auszahlung" ? "Auszahlung" : "Korrektur"} ${stundenMinuten(k.minuten)}${k.status === "beantragt" ? " (beantragt)" : ""}`}</Etikett>
+                    </div>
+                  ))}
                   {t.pauseAbzug > 0 && <div className="mt-1 text-xs text-neutral-500">{`Mindestpause: ${t.pauseAbzug} Min. abgezogen`}</div>}
                   {t.fehler.map((f) => <div key={f} className="mt-1"><Etikett ton="orange">{f}</Etikett></div>)}
                 </td>

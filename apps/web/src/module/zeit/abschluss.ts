@@ -26,6 +26,7 @@ export interface MonatWerte {
   saldoMonat: number;
   saldoKumuliert: number;
   absenzTage: Record<string, number>;
+  auszahlungMinuten: number;
   zuPruefen: number;
 }
 
@@ -43,6 +44,7 @@ export async function monatWerte(db: Db, benutzerId: string, monat: string, jetz
     saldoMonat: tage.reduce((s, t) => s + t.saldo, 0),
     saldoKumuliert: await saldoBis(db, benutzerId, bis < tagVon(jetzt) ? bis : tagVon(jetzt), jetzt),
     absenzTage,
+    auszahlungMinuten: -tage.flatMap((t) => t.korrekturen).filter((k) => k.art === "auszahlung" && k.status === "bewilligt").reduce((x, k) => x + k.minuten, 0),
     zuPruefen: tage.filter((t) => t.fehler.length > 0).length,
   };
 }
@@ -121,6 +123,7 @@ export async function monatsuebersicht(db: Db, monat: string, jetzt = new Date()
         saldoMonat: werte.saldoMonat,
         saldoKumuliert: werte.saldoKumuliert,
         absenzTage: werte.absenzTage,
+        auszahlungMinuten: werte.auszahlungMinuten,
         zuPruefen: a ? 0 : (werte as MonatWerte).zuPruefen,
       };
     }),

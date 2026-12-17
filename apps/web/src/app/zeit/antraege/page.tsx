@@ -9,6 +9,9 @@ import { darfAbsenzFreigeben, ferienkonto, offeneAntraege } from "@/module/zeit/
 import { ABSENZ_TEXT, tageText } from "@/module/zeit/berechnung";
 import { darfZeitAndereSehen } from "@/module/zeit/zeit";
 import { Entscheid } from "../absenz-formulare";
+import { offeneAuszahlungen } from "@/module/zeit/ueberstunden";
+import { stundenMinuten } from "@/module/zeit/berechnung";
+import { AuszahlungEntscheid } from "../ueberstunden-formulare";
 import { zeitraumText } from "../absenz-anzeige";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +23,7 @@ export default async function Antraege() {
   const d = db as unknown as Db;
   const wer = { id: sitzung.benutzerId, rollen: sitzung.rollen };
   const liste = await offeneAntraege(d, wer);
+  const auszahlungen = await offeneAuszahlungen(d, wer);
   const rest = new Map<string, number | null>();
   for (const a of liste) {
     const key = `${a.benutzerId}:${a.von.slice(0, 4)}`;
@@ -50,6 +54,24 @@ export default async function Antraege() {
               );
             })}
             {liste.length === 0 && <tr><td colSpan={6} className="px-5 py-8 text-center text-neutral-500">Keine offenen Anträge.</td></tr>}
+          </tbody>
+        </table>
+      </div>
+      <h2 className="mt-8 mb-3 text-lg font-semibold">Auszahlung von Überstunden</h2>
+      <div className="karte overflow-x-auto p-0">
+        <table className="w-full text-sm">
+          <thead><tr><th className="py-3 pr-3 pl-5">Person</th><th className="pr-3 text-right">Stunden</th><th className="pr-3 text-right">Saldo heute</th><th className="pr-3">Bemerkung</th><th className="pr-5"></th></tr></thead>
+          <tbody>
+            {auszahlungen.map((k) => (
+              <tr key={k.id}>
+                <td className="py-3 pr-3 pl-5 font-medium">{links ? <Link href={`/zeit/mitarbeitende/${k.benutzerId}`}>{k.name}</Link> : k.name}</td>
+                <td className="pr-3 text-right tabular-nums">{stundenMinuten(-k.minuten)}</td>
+                <td className="pr-3 text-right tabular-nums">{stundenMinuten(k.saldo)}</td>
+                <td className="pr-3 text-neutral-600">{k.grund}</td>
+                <td className="pr-5"><AuszahlungEntscheid id={k.id} benutzerId={k.benutzerId} /></td>
+              </tr>
+            ))}
+            {auszahlungen.length === 0 && <tr><td colSpan={5} className="px-5 py-8 text-center text-neutral-500">Keine offenen Auszahlungsanträge.</td></tr>}
           </tbody>
         </table>
       </div>
