@@ -13,6 +13,8 @@ import {
   arbeitsplatzSpeichern,
   minutenZuSekunden,
 } from "./stammdaten";
+import { werkauftragAnlegen } from "./werkauftrag";
+import { abDaten } from "../belege/belege";
 
 /** Status eines Formulars; werte und versuch halten die Eingaben nach einem Fehler (Formular wird neu aufgebaut). */
 export interface FormStatus {
@@ -122,4 +124,16 @@ export async function arbeitsgangLoeschen(_v: FormStatus, form: FormData): Promi
   const e = await arbeitsgangEntfernen(db as unknown as Db, w, planId, text(form, "id"));
   revalidatePath(`/planung/arbeitsplaene/${planId}`);
   return e.ok ? {} : { fehler: e.fehler };
+}
+
+export async function werkauftragAusAb(_v: FormStatus, form: FormData): Promise<FormStatus> {
+  const w = await wer();
+  if (!w) return NICHT_ANGEMELDET;
+  const abId = text(form, "abId");
+  const daten = await abDaten(db as unknown as Db, abId);
+  if (!daten) return { fehler: "Nur aus einer abgeschlossenen Auftragsbestätigung." };
+  const e = await werkauftragAnlegen(db as unknown as Db, w, daten);
+  if (!e.ok) return { fehler: e.fehler };
+  revalidatePath(`/belege/${abId}`);
+  redirect(`/planung/werkauftraege/${e.wert.id}`);
 }

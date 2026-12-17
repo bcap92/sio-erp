@@ -13,6 +13,8 @@ import { basispunkteAnzeigen } from "@/module/kontakte/kontakte";
 import { artikelListe } from "@/module/material/artikel";
 import { zahlteilLesen } from "@/module/belege/zahlteil";
 import { Zahlteil } from "../zahlteil";
+import { werkauftragZuAb } from "@/module/planung/werkauftrag";
+import { WerkauftragFormular } from "@/app/planung/werkauftraege/formulare";
 import { AbschliessenFormular, FolgebelegFormular, KopfFormular, PositionFormular, PositionWegFormular } from "../formulare";
 
 export const dynamic = "force-dynamic";
@@ -39,6 +41,9 @@ export default async function Beleg({ params }: { params: Promise<{ id: string }
   const artikel = bearbeiten ? await artikelListe(db as unknown as Db, "", b.datum, false) : [];
   const t = b.total;
   const zahlteil = preise ? await zahlteilLesen(db as unknown as Db, b.id) : null;
+  const istAb = b.art === "auftragsbestaetigung" && b.status === "abgeschlossen";
+  const wa = istAb ? await werkauftragZuAb(db as unknown as Db, b.id) : null;
+  const waErstellen = istAb && !wa && darf(sitzung.rollen, "werkauftrag_planung", "bearbeiten");
   const folgen = preise && darf(sitzung.rollen, "belege", "bearbeiten") ? b.folgearten : [];
 
   return (
@@ -51,6 +56,7 @@ export default async function Beleg({ params }: { params: Promise<{ id: string }
             <Etikett ton={BELEG_STATUS_TON[b.status] ?? "grau"}>{BELEG_STATUS_NAMEN[b.status]}</Etikett>
             <span>{`an ${b.empfaenger?.name ?? "?"}`}</span>
             <span>{datumCh(b.datum)}</span>
+            {b.liefertermin && <span>{`Liefertermin ${datumCh(b.liefertermin)}`}</span>}
             {b.vorgaenger && (
               <span>
                 {"aus "}
@@ -72,6 +78,8 @@ export default async function Beleg({ params }: { params: Promise<{ id: string }
         }
         aktionen={
           <>
+            {wa && <Link href={`/planung/werkauftraege/${wa.id}`} className="rounded-full border border-linie bg-white px-4 py-1.5 text-sm font-medium text-neutral-800 no-underline shadow-sm hover:bg-neutral-50 hover:text-neutral-900">Werkauftrag</Link>}
+            {waErstellen && <WerkauftragFormular abId={b.id} />}
             {folgen.map((art) => <FolgebelegFormular key={art} quelleId={b.id} art={art} titel={FOLGE_TITEL[art] ?? BELEG_ART_NAMEN[art]} />)}
             {preise && (
               <a href={`/belege/${b.id}/pdf`} target="_blank" rel="noopener" className="rounded-full border border-linie bg-white px-4 py-1.5 text-sm font-medium text-neutral-800 no-underline shadow-sm hover:bg-neutral-50 hover:text-neutral-900">
@@ -159,6 +167,7 @@ export default async function Beleg({ params }: { params: Promise<{ id: string }
             einleitung={b.einleitung ?? ""}
             schluss={b.schluss ?? ""}
             rabatt={b.rabattBp ? (b.rabattBp / 100).toFixed(2) : ""}
+            {...(b.art === "auftragsbestaetigung" ? { liefertermin: b.liefertermin } : {})}
           />
           </Karte>
           <div className="flex justify-end"><AbschliessenFormular belegId={b.id} /></div>

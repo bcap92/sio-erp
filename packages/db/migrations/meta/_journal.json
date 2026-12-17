@@ -78,6 +78,13 @@
       "when": 1797495841433,
       "tag": "0010_planung_stammdaten",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797496201706,
+      "tag": "0011_werkauftrag",
+      "breakpoints": true
     }
   ]
 }
