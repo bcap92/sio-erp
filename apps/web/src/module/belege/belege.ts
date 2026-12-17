@@ -6,6 +6,7 @@ import { basispunkteAnzeigen, kontaktNamen, kontaktRabatt, kontaktZahlungsfrist 
 import { aktuellerPreis, artikelLesen, heute } from "../material/artikel";
 import { vorgabeWertLesen } from "../material/vorgaben";
 import { projektLesen, projektStatusSetzen } from "../projekte/projekte";
+import { werkauftragAnlegen, type AbDaten } from "../planung/werkauftrag";
 import { belegtotal, positionsbetrag, teileGerundet, type Belegtotal } from "./berechnung";
 
 /**
@@ -160,7 +161,7 @@ export async function belegKopfAendern(
   db: Db,
   wer: Ausfuehrend,
   belegId: string,
-  e: { titel: string; einleitung?: string | null; schluss?: string | null; rabattBp: number },
+  e: { titel: string; einleitung?: string | null; schluss?: string | null; rabattBp: number; liefertermin?: string | null },
 ): Promise<Ergebnis<null>> {
   if (!darf(wer.rollen, "belege", "bearbeiten")) return KEINE_BERECHTIGUNG;
   const g = await entwurf(db, belegId);
@@ -168,7 +169,12 @@ export async function belegKopfAendern(
   const titel = e.titel.trim();
   if (!titel) return { ok: false, fehler: "Titel fehlt." };
   if (!Number.isSafeInteger(e.rabattBp) || e.rabattBp < 0 || e.rabattBp > 10000) return { ok: false, fehler: "Rabatt zwischen 0 und 100 %." };
-  const neu = { titel, einleitung: e.einleitung?.trim() || null, schluss: e.schluss?.trim() || null, rabattBp: e.rabattBp };
+  const liefertermin = e.liefertermin?.trim() || null;
+  if (liefertermin !== null) {
+    if (g.beleg.art !== "auftragsbestaetigung") return { ok: false, fehler: "Ein Liefertermin gehört nur auf die Auftragsbestätigung." };
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(liefertermin) || Number.isNaN(Date.parse(`${liefertermin}T00:00:00Z`))) return { ok: false, fehler: "Liefertermin ungültig." };
+  }
+  const neu = { titel, einleitung: e.einleitung?.trim() || null, schluss: e.schluss?.trim() || null, rabattBp: e.rabattBp, ...(e.liefertermin === undefined ? {} : { liefertermin }) };
   await db.transaction(async (tx) => {
     await tx.update(beleg).set({ ...neu, geaendertAm: new Date() }).where(eq(beleg.id, belegId));
     const alt = g.beleg;
@@ -177,7 +183,7 @@ export async function belegKopfAendern(
       aktion: "beleg_kopf_geaendert",
       objektTyp: "beleg",
       objektId: belegId,
-      details: { vorher: { titel: alt.titel, einleitung: alt.einleitung, schluss: alt.schluss, rabattBp: alt.rabattBp }, nachher: neu },
+      details: { vorher: { titel: alt.titel, einleitung: alt.einleitung, schluss: alt.schluss, rabattBp: alt.rabattBp, liefertermin: alt.liefertermin }, nachher: neu },
     });
   });
   return { ok: true, wert: null };
@@ -333,12 +339,30 @@ export async function belegAbschliessen(db: Db, wer: Ausfuehrend, belegId: strin
     const p = await projektLesen(db, g.beleg.projektId);
     if (p && (p.status === "anfrage" || p.status === "offerte")) await projektStatusSetzen(db, wer, p.id, "auftrag");
   }
+  // Mit der AB entsteht automatisch der Werkauftrag (Soll-Konzept; ein Werkauftrag je AB, Entscheid Burak 17.12.2026)
+  if (g.beleg.art === "auftragsbestaetigung" && darf(wer.rollen, "werkauftrag_planung", "bearbeiten")) {
+    const daten = await abDaten(db, belegId);
+    if (daten) await werkauftragAnlegen(db, wer, daten);
+  }
   // Die abgeschlossene Schlussrechnung: Projekt auf «Abgerechnet» (Montage ist nicht zwingend)
   if (g.beleg.art === "rechnung" && darf(wer.rollen, "kontakte_projekte", "bearbeiten")) {
     const p = await projektLesen(db, g.beleg.projektId);
     if (p && ["anfrage", "offerte", "auftrag", "produktion", "montage"].includes(p.status)) await projektStatusSetzen(db, wer, p.id, "abgerechnet");
   }
   return { ok: true, wert: null };
+}
+
+/** Daten einer abgeschlossenen AB für den Werkauftrag (Modul Planung). */
+export async function abDaten(db: Db, abId: string): Promise<AbDaten | null> {
+  if (!/^[0-9a-f-]{36}$/i.test(abId)) return null;
+  const [b] = await db.select().from(beleg).where(eq(beleg.id, abId)).limit(1);
+  if (!b || b.art !== "auftragsbestaetigung" || b.status !== "abgeschlossen") return null;
+  const positionen = await db
+    .select({ pos: belegPosition.pos, artikelId: belegPosition.artikelId, text: belegPosition.text, mengeTausendstel: belegPosition.mengeTausendstel })
+    .from(belegPosition)
+    .where(eq(belegPosition.belegId, abId))
+    .orderBy(asc(belegPosition.pos));
+  return { id: b.id, nummer: b.nummer, projektId: b.projektId, liefertermin: b.liefertermin, positionen };
 }
 
 /** Beleg mit Positionen und Total. Ohne mitPreisen (darfPreiseSehen) keine Beträge. */

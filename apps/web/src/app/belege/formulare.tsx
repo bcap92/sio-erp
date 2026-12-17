@@ -18,13 +18,16 @@ export function OfferteNeuFormular({ projektId }: { projektId: string }) {
   );
 }
 
-export function KopfFormular({ belegId, titel, einleitung, schluss, rabatt }: { belegId: string; titel: string; einleitung: string; schluss: string; rabatt: string }) {
+export function KopfFormular({ belegId, titel, einleitung, schluss, rabatt, liefertermin }: { belegId: string; titel: string; einleitung: string; schluss: string; rabatt: string; liefertermin?: string | null }) {
   const [status, aktion, laeuft] = useActionState(kopfSpeichern, leer);
   return (
     <form key={status.versuch ?? 0} action={aktion} className="grid max-w-3xl grid-cols-4 gap-3">
       <input type="hidden" name="belegId" value={belegId} />
       <label className="col-span-3 flex flex-col text-sm">Titel<input name="titel" defaultValue={titel} required  /></label>
       <label className="flex flex-col text-sm">Rabatt (%)<input name="rabatt" defaultValue={rabatt} inputMode="decimal"  /></label>
+      {liefertermin !== undefined && (
+        <label className="flex flex-col text-sm">Liefertermin<input type="date" name="liefertermin" defaultValue={liefertermin ?? ""} /></label>
+      )}
       <label className="col-span-4 flex flex-col text-sm">Einleitung<textarea name="einleitung" defaultValue={einleitung} rows={2}  /></label>
       <label className="col-span-4 flex flex-col text-sm">Schlusstext<textarea name="schluss" defaultValue={schluss} rows={2}  /></label>
       <div className="col-span-4 flex items-center gap-4">

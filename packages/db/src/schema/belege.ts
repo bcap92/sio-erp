@@ -39,6 +39,8 @@ export const beleg = pgTable(
     mwstSatzBp: integer("mwst_satz_bp").notNull(),
     /** Rechnungen: Zahlungsfrist in Tagen ab Belegdatum (Fachpartner, sonst allgemeine Vorgabe) */
     zahlungsfristTage: integer("zahlungsfrist_tage"),
+    /** Auftragsbestätigung: zugesagter Liefertermin; Grundlage der Rückwärtsterminierung im Werkauftrag */
+    liefertermin: date("liefertermin"),
     erstelltVon: text("erstellt_von").references(() => user.id, { onDelete: "set null" }),
     erstelltAm: timestamp("erstellt_am", { withTimezone: true }).notNull().defaultNow(),
     geaendertAm: timestamp("geaendert_am", { withTimezone: true }).notNull().defaultNow(),

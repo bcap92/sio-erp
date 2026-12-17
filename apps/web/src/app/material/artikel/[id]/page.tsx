@@ -1,6 +1,6 @@
 import { formatChf, rappen } from "@sio/cover";
 import type { Db } from "@sio/db";
-import { darf, darfPreiseSehen } from "@sio/rechte";
+import { darf, darfEntnahmeBuchen, darfPreiseSehen } from "@sio/rechte";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Rahmen } from "@/components/rahmen";
@@ -9,7 +9,14 @@ import { aktuelleSitzung } from "@/lib/sitzung";
 import { lieferantenAuswahl } from "@/module/kontakte/kontakte";
 import { PREISART_NAMEN, artikelLesen, preisVerlauf } from "@/module/material/artikel";
 import { lieferantenZuArtikel } from "@/module/material/lieferanten";
+import { Karte } from "@/components/ui";
+import { mengeText } from "@/module/belege/berechnung";
+import { bestandJeLagerplatz, lagerbewegungen, lagereinheit } from "@/module/material/lager";
+import { lagerplaetzeListe } from "@/module/material/lagerplaetze";
+import { BuchungFormular, StandardplatzFormular } from "../../lager-formulare";
 import { EntfernenFormular, LieferantFormular } from "./formulare";
+
+const ART_TEXT = { zugang: "Zugang", entnahme: "Entnahme", korrektur: "Korrektur" } as const;
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +29,19 @@ export default async function Artikel({ params }: { params: Promise<{ id: string
   const { id } = await params;
   const a = await artikelLesen(db as unknown as Db, id);
   if (!a) notFound();
+  const entnehmen = darfEntnahmeBuchen(sitzung.rollen);
+  const le = lagereinheit(a);
+  const [bestand, bewegungen, plaetze] = await Promise.all([
+    bestandJeLagerplatz(db as unknown as Db, id),
+    lagerbewegungen(db as unknown as Db, id, 20),
+    entnehmen ? lagerplaetzeListe(db as unknown as Db, true) : Promise.resolve([]),
+  ]);
+  const total = bestand.reduce((s, b) => s + b.mengeTausendstel, 0);
+  const arten = [
+    ...(bearbeiten ? [{ wert: "zugang", text: "Zugang" }] : []),
+    { wert: "entnahme", text: "Entnahme" },
+    ...(bearbeiten ? [{ wert: "inventur", text: "Inventur (Ist-Bestand)" }] : []),
+  ];
   const [lieferanten, verlauf, auswahl] = await Promise.all([
     lieferantenZuArtikel(db as unknown as Db, id, preise),
     preise ? preisVerlauf(db as unknown as Db, id) : Promise.resolve([]),
@@ -39,6 +59,49 @@ export default async function Artikel({ params }: { params: Promise<{ id: string
           .filter(Boolean)
           .join(" · ")}
       </p>
+
+      {a.beschaffung === "lagergefuehrt" && (
+        <Karte
+          className="mt-8"
+          titel={`Lager: ${mengeText(total)} ${le.text}`}
+          aktion={bearbeiten && <StandardplatzFormular artikelId={a.id} plaetze={plaetze} aktuell={a.lagerplatzId} />}
+        >
+          {bestand.length > 0 && (
+            <p className="mb-4 text-sm text-neutral-600">{bestand.map((b) => `${b.code}: ${mengeText(b.mengeTausendstel)} ${le.text}`).join(" · ")}</p>
+          )}
+          {entnehmen && (plaetze.length === 0 ? (
+            <p className="text-sm text-neutral-500">Zuerst unter <Link href="/material/lagerplaetze">Lagerplätze</Link> mindestens einen Platz erfassen.</p>
+          ) : (
+            <BuchungFormular artikelId={a.id} plaetze={plaetze} standardPlatz={a.lagerplatzId} einheit={le.text} arten={arten} />
+          ))}
+          {bewegungen.length > 0 && (
+            <table className="mt-6 w-full text-sm">
+              <thead>
+                <tr>
+                  <th className="pr-3">Zeit</th>
+                  <th className="pr-3">Buchung</th>
+                  <th className="pr-3">Platz</th>
+                  <th className="pr-3 text-right">Menge</th>
+                  <th className="pr-3">Bemerkung</th>
+                  <th>Wer</th>
+                </tr>
+              </thead>
+              <tbody>
+                {bewegungen.map((b) => (
+                  <tr key={b.id}>
+                    <td className="pr-3 whitespace-nowrap text-neutral-500">{new Intl.DateTimeFormat("de-CH", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Zurich" }).format(b.zeit)}</td>
+                    <td className="pr-3">{ART_TEXT[b.art]}</td>
+                    <td className="pr-3 font-mono">{b.lagerplatz}</td>
+                    <td className={`pr-3 text-right tabular-nums ${b.mengeTausendstel < 0 ? "text-red-700" : ""}`}>{`${b.mengeTausendstel > 0 ? "+" : ""}${mengeText(b.mengeTausendstel)} ${le.text}`}</td>
+                    <td className="pr-3">{b.bemerkung ?? ""}</td>
+                    <td>{b.wer ?? ""}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </Karte>
+      )}
 
       <h2 className="mt-8 text-lg font-semibold">Lieferanten</h2>
       {lieferanten.length === 0 ? (

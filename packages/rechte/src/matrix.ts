@@ -158,3 +158,11 @@ export function istRolle(wert: string): wert is Rolle {
 export function darfPreiseSehen(rollen: readonly Rolle[]): boolean {
   return darf(rollen, "finanzen", "lesen");
 }
+
+/**
+ * Entnahme buchen: wer Material bearbeitet, und Rollen mit der Einschränkung «Entnahme buchen»
+ * (Werkstatt, Montage; Soll-Konzept). Zugang und Korrektur bleiben beim Bearbeiten-Recht.
+ */
+export function darfEntnahmeBuchen(rollen: readonly Rolle[]): boolean {
+  return darf(rollen, "material", "bearbeiten") || rollen.some((rolle) => RECHTE_MATRIX[rolle].material.einschraenkung === "Entnahme buchen");
+}
