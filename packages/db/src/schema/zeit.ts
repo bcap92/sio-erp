@@ -146,6 +146,8 @@ export const monatsabschluss = pgTable(
     saldoKumuliert: integer("saldo_kumuliert").notNull(),
     /** bewilligte Absenztage je Art in Zehnteltagen, z. B. {"ferien": 45} */
     absenzTage: jsonb("absenz_tage").$type<Record<string, number>>().notNull(),
+    /** ausbezahlte Überstunden im Monat in Minuten (positiv) */
+    auszahlungMinuten: integer("auszahlung_minuten").notNull().default(0),
     bestaetigtVon: text("bestaetigt_von").references(() => user.id, { onDelete: "set null" }),
     bestaetigtAm: timestamp("bestaetigt_am", { withTimezone: true }).notNull(),
     freigegebenVon: text("freigegeben_von").references(() => user.id, { onDelete: "set null" }),
@@ -189,5 +191,38 @@ export const auftragszeit = pgTable(
     index("auftragszeit_projekt_idx").on(t.projektId),
     check("auftragszeit_art", sql`(${t.start} is not null) or (${t.minuten} is not null and ${t.minuten} > 0)`),
     check("auftragszeit_minuten", sql`${t.minuten} is null or ${t.minuten} between 0 and 1440`),
+  ],
+);
+
+export const zeitkorrekturArtEnum = pgEnum("zeitkorrektur_art", ["auszahlung", "korrektur"]);
+
+/**
+ * Saldobuchungen ausserhalb der Tageszeit: Auszahlung von Überstunden (Antrag mit Freigabe durch GL oder
+ * Buchhaltung/Personal, mindert den Saldo) und Korrektur durch Personal (z. B. Startsaldo aus der alten
+ * Zeiterfassung, plus oder minus, sofort gültig). Status wie bei Absenzen; nichts wird gelöscht.
+ */
+export const zeitkorrektur = pgTable(
+  "zeitkorrektur",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    benutzerId: text("benutzer_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    art: zeitkorrekturArtEnum("art").notNull(),
+    /** Tag, an dem die Buchung im Saldo wirkt */
+    tag: date("tag").notNull(),
+    /** Saldowirkung in Minuten (Auszahlung negativ) */
+    minuten: integer("minuten").notNull(),
+    grund: text("grund").notNull(),
+    status: absenzStatusEnum("status").notNull(),
+    erfasstVon: text("erfasst_von").references(() => user.id, { onDelete: "set null" }),
+    erfasstAm: timestamp("erfasst_am", { withTimezone: true }).notNull().defaultNow(),
+    entschiedenVon: text("entschieden_von").references(() => user.id, { onDelete: "set null" }),
+    entschiedenAm: timestamp("entschieden_am", { withTimezone: true }),
+    entscheidGrund: text("entscheid_grund"),
+  },
+  (t) => [
+    index("zeitkorrektur_benutzer_idx").on(t.benutzerId, t.tag),
+    check("zeitkorrektur_minuten", sql`${t.minuten} <> 0 and abs(${t.minuten}) <= 60000 and (${t.art} <> 'auszahlung' or ${t.minuten} < 0)`),
   ],
 );

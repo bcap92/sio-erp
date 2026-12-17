@@ -9,6 +9,9 @@ import { stundenMinuten, tagVon } from "@/module/zeit/berechnung";
 import { abschlussVon } from "@/module/zeit/abschluss";
 import { modelleVon, saldoBis, zeitraumAuswerten, zustandHeute } from "@/module/zeit/zeit";
 import { MonatStatus } from "./abschluss-anzeige";
+import { saldobuchungenVon } from "@/module/zeit/ueberstunden";
+import { SaldobuchungListe } from "./ueberstunden-anzeige";
+import { AuszahlungFormular } from "./ueberstunden-formulare";
 import { Bestaetigen } from "./abschluss-formulare";
 import { StempelKnoepfe } from "./formulare";
 import { MonatNavigation, MonatTabelle, monatBereich } from "./monat";
@@ -32,6 +35,7 @@ export default async function MeineZeit({ searchParams }: { searchParams: Promis
     modelleVon(d, sitzung.benutzerId),
   ]);
   const abschluss = await abschlussVon(d, sitzung.benutzerId, b.monat);
+  const buchungen = await saldobuchungenVon(d, sitzung.benutzerId, Number(b.monat.slice(0, 4)));
   const vorbei = b.monat < heute.slice(0, 7);
   const heuteZeile = (await zeitraumAuswerten(d, sitzung.benutzerId, heute, heute, jetzt))[0];
 
@@ -60,6 +64,13 @@ export default async function MeineZeit({ searchParams }: { searchParams: Promis
         </div>
       )}
       <MonatTabelle tage={tage} heute={heute} />
+      <Karte titel={`Überstunden und Saldobuchungen ${b.monat.slice(0, 4)}`} className="mt-6">
+        <div className="flex flex-col gap-4">
+          {saldo > 0 && <AuszahlungFormular />}
+          <SaldobuchungListe liste={buchungen} eigene />
+          <p className="text-xs text-neutral-500">Kompensation (freie Tage) beantragen Sie unter «Ferien und Absenzen».</p>
+        </div>
+      </Karte>
       <p className="mt-3 text-sm text-neutral-500">Vergessene oder falsche Stempelungen korrigiert die Personalabteilung. Fehlt die gesetzliche Mindestpause, wird der Rest automatisch abgezogen.</p>
     </Rahmen>
   );

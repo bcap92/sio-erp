@@ -1,4 +1,4 @@
-import { absenz, arbeitszeitmodell, auftragszeit, feiertag, monatsabschluss, protokoll, stempelung, type Db } from "@sio/db";
+import { absenz, arbeitszeitmodell, auftragszeit, feiertag, monatsabschluss, protokoll, stempelung, zeitkorrektur, type Db } from "@sio/db";
 import { darf, RECHTE_MATRIX, type Rolle } from "@sio/rechte";
 import { and, asc, eq, gte, lt, lte, sql } from "drizzle-orm";
 import type { Ausfuehrend, Ergebnis } from "../../lib/typen";
@@ -222,6 +222,8 @@ export interface TagZeile {
   /** bewilligte oder beantragte Absenz an diesem Tag; nur bewilligte schreiben Zeit gut */
   absenz: { art: AbsenzArt; halbtag: boolean; status: "beantragt" | "bewilligt" } | null;
   gutschrift: number;
+  /** Saldobuchungen (Auszahlung, Korrektur); bewilligte wirken im Saldo */
+  korrekturen: { art: "auszahlung" | "korrektur"; minuten: number; status: "beantragt" | "bewilligt"; grund: string }[];
   fehler: string[];
   stempel: { id: string; zeitpunkt: Date; art: StempelArt; quelle: string; grund: string | null; storniert: boolean }[];
 }
@@ -233,20 +235,23 @@ export interface TagZeile {
 export async function zeitraumAuswerten(db: Db, benutzerId: string, von: string, bis: string, jetzt = new Date()): Promise<TagZeile[]> {
   const heute = tagVon(jetzt);
   const [modelle, stempel, ft, abs] = await Promise.all([modelleVon(db, benutzerId), stempelImZeitraum(db, benutzerId, von, bis), feiertage(db, von, bis), absenzenImZeitraum(db, benutzerId, von, bis)]);
+  const korr = await korrekturenImZeitraum(db, benutzerId, von, bis);
   return tageZwischen(von, bis).map((tag) => {
     const eigene = stempel.filter((s) => tagVon(s.zeitpunkt) === tag);
     const gueltig = eigene.filter((s) => !s.storniert);
     const f = ft.find((x) => x.datum === tag) ?? null;
     const ab = abs.find((x) => x.von <= tag && x.bis >= tag && x.status === "bewilligt") ?? abs.find((x) => x.von <= tag && x.bis >= tag) ?? null;
     const absenzTag = ab ? { art: ab.art, halbtag: ab.halbtag, status: ab.status as "beantragt" | "bewilligt" } : null;
+    const korrekturen = korr.filter((k) => k.tag === tag).map((k) => ({ art: k.art, minuten: k.minuten, status: k.status as "beantragt" | "bewilligt", grund: k.grund }));
+    const korrSumme = korrekturen.filter((k) => k.status === "bewilligt").reduce((x, k) => x + k.minuten, 0);
     if (tag > heute) {
-      return { tag, soll: 0, ist: 0, saldo: 0, pauseGestempelt: 0, pauseAbzug: 0, feiertag: f?.bezeichnung ?? null, absenz: absenzTag, gutschrift: 0, fehler: [], stempel: eigene };
+      return { tag, soll: 0, ist: 0, saldo: korrSumme, pauseGestempelt: 0, pauseAbzug: 0, feiertag: f?.bezeichnung ?? null, absenz: absenzTag, gutschrift: 0, korrekturen, fehler: [], stempel: eigene };
     }
     const a = tagAuswerten(gueltig, tag === heute ? jetzt : null);
     const soll = sollMinuten(tag, modellAm(modelle, tag), f?.anteilProzent ?? 0);
     const gutschrift = ab && ab.status === "bewilligt" ? absenzGutschrift(soll, ab.art, ab.halbtag) : 0;
     const ist = a.ist + gutschrift;
-    return { tag, soll, ist, saldo: ist - soll, pauseGestempelt: a.pauseGestempelt, pauseAbzug: a.pauseAbzug, feiertag: f?.bezeichnung ?? null, absenz: absenzTag, gutschrift, fehler: a.fehler, stempel: eigene };
+    return { tag, soll, ist, saldo: ist - soll + korrSumme, pauseGestempelt: a.pauseGestempelt, pauseAbzug: a.pauseAbzug, feiertag: f?.bezeichnung ?? null, absenz: absenzTag, gutschrift, korrekturen, fehler: a.fehler, stempel: eigene };
   });
 }
 
@@ -257,6 +262,15 @@ export async function absenzenImZeitraum(db: Db, benutzerId: string, von: string
     .from(absenz)
     .where(and(eq(absenz.benutzerId, benutzerId), lte(absenz.von, bis), gte(absenz.bis, von), sql`${absenz.status} in ('beantragt', 'bewilligt')`))
     .orderBy(asc(absenz.von));
+}
+
+/** Offene und bewilligte Saldobuchungen einer Person im Zeitraum. */
+export async function korrekturenImZeitraum(db: Db, benutzerId: string, von: string, bis: string) {
+  return db
+    .select()
+    .from(zeitkorrektur)
+    .where(and(eq(zeitkorrektur.benutzerId, benutzerId), gte(zeitkorrektur.tag, von), lte(zeitkorrektur.tag, bis), sql`${zeitkorrektur.status} in ('beantragt', 'bewilligt')`))
+    .orderBy(asc(zeitkorrektur.tag));
 }
 
 /** Gleitzeitsaldo kumuliert vom ersten Arbeitszeitmodell bis einschliesslich «bis» (in Minuten). */
