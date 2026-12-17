@@ -195,3 +195,11 @@ export async function artikelLesen(db: Db, id: string) {
   const [a] = await db.select().from(artikel).where(eq(artikel.id, id)).limit(1);
   return a ?? null;
 }
+
+/** Artikel über die Artikelnummer finden (für andere Module, z. B. Arbeitsplan je Produkt). */
+export async function artikelNachNummer(db: Db, nummer: string): Promise<{ id: string; nummer: string; bezeichnung: string } | null> {
+  const n = nummer.trim();
+  if (!n) return null;
+  const [a] = await db.select({ id: artikel.id, nummer: artikel.nummer, bezeichnung: artikel.bezeichnung }).from(artikel).where(eq(artikel.nummer, n)).limit(1);
+  return a ?? null;
+}

@@ -8,6 +8,11 @@ function links(rollen: readonly Rolle[], b: Bereich): { href: string; text: stri
       { href: "/projekte", text: "Projekte" },
       { href: "/kontakte", text: "Kontakte" },
     ];
+  if (b === "werkauftrag_planung")
+    return [
+      { href: "/planung/arbeitsplaene", text: "Arbeitspläne" },
+      { href: "/planung/arbeitsplaetze", text: "Arbeitsplätze" },
+    ];
   if (b === "material") return [{ href: "/material/artikel", text: "Artikelstamm" }];
   if (b === "einstellungen" && darf(rollen, "einstellungen", "bearbeiten"))
     return [
