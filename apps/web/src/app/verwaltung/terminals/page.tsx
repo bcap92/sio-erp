@@ -21,7 +21,7 @@ export default async function Terminals() {
     <Rahmen sitzung={sitzung}>
       <Seitenkopf
         titel="Terminals"
-        unter="Stempelgeräte mit RFID-Badge und PIN: Badge-Terminal am Eingang, Tablets an den Arbeitsplätzen. Badges und PINs teilt die Personalabteilung bei der Person zu."
+        unter="Stempelgeräte mit RFID-Badge: Badge-Terminal am Eingang, Tablets an den Arbeitsplätzen. Badges teilt die Personalabteilung bei der Person zu."
       />
       <Karte titel="Neues Gerät einrichten" className="mb-6">
         <p className="mb-4 text-sm text-neutral-600">

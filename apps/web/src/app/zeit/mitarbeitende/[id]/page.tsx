@@ -47,7 +47,7 @@ export default async function ZeitPerson({ params, searchParams }: { params: Pro
     absenzenVon(d, id, jahr),
   ]);
   const badgeVerwalten = darfBadgesVerwalten(sitzung.rollen);
-  const badgeInfo = badgeVerwalten ? await badgeStatus(d, id, jetzt) : null;
+  const badgeInfo = badgeVerwalten ? await badgeStatus(d, id) : null;
   const offen = tage.filter((t) => t.fehler.length > 0).length;
 
   return (
@@ -110,11 +110,11 @@ export default async function ZeitPerson({ params, searchParams }: { params: Pro
         {verwalten ? <ModellFormular benutzerId={id} heute={heute} /> : modelle.length === 0 && <p className="text-sm text-neutral-500">Noch kein Arbeitszeitmodell.</p>}
       </Karte>
       {badgeVerwalten && (
-        <Karte titel="Badge und PIN (Terminal, Tablet)" className="mt-6" aktion={badgeInfo ? <BadgeEntfernen benutzerId={id} /> : undefined}>
+        <Karte titel="Badge (Terminal, Tablet)" className="mt-6" aktion={badgeInfo ? <BadgeEntfernen benutzerId={id} /> : undefined}>
           <p className="mb-4 text-sm text-neutral-600">
             {badgeInfo
-              ? `Badge zugeteilt am ${badgeInfo.gesetztAm.toLocaleDateString("de-CH", { timeZone: "Europe/Zurich" })}${badgeInfo.gesperrt ? " · zurzeit wegen falscher PIN gesperrt" : ""}. Die Person kann ihre PIN unter «Meine Zeit» ändern.`
-              : "Noch kein Badge. Badge an den USB-Leser halten (oder Nummer eintippen) und eine Start-PIN vergeben."}
+              ? `Badge zugeteilt am ${badgeInfo.gesetztAm.toLocaleDateString("de-CH", { timeZone: "Europe/Zurich" })}. Geht der Badge verloren, sofort entfernen.`
+              : "Noch kein Badge. Badge an den USB-Leser halten (oder Nummer eintippen)."}
           </p>
           <BadgeFormular benutzerId={id} vorhanden={!!badgeInfo} />
         </Karte>

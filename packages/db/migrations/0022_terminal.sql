@@ -2,9 +2,6 @@ CREATE TYPE "public"."terminal_art" AS ENUM('terminal', 'tablet');--> statement-
 CREATE TABLE "badge" (
 	"benutzer_id" text PRIMARY KEY NOT NULL,
 	"badge_hash" text NOT NULL,
-	"pin_hash" text NOT NULL,
-	"fehlversuche" integer DEFAULT 0 NOT NULL,
-	"gesperrt_bis" timestamp with time zone,
 	"gesetzt_von" text,
 	"gesetzt_am" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "badge_badge_hash_unique" UNIQUE("badge_hash")

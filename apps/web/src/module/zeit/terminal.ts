@@ -1,8 +1,7 @@
 import { badge, protokoll, terminal, type Db } from "@sio/db";
 import { darf } from "@sio/rechte";
-import { and, asc, eq, sql } from "drizzle-orm";
-import { createHash, createHmac, randomBytes, scrypt as scryptCb, timingSafeEqual } from "node:crypto";
-import { promisify } from "node:util";
+import { and, asc, eq } from "drizzle-orm";
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import type { Ausfuehrend, Ergebnis } from "../../lib/typen";
 import { gaengeFuerZeit, kalenderwoche } from "../planung/werkauftrag";
 import { benutzerNamen, rollenVon } from "../verwaltung/benutzer";
@@ -11,20 +10,15 @@ import { tagVon, type Zustand } from "./berechnung";
 import { darfZeitVerwalten, saldoBis, stempeln, zeitraumAuswerten, zustandHeute } from "./zeit";
 
 /**
- * Stempeln am Badge-Terminal und an Tablets (ADR 0005: RFID-Badge + PIN, USB-Leser).
- * Ein Gerät wird vom Administrator in seinem Browser eingerichtet und bekommt einen geheimen Schlüssel (Cookie).
- * Die Person hält den Badge an den Leser und gibt ihre PIN ein; danach gilt für kurze Zeit ein signiertes Ticket,
+ * Stempeln am Badge-Terminal und an Tablets (ADR 0005: RFID-Badge, USB-Leser; Entscheid Burak 17.12.2026: nur Badge,
+ * keine PIN). Ein Gerät wird vom Administrator in seinem Browser eingerichtet und bekommt einen geheimen Schlüssel (Cookie).
+ * Die Person hält den Badge an den Leser; danach gilt für kurze Zeit ein signiertes Ticket,
  * mit dem sie stempeln (und am Tablet einen Arbeitsgang starten oder stoppen) kann. Es gelten dieselben Regeln wie
  * beim Stempeln im Browser.
  */
 
-const scrypt = promisify(scryptCb) as (pw: string, salt: Buffer, len: number) => Promise<Buffer>;
-export const MAX_FEHLVERSUCHE = 5;
-export const SPERRE_MINUTEN = 15;
 export const TICKET_SEKUNDEN = 120;
-const PIN = /^\d{4,8}$/;
 const ID = /^[0-9a-f-]{36}$/i;
-const FALSCH = "Badge oder PIN falsch.";
 
 export type TerminalArt = "terminal" | "tablet";
 
@@ -33,7 +27,7 @@ export function darfTerminalsVerwalten(rollen: Ausfuehrend["rollen"]): boolean {
   return darf(rollen, "einstellungen", "bearbeiten");
 }
 
-/** Badges und PINs zuteilen: Buchhaltung/Personal oder Administrator. */
+/** Badges zuteilen: Buchhaltung/Personal oder Administrator. */
 export function darfBadgesVerwalten(rollen: Ausfuehrend["rollen"]): boolean {
   return darfZeitVerwalten(rollen) || darfTerminalsVerwalten(rollen);
 }
@@ -45,20 +39,6 @@ function sha256(wert: string): string {
 /** Badge-Nummer vereinheitlichen (Leser liefern je nach Einstellung Gross-/Kleinbuchstaben, Leerzeichen). */
 export function badgeNormalisieren(roh: string): string {
   return roh.replace(/\s+/g, "").toUpperCase();
-}
-
-async function pinHash(pin: string): Promise<string> {
-  const salt = randomBytes(16);
-  const h = await scrypt(pin, salt, 32);
-  return `${salt.toString("hex")}:${h.toString("hex")}`;
-}
-
-async function pinPasst(pin: string, gespeichert: string): Promise<boolean> {
-  const [salt, hash] = gespeichert.split(":");
-  if (!salt || !hash) return false;
-  const h = await scrypt(pin, Buffer.from(salt, "hex"), 32);
-  const soll = Buffer.from(hash, "hex");
-  return soll.length === h.length && timingSafeEqual(soll, h);
 }
 
 // ---------- Geräte ----------
@@ -101,18 +81,17 @@ export async function terminalZumSchluessel(db: Db, schluessel: string | undefin
   return t ?? null;
 }
 
-// ---------- Badge und PIN ----------
+// ---------- Badge ----------
 
-export async function badgeSetzen(db: Db, wer: Ausfuehrend, e: { benutzerId: string; badge: string; pin: string }): Promise<Ergebnis<null>> {
+export async function badgeSetzen(db: Db, wer: Ausfuehrend, e: { benutzerId: string; badge: string }): Promise<Ergebnis<null>> {
   if (!darfBadgesVerwalten(wer.rollen)) return { ok: false, fehler: "Badges teilt die Personalabteilung oder der Administrator zu." };
   const nummer = badgeNormalisieren(e.badge);
   if (nummer.length < 4 || nummer.length > 64) return { ok: false, fehler: "Badge an den Leser halten oder Nummer eingeben." };
-  if (!PIN.test(e.pin)) return { ok: false, fehler: "PIN mit 4 bis 8 Ziffern." };
   if (!(await benutzerNamen(db, [e.benutzerId])).has(e.benutzerId)) return { ok: false, fehler: "Person nicht gefunden." };
   const hash = sha256(nummer);
   const [andere] = await db.select({ id: badge.benutzerId }).from(badge).where(eq(badge.badgeHash, hash));
   if (andere && andere.id !== e.benutzerId) return { ok: false, fehler: "Dieser Badge gehört schon einer anderen Person." };
-  const werte = { badgeHash: hash, pinHash: await pinHash(e.pin), fehlversuche: 0, gesperrtBis: null, gesetztVon: wer.id, gesetztAm: new Date() };
+  const werte = { badgeHash: hash, gesetztVon: wer.id, gesetztAm: new Date() };
   await db.transaction(async (tx) => {
     await tx.insert(badge).values({ benutzerId: e.benutzerId, ...werte }).onConflictDoUpdate({ target: badge.benutzerId, set: werte });
     await tx.insert(protokoll).values({ benutzerId: wer.id, aktion: "badge_gesetzt", objektTyp: "benutzer", objektId: e.benutzerId });
@@ -128,44 +107,17 @@ export async function badgeEntfernen(db: Db, wer: Ausfuehrend, benutzerId: strin
   return { ok: true, wert: null };
 }
 
-/** Eigene PIN ändern (mit der bisherigen PIN). */
-export async function pinAendern(db: Db, wer: Ausfuehrend, alt: string, neu: string): Promise<Ergebnis<null>> {
-  const [b] = await db.select().from(badge).where(eq(badge.benutzerId, wer.id));
-  if (!b) return { ok: false, fehler: "Sie haben noch keinen Badge." };
-  if (!PIN.test(neu)) return { ok: false, fehler: "Neue PIN mit 4 bis 8 Ziffern." };
-  if (!(await pinPasst(alt, b.pinHash))) return { ok: false, fehler: "Bisherige PIN falsch." };
-  await db.update(badge).set({ pinHash: await pinHash(neu) }).where(eq(badge.benutzerId, wer.id));
-  await db.insert(protokoll).values({ benutzerId: wer.id, aktion: "pin_geaendert", objektTyp: "benutzer", objektId: wer.id });
-  return { ok: true, wert: null };
+export async function badgeStatus(db: Db, benutzerId: string): Promise<{ gesetztAm: Date } | null> {
+  const [b] = await db.select({ gesetztAm: badge.gesetztAm }).from(badge).where(eq(badge.benutzerId, benutzerId));
+  return b ?? null;
 }
 
-export async function badgeStatus(db: Db, benutzerId: string, jetzt = new Date()): Promise<{ gesetztAm: Date; gesperrt: boolean } | null> {
-  const [b] = await db.select({ gesetztAm: badge.gesetztAm, gesperrtBis: badge.gesperrtBis }).from(badge).where(eq(badge.benutzerId, benutzerId));
-  return b ? { gesetztAm: b.gesetztAm, gesperrt: !!b.gesperrtBis && b.gesperrtBis > jetzt } : null;
-}
-
-/**
- * Anmeldung am Gerät mit Badge und PIN. Falsche PINs zählen; nach 5 ist der Badge 15 Minuten gesperrt.
- * Die Meldung verrät nicht, ob der Badge bekannt ist.
- */
-export async function badgeAnmelden(db: Db, roh: string, pin: string, jetzt = new Date()): Promise<Ergebnis<{ benutzerId: string }>> {
+/** Person zum Badge (Anmeldung am Gerät, ohne PIN). */
+export async function badgeAnmelden(db: Db, roh: string): Promise<Ergebnis<{ benutzerId: string }>> {
   const nummer = badgeNormalisieren(roh);
-  if (!nummer || !PIN.test(pin)) return { ok: false, fehler: FALSCH };
-  return db.transaction(async (tx) => {
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`badge:${nummer}`}))`);
-    const [b] = await tx.select().from(badge).where(eq(badge.badgeHash, sha256(nummer)));
-    if (!b) return { ok: false, fehler: FALSCH } as const;
-    if (b.gesperrtBis && b.gesperrtBis > jetzt) return { ok: false, fehler: `Badge wegen falscher PIN gesperrt bis ${b.gesperrtBis.toLocaleTimeString("de-CH", { timeZone: "Europe/Zurich", hour: "2-digit", minute: "2-digit" })}.` } as const;
-    if (!(await pinPasst(pin, b.pinHash))) {
-      const fehl = (b.gesperrtBis && b.gesperrtBis <= jetzt ? 0 : b.fehlversuche) + 1;
-      const sperre = fehl >= MAX_FEHLVERSUCHE ? new Date(jetzt.getTime() + SPERRE_MINUTEN * 60000) : null;
-      await tx.update(badge).set({ fehlversuche: sperre ? 0 : fehl, gesperrtBis: sperre }).where(eq(badge.benutzerId, b.benutzerId));
-      if (sperre) await tx.insert(protokoll).values({ benutzerId: b.benutzerId, aktion: "badge_gesperrt", objektTyp: "benutzer", objektId: b.benutzerId });
-      return { ok: false, fehler: sperre ? `Zu viele falsche PINs: Badge ${SPERRE_MINUTEN} Minuten gesperrt.` : FALSCH } as const;
-    }
-    if (b.fehlversuche > 0 || b.gesperrtBis) await tx.update(badge).set({ fehlversuche: 0, gesperrtBis: null }).where(eq(badge.benutzerId, b.benutzerId));
-    return { ok: true, wert: { benutzerId: b.benutzerId } } as const;
-  });
+  if (!nummer) return { ok: false, fehler: "Badge nicht erkannt." };
+  const [b] = await db.select({ benutzerId: badge.benutzerId }).from(badge).where(eq(badge.badgeHash, sha256(nummer)));
+  return b ? { ok: true, wert: b } : { ok: false, fehler: "Badge unbekannt. Bitte bei der Personalabteilung melden." };
 }
 
 // ---------- Ticket (kurze Anmeldung am Gerät) ----------

@@ -1,5 +1,5 @@
 {
-  "id": "09223b69-23dc-4eae-aad2-c88720ce6b36",
+  "id": "00f041bc-963c-43a7-b428-0769eee09194",
   "prevId": "9e84d857-5614-4040-9fad-3116e6218c11",
   "version": "7",
   "dialect": "postgresql",
@@ -3598,25 +3598,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
-        },
-        "pin_hash": {
-          "name": "pin_hash",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "fehlversuche": {
-          "name": "fehlversuche",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        },
-        "gesperrt_bis": {
-          "name": "gesperrt_bis",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
         },
         "gesetzt_von": {
           "name": "gesetzt_von",

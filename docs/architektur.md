@@ -9,7 +9,7 @@ Soll-Konzept: https://claude.ai/artifact/FkwvHXigMH8nHDfdVKj5eB
 - Hosting: Exoscale, Schweizer Zonen, verwaltete PostgreSQL (entschieden 16.12.2026)
 - SIO Agent: .NET-Windows-Dienst im Firmennetz, baut Verbindungen nur nach aussen auf,
   hält Aufträge für 1–2 Produktionstage lokal vor
-- Anmeldung: Büro über Microsoft 365 (Entra ID, MFA); Werkstatt mit RFID-Badge + PIN; Montage mit eigenem Login
+- Anmeldung: Büro über Microsoft 365 (Entra ID, MFA); Werkstatt mit RFID-Badge (ohne PIN, Entscheid 17.12.2026); Montage mit eigenem Login
 - Schnittstellen: Abacus REST-API (OAuth2 Service-User), Microsoft Graph (Mail), Lovable-Konfigurator (REST),
   Logikal (Agent liest Projektdateien), Emmegi/Mecal/Glas-Klebeanlage/Pick-by-Light (Agent)
 
