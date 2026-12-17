@@ -30,7 +30,7 @@ export function RollenFormular({ benutzer }: { benutzer: BenutzerMitRollen }) {
         ))}
       </div>
       <div className="mt-3 flex items-center gap-4">
-        <button type="submit" disabled={laeuft} className="rounded-md border px-3 py-1 text-sm">
+        <button type="submit" disabled={laeuft}>
           Speichern
         </button>
         <Status s={status} />
@@ -43,10 +43,10 @@ export function KontoFormular() {
   const [status, aktion, laeuft] = useActionState(kontoAnlegen, leer);
   return (
     <form action={aktion} className="mt-4 flex max-w-sm flex-col gap-3">
-      <input name="name" placeholder="Vorname Nachname" required className="rounded-md border px-3 py-2" />
-      <input name="benutzername" placeholder="Benutzername" required className="rounded-md border px-3 py-2" />
-      <input name="passwort" type="password" placeholder="Startpasswort (mind. 12 Zeichen)" required minLength={12} className="rounded-md border px-3 py-2" />
-      <button type="submit" disabled={laeuft} className="rounded-md border px-4 py-2">
+      <input name="name" placeholder="Vorname Nachname" required />
+      <input name="benutzername" placeholder="Benutzername" required />
+      <input name="passwort" type="password" placeholder="Startpasswort (mind. 12 Zeichen)" required minLength={12} />
+      <button type="submit" disabled={laeuft}>
         Konto anlegen
       </button>
       <Status s={status} />

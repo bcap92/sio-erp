@@ -36,7 +36,7 @@ export default async function Artikelstamm({ searchParams }: { searchParams: Pro
       </p>
       <form className="mt-6 flex gap-2" role="search">
         <input name="suche" defaultValue={suche} placeholder="Nummer oder Bezeichnung" className="w-72 rounded-md border px-3 py-1.5" aria-label="Artikel suchen" />
-        <button className="rounded-md border px-3 py-1.5 text-sm">Suchen</button>
+        <button>Suchen</button>
       </form>
       <table className="mt-4 w-full border-collapse text-sm">
         <thead>

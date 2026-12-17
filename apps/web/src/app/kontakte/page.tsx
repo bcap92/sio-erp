@@ -23,15 +23,15 @@ export default async function Kontakte({ searchParams }: { searchParams: Promise
         <h1 className="text-2xl font-semibold">Kontakte</h1>
         {bearbeiten && (
           <div className="flex gap-2">
-            <Link href="/kontakte/neu?art=firma" className="rounded-md border px-3 py-1.5 text-sm">Neue Firma</Link>
-            <Link href="/kontakte/neu?art=person" className="rounded-md border px-3 py-1.5 text-sm">Neue Person</Link>
+            <Link href="/kontakte/neu?art=firma">Neue Firma</Link>
+            <Link href="/kontakte/neu?art=person">Neue Person</Link>
           </div>
         )}
       </div>
       <p className="mt-2 text-neutral-600">Endkunden, Fachpartner, Lieferanten und Architekten. Jede Firma und jede Person gibt es nur einmal.</p>
       <form className="mt-6 flex flex-wrap items-center gap-2" role="search">
         <input name="suche" defaultValue={suche} placeholder="Name, Ort, PLZ, Nummer oder E-Mail" className="w-80 rounded-md border px-3 py-1.5" aria-label="Kontakte suchen" />
-        <select name="rolle" defaultValue={rolle} className="rounded-md border px-2 py-1.5 text-sm" aria-label="Rolle">
+        <select name="rolle" defaultValue={rolle} aria-label="Rolle">
           <option value="">alle Rollen</option>
           {KONTAKT_ROLLEN.map((r) => (
             <option key={r} value={r}>{KONTAKT_ROLLEN_NAMEN[r]}</option>
@@ -40,7 +40,7 @@ export default async function Kontakte({ searchParams }: { searchParams: Promise
         <label className="flex items-center gap-1 text-sm">
           <input type="checkbox" name="inaktive" value="ja" defaultChecked={inaktive === "ja"} /> auch inaktive
         </label>
-        <button className="rounded-md border px-3 py-1.5 text-sm">Suchen</button>
+        <button>Suchen</button>
       </form>
       <table className="mt-4 w-full border-collapse text-sm">
         <thead>

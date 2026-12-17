@@ -1,5 +1,96 @@
 @import "tailwindcss";
 
+/*
+ * SIO ERP – Gestaltung: hell, ruhig, viel Weissraum, Systemschrift, runde Ecken, feine Linien (Entscheid Burak 17.12.2026).
+ * Die Akzentfarbe steht nur hier: für die SIO-Hausfarbe die Werte --color-marke-* ersetzen.
+ */
+@theme {
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", Inter, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+
+  --color-marke-50: oklch(0.97 0.02 250);
+  --color-marke-100: oklch(0.93 0.04 250);
+  --color-marke-500: oklch(0.6 0.19 255);
+  --color-marke-600: oklch(0.55 0.2 257);
+  --color-marke-700: oklch(0.48 0.19 258);
+
+  --color-flaeche: oklch(0.975 0.002 260);
+  --color-linie: oklch(0.91 0.004 260);
+}
+
 :root {
   color-scheme: light;
+}
+
+@layer base {
+  body {
+    @apply bg-flaeche text-neutral-900;
+    font-feature-settings: "tnum" 1;
+  }
+  h1 {
+    @apply tracking-tight;
+  }
+
+  /* Eingabefelder und Knöpfe einheitlich, ohne jede Seite einzeln anzupassen */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+  select,
+  textarea {
+    @apply rounded-lg border border-linie bg-white px-3 py-1.5 text-sm shadow-[0_1px_0_rgb(0_0_0/0.02)] transition outline-none;
+  }
+  input:not([type="checkbox"]):not([type="radio"]):focus,
+  select:focus,
+  textarea:focus {
+    @apply border-marke-500 ring-4 ring-marke-100;
+  }
+  input[type="checkbox"],
+  input[type="radio"] {
+    @apply accent-marke-600;
+  }
+  button {
+    @apply cursor-pointer rounded-full border border-linie bg-white px-4 py-1.5 text-sm font-medium text-neutral-800 shadow-[0_1px_2px_rgb(0_0_0/0.04)] transition;
+  }
+  button:hover:not(:disabled) {
+    @apply bg-neutral-50;
+  }
+  button:disabled {
+    @apply cursor-default opacity-50;
+  }
+  button:focus-visible {
+    @apply ring-4 ring-marke-100 outline-none;
+  }
+  /* Hauptaktion: Absenden-Knöpfe in Formularen und Knöpfe mit data-primaer */
+  form button[type="submit"]:not([data-neutral]),
+  button[data-primaer] {
+    @apply border-marke-600 bg-marke-600 text-white shadow-[0_1px_2px_rgb(0_0_0/0.12)];
+  }
+  form button[type="submit"]:not([data-neutral]):hover:not(:disabled),
+  button[data-primaer]:hover:not(:disabled) {
+    @apply bg-marke-700;
+  }
+
+  main a {
+    @apply text-marke-600 decoration-marke-600/30 underline-offset-2 hover:text-marke-700;
+  }
+  main table {
+    @apply text-sm;
+  }
+  main table thead tr {
+    @apply border-b border-linie text-xs font-medium tracking-wide text-neutral-500 uppercase;
+  }
+  main table tbody tr {
+    @apply border-b border-linie last:border-0;
+  }
+  main table td,
+  main table th {
+    @apply py-2.5;
+  }
+  main table th {
+    @apply text-left font-medium;
+  }
+}
+
+@layer components {
+  .karte {
+    @apply rounded-2xl border border-linie bg-white p-6 shadow-[0_1px_3px_rgb(0_0_0/0.04)];
+  }
 }

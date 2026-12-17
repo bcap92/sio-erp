@@ -398,3 +398,36 @@ export async function belegeZuProjekt(db: Db, projektId: string, mitPreisen = fa
   }
   return result;
 }
+
+/**
+ * Für die Übersicht (nur mit Preisrecht): Entwürfe, offene Offerten (abgeschlossen, Projekt noch im Status Offerte),
+ * im laufenden Monat fakturiert (abgeschlossene Anzahlungs- und Schlussrechnungen) und die zuletzt geänderten Belege.
+ * Zahlungseingänge gibt es noch nicht; «offen» heisst hier nicht «unbezahlt».
+ */
+export async function belegKennzahlen(db: Db, stichtag: string) {
+  const alle = await db.select().from(beleg).where(ne(beleg.status, "storniert"));
+  const monat = stichtag.slice(0, 7);
+  const totalVon = async (b: typeof beleg.$inferSelect) => {
+    const pos = await db.select().from(belegPosition).where(eq(belegPosition.belegId, b.id));
+    return belegtotal(pos, b.rabattBp, b.mwstSatzBp).totalGerundet;
+  };
+  const entwuerfe = alle.filter((b) => b.status === "entwurf").length;
+  const offerten: (typeof beleg.$inferSelect)[] = [];
+  let offertenSumme = 0;
+  for (const b of alle) {
+    if (b.art !== "offerte" || b.status !== "abgeschlossen" || alle.some((n) => n.vorgaengerId === b.id)) continue;
+    if ((await projektLesen(db, b.projektId))?.status !== "offerte") continue;
+    offerten.push(b);
+    offertenSumme += await totalVon(b);
+  }
+  const fakturiert = alle.filter((b) => RECHNUNGEN.has(b.art) && b.status === "abgeschlossen" && b.datum.startsWith(monat));
+  let fakturiertSumme = 0;
+  for (const b of fakturiert) fakturiertSumme += await totalVon(b);
+  const zuletzt = [...alle].sort((a, b) => b.geaendertAm.getTime() - a.geaendertAm.getTime()).slice(0, 6);
+  const namen = await kontaktNamen(db, zuletzt.map((b) => b.empfaengerId));
+  const letzte = [];
+  for (const b of zuletzt) {
+    letzte.push({ id: b.id, nummer: b.nummer, art: b.art, status: b.status, titel: b.titel, empfaenger: namen.get(b.empfaengerId)?.name ?? "", totalRappen: await totalVon(b) });
+  }
+  return { entwuerfe, offeneOfferten: { anzahl: offerten.length, summeRappen: offertenSumme }, fakturiertMonat: { anzahl: fakturiert.length, summeRappen: fakturiertSumme }, letzte };
+}

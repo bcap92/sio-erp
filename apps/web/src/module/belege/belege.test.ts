@@ -6,7 +6,7 @@ import { kontaktAnlegen } from "../kontakte/kontakte";
 import { artikelAnlegen, preisSetzen } from "../material/artikel";
 import { vorgabeSetzen } from "../material/vorgaben";
 import { projektAnlegen, projektLesen } from "../projekte/projekte";
-import { belegAbschliessen, belegeZuProjekt, folgebelegAnlegen, belegKopfAendern, belegLesen, MWST_SCHLUESSEL, ZAHLUNGSFRIST_SCHLUESSEL, faelligAm, offerteAnlegen, positionEntfernen, positionHinzufuegen } from "./belege";
+import { belegAbschliessen, belegeZuProjekt, belegKennzahlen, folgebelegAnlegen, belegKopfAendern, belegLesen, MWST_SCHLUESSEL, ZAHLUNGSFRIST_SCHLUESSEL, faelligAm, offerteAnlegen, positionEntfernen, positionHinzufuegen } from "./belege";
 
 let db: Db;
 const avor = { id: "avor", rollen: ["auftragsabwicklung"] as const };
@@ -253,5 +253,29 @@ describe("Zahlungsfrist", () => {
   it("Fälligkeit über Monats- und Jahresende", () => {
     expect(faelligAm("2026-12-16", 30)).toBe("2027-01-15");
     expect(faelligAm("2028-02-20", 10)).toBe("2028-03-01");
+  });
+});
+
+describe("Kennzahlen Übersicht", () => {
+  it("Entwürfe, offene Offerten, im Monat fakturiert", async () => {
+    await mitMwst();
+    await vorgabeSetzen(db, admin, ZAHLUNGSFRIST_SCHLUESSEL, "30", "2020-01-01");
+    const o = await offerteAnlegen(db, avor, projektId);
+    if (!o.ok) throw new Error(o.fehler);
+    await positionHinzufuegen(db, avor, o.wert.id, { text: "System", einheit: "Stk", mengeTausendstel: 1000, einzelpreisRappen: 100000 });
+    const heute = (await belegLesen(db, o.wert.id))!.datum;
+    expect(await belegKennzahlen(db, heute)).toMatchObject({ entwuerfe: 1, offeneOfferten: { anzahl: 0 }, fakturiertMonat: { anzahl: 0 } });
+    await belegAbschliessen(db, avor, o.wert.id);
+    // 1000.00 − 12.5 % = 875.00 + 8.1 % = 945.875 → 945.90
+    expect(await belegKennzahlen(db, heute)).toMatchObject({ entwuerfe: 0, offeneOfferten: { anzahl: 1, summeRappen: 94590 } });
+    const ab = await folgebelegAnlegen(db, avor, o.wert.id, "auftragsbestaetigung");
+    if (!ab.ok) throw new Error(ab.fehler);
+    await belegAbschliessen(db, avor, ab.wert.id);
+    const r = await folgebelegAnlegen(db, avor, ab.wert.id, "rechnung");
+    if (!r.ok) throw new Error(r.fehler);
+    await belegAbschliessen(db, avor, r.wert.id);
+    const k = await belegKennzahlen(db, heute);
+    expect(k).toMatchObject({ offeneOfferten: { anzahl: 0 }, fakturiertMonat: { anzahl: 1, summeRappen: 94590 } });
+    expect(k.letzte).toHaveLength(3);
   });
 });

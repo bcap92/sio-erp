@@ -1,18 +1,38 @@
+import { ROLLEN_NAMEN } from "@sio/rechte";
 import type { ReactNode } from "react";
 import type { Sitzung } from "@/lib/sitzung";
 import { Abmelden } from "./abmelden";
 import { Navigation } from "./navigation";
 
 export function Rahmen({ sitzung, children }: { sitzung: Sitzung; children: ReactNode }) {
+  const initialen = sitzung.name
+    .split(/\s+/)
+    .map((t) => t[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
   return (
-    <div className="grid min-h-screen grid-cols-[240px_1fr]">
-      <aside className="border-r border-neutral-200 p-4">
-        <p className="text-lg font-semibold">SIO ERP</p>
-        <p className="mb-6 text-sm text-neutral-500">{sitzung.name}</p>
-        <Navigation rollen={sitzung.rollen} />
-        <Abmelden />
+    <div className="grid min-h-screen grid-cols-[248px_1fr]">
+      <aside className="sticky top-0 flex h-screen flex-col border-r border-linie bg-neutral-100/70 px-3 py-5 backdrop-blur-xl">
+        <div className="mb-6 flex items-center gap-2.5 px-3">
+          <div className="grid h-8 w-8 place-items-center rounded-[9px] bg-marke-600 text-[13px] font-bold text-white shadow-sm">SIO</div>
+          <div className="text-[15px] font-semibold tracking-tight">SIO ERP</div>
+        </div>
+        <div className="flex-1 overflow-y-auto">
+          <Navigation rollen={sitzung.rollen} />
+        </div>
+        <div className="mt-4 flex items-center gap-3 rounded-xl px-3 py-2">
+          <div className="grid h-8 w-8 place-items-center rounded-full bg-neutral-300 text-xs font-semibold text-neutral-700">{initialen}</div>
+          <div className="min-w-0 flex-1">
+            <div className="truncate text-sm font-medium">{sitzung.name}</div>
+            <div className="truncate text-xs text-neutral-500">{sitzung.rollen.map((r) => ROLLEN_NAMEN[r]).join(", ")}</div>
+          </div>
+          <Abmelden />
+        </div>
       </aside>
-      <main className="p-8">{children}</main>
+      <main className="min-w-0 px-10 py-8">
+        <div className="mx-auto max-w-6xl">{children}</div>
+      </main>
     </div>
   );
 }

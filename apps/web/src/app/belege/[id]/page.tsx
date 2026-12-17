@@ -4,6 +4,7 @@ import { darf, darfPreiseSehen } from "@sio/rechte";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Rahmen } from "@/components/rahmen";
+import { BELEG_STATUS_TON, Etikett, Karte, Seitenkopf } from "@/components/ui";
 import { db } from "@/lib/db";
 import { aktuelleSitzung } from "@/lib/sitzung";
 import { BELEG_ART_NAMEN, BELEG_STATUS_NAMEN, belegLesen } from "@/module/belege/belege";
@@ -23,6 +24,7 @@ const FOLGE_TITEL: Partial<Record<string, string>> = {
   rechnung: "Schlussrechnung erstellen",
 };
 
+const datumCh = (iso: string) => iso.replace(/^(\d{4})-(\d{2})-(\d{2})$/, "$3.$2.$1");
 const chf = (r: number | null) => (r === null ? "" : formatChf(rappen(r)));
 
 export default async function Beleg({ params }: { params: Promise<{ id: string }> }) {
@@ -41,46 +43,51 @@ export default async function Beleg({ params }: { params: Promise<{ id: string }
 
   return (
     <Rahmen sitzung={sitzung}>
-      {b.projekt && (
-        <p className="text-sm">
-          <Link href={`/projekte/${b.projekt.id}`} className="underline">{`Projekt ${b.projekt.nummer} ${b.projekt.bezeichnung}`}</Link>
-        </p>
-      )}
-      {preise && (
-        <a href={`/belege/${b.id}/pdf`} target="_blank" rel="noopener" className="float-right mt-2 rounded-md border px-3 py-1 text-sm">
-          {b.status === "entwurf" ? "PDF (Entwurf)" : "PDF"}
-        </a>
-      )}
-      <h1 className="mt-2 text-2xl font-semibold">
-        {BELEG_ART_NAMEN[b.art]} <span className="font-mono">{b.nummer}</span>
-      </h1>
-      <p className="mt-1 text-neutral-600">
-        {[b.titel, `an ${b.empfaenger?.name ?? "?"}`, `vom ${b.datum}`, BELEG_STATUS_NAMEN[b.status]].join(" · ")}
-        {b.projekt && ` · Projekt ${b.projekt.nummer}`}
-      </p>
-      {(b.vorgaenger || b.nachfolger.length > 0) && (
-        <p className="mt-1 text-sm text-neutral-600">
-          {b.vorgaenger && (
-            <>
-              {"aus "}
-              <Link href={`/belege/${b.vorgaenger.id}`} className="underline">{`${BELEG_ART_NAMEN[b.vorgaenger.art]} ${b.vorgaenger.nummer}`}</Link>
-            </>
-          )}
-          {b.vorgaenger && b.nachfolger.length > 0 && " · "}
-          {b.nachfolger.length > 0 && "weiter in "}
-          {b.nachfolger.map((n, i) => (
-            <span key={n.id}>
-              {i > 0 && ", "}
-              <Link href={`/belege/${n.id}`} className="underline">{`${BELEG_ART_NAMEN[n.art]} ${n.nummer}`}</Link>
-            </span>
-          ))}
-        </p>
-      )}
-      {b.einleitung && !bearbeiten && <p className="mt-4 max-w-3xl text-sm whitespace-pre-line">{b.einleitung}</p>}
+      <Seitenkopf
+        zurueck={b.projekt && <Link href={`/projekte/${b.projekt.id}`}>{`‹ ${b.projekt.nummer} ${b.projekt.bezeichnung}`}</Link>}
+        titel={<>{BELEG_ART_NAMEN[b.art]} <span className="font-mono font-medium text-neutral-500">{b.nummer}</span></>}
+        unter={
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <Etikett ton={BELEG_STATUS_TON[b.status] ?? "grau"}>{BELEG_STATUS_NAMEN[b.status]}</Etikett>
+            <span>{`an ${b.empfaenger?.name ?? "?"}`}</span>
+            <span>{datumCh(b.datum)}</span>
+            {b.vorgaenger && (
+              <span>
+                {"aus "}
+                <Link href={`/belege/${b.vorgaenger.id}`}>{`${BELEG_ART_NAMEN[b.vorgaenger.art]} ${b.vorgaenger.nummer}`}</Link>
+              </span>
+            )}
+            {b.nachfolger.length > 0 && (
+              <span>
+                {"weiter in "}
+                {b.nachfolger.map((n, i) => (
+                  <span key={n.id}>
+                    {i > 0 && ", "}
+                    <Link href={`/belege/${n.id}`}>{`${BELEG_ART_NAMEN[n.art]} ${n.nummer}`}</Link>
+                  </span>
+                ))}
+              </span>
+            )}
+          </span>
+        }
+        aktionen={
+          <>
+            {folgen.map((art) => <FolgebelegFormular key={art} quelleId={b.id} art={art} titel={FOLGE_TITEL[art] ?? BELEG_ART_NAMEN[art]} />)}
+            {preise && (
+              <a href={`/belege/${b.id}/pdf`} target="_blank" rel="noopener" className="rounded-full border border-linie bg-white px-4 py-1.5 text-sm font-medium text-neutral-800 no-underline shadow-sm hover:bg-neutral-50 hover:text-neutral-900">
+                {b.status === "entwurf" ? "PDF-Vorschau" : "PDF"}
+              </a>
+            )}
+          </>
+        }
+      />
+      <div className="karte">
+      <h2 className="text-lg font-semibold tracking-tight">{b.titel}</h2>
+      {b.einleitung && !bearbeiten && <p className="mt-2 max-w-3xl text-[15px] whitespace-pre-line text-neutral-600">{b.einleitung}</p>}
 
-      <table className="mt-6 w-full max-w-5xl border-collapse text-sm">
+      <table className="mt-6 w-full border-collapse">
         <thead>
-          <tr className="border-b text-left text-neutral-500">
+          <tr className="text-left">
             <th className="py-2 pr-3">Pos.</th>
             <th className="pr-3">Text</th>
             <th className="pr-3 text-right">Menge</th>
@@ -93,8 +100,8 @@ export default async function Beleg({ params }: { params: Promise<{ id: string }
         </thead>
         <tbody>
           {b.positionen.map((p) => (
-            <tr key={p.id} className="border-b align-top">
-              <td className="py-1.5 pr-3">{p.pos}</td>
+            <tr key={p.id} className="align-top">
+              <td className="pr-3 text-neutral-500">{p.pos}</td>
               <td className="pr-3">{p.text}</td>
               <td className="pr-3 text-right">{mengeText(p.mengeTausendstel)}</td>
               <td className="pr-3">{p.einheit}</td>
@@ -113,7 +120,7 @@ export default async function Beleg({ params }: { params: Promise<{ id: string }
       </table>
 
       {t && (
-        <table className="mt-4 ml-auto max-w-sm text-sm" aria-label="Total">
+        <table className="mt-6 ml-auto w-72 text-[15px] [&_td]:py-1" aria-label="Total">
           <tbody>
             <tr><td className="pr-6">Zwischensumme</td><td className="text-right">{chf(t.zwischensumme)}</td></tr>
             {t.rabatt !== 0 && <tr><td className="pr-6">{`Rabatt ${basispunkteAnzeigen(b.rabattBp ?? 0)}`}</td><td className="text-right">{`-${chf(t.rabatt)}`}</td></tr>}
@@ -121,30 +128,31 @@ export default async function Beleg({ params }: { params: Promise<{ id: string }
             <tr><td className="pr-6">Netto</td><td className="text-right">{chf(t.netto)}</td></tr>
             <tr><td className="pr-6">{`MWST ${basispunkteAnzeigen(b.mwstSatzBp)}`}</td><td className="text-right">{chf(t.mwst)}</td></tr>
             {t.rundung !== 0 && <tr><td className="pr-6">Rundung</td><td className="text-right">{chf(t.rundung)}</td></tr>}
-            <tr className="border-t font-semibold"><td className="pr-6 pt-1">Total CHF</td><td className="pt-1 text-right">{chf(t.totalGerundet)}</td></tr>
+            <tr className="border-t border-linie text-lg font-semibold"><td className="pr-6 pt-1">Total CHF</td><td className="pt-1 text-right">{chf(t.totalGerundet)}</td></tr>
           </tbody>
         </table>
       )}
 
       {b.faellig && (
-        <p className="mt-4 text-sm">{`Zahlbar innert ${b.zahlungsfristTage} Tagen, bis ${b.faellig}`}</p>
+        <p className="mt-4 text-sm text-neutral-600">{`Zahlbar innert ${b.zahlungsfristTage} Tagen, bis ${datumCh(b.faellig)}`}</p>
       )}
       {b.schluss && !bearbeiten && <p className="mt-4 max-w-3xl text-sm whitespace-pre-line">{b.schluss}</p>}
 
+      </div>
       {zahlteil && "fehler" in zahlteil && <p role="alert" className="mt-6 text-sm text-red-700">{zahlteil.fehler}</p>}
-      {zahlteil && !("fehler" in zahlteil) && <Zahlteil z={zahlteil} />}
-
-      {folgen.length > 0 && (
-        <div className="mt-8 flex flex-wrap gap-3">
-          {folgen.map((art) => <FolgebelegFormular key={art} quelleId={b.id} art={art} titel={FOLGE_TITEL[art] ?? BELEG_ART_NAMEN[art]} />)}
+      {zahlteil && !("fehler" in zahlteil) && (
+        <div className="karte mt-6 overflow-x-auto p-0">
+          <Zahlteil z={zahlteil} />
         </div>
       )}
 
+
       {bearbeiten && (
-        <>
-          <h2 className="mt-8 mb-3 text-lg font-semibold">Position hinzufügen</h2>
+        <div className="mt-6 grid gap-6">
+          <Karte titel="Position hinzufügen">
           <PositionFormular belegId={b.id} artikel={artikel.filter((a) => a.aktiv).map((a) => ({ id: a.id, nummer: a.nummer, bezeichnung: a.bezeichnung, einheit: a.einheit }))} />
-          <h2 className="mt-8 mb-3 text-lg font-semibold">Kopf und Texte</h2>
+          </Karte>
+          <Karte titel="Kopf und Texte">
           <KopfFormular
             belegId={b.id}
             titel={b.titel}
@@ -152,8 +160,9 @@ export default async function Beleg({ params }: { params: Promise<{ id: string }
             schluss={b.schluss ?? ""}
             rabatt={b.rabattBp ? (b.rabattBp / 100).toFixed(2) : ""}
           />
-          <div className="mt-8"><AbschliessenFormular belegId={b.id} /></div>
-        </>
+          </Karte>
+          <div className="flex justify-end"><AbschliessenFormular belegId={b.id} /></div>
+        </div>
       )}
     </Rahmen>
   );

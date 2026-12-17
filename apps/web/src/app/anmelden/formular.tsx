@@ -10,11 +10,11 @@ export function AnmeldeFormular({ microsoft }: { microsoft: boolean }) {
   const [laeuft, setLaeuft] = useState(false);
 
   return (
-    <div className="mt-8 flex flex-col gap-8">
+    <div className="flex flex-col gap-6">
       {microsoft && (
         <button
           type="button"
-          className="rounded-md bg-neutral-900 px-4 py-2 text-white"
+          data-primaer className="w-full py-2"
           onClick={() => authClient.signIn.social({ provider: "microsoft", callbackURL: "/" })}
         >
           Mit Microsoft 365 anmelden (Büro)
@@ -37,12 +37,12 @@ export function AnmeldeFormular({ microsoft }: { microsoft: boolean }) {
         }}
       >
         <p className="text-sm text-neutral-600">{microsoft ? "Oder mit Benutzername (Montage):" : "Anmeldung mit Benutzername:"}</p>
-        <input name="benutzername" autoComplete="username" placeholder="Benutzername" required className="rounded-md border px-3 py-2" />
-        <input name="passwort" type="password" autoComplete="current-password" placeholder="Passwort" required className="rounded-md border px-3 py-2" />
-        <button type="submit" disabled={laeuft} className="rounded-md border px-4 py-2">
+        <input name="benutzername" autoComplete="username" placeholder="Benutzername" required />
+        <input name="passwort" type="password" autoComplete="current-password" placeholder="Passwort" required />
+        <button type="submit" disabled={laeuft} className="mt-1 py-2">
           Anmelden
         </button>
-        {fehler && <p className="text-sm text-red-700">{fehler}</p>}
+        {fehler && <p role="alert" className="text-sm text-red-600">{fehler}</p>}
       </form>
     </div>
   );

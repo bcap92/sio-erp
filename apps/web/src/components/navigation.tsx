@@ -1,7 +1,5 @@
-import { BEREICH_NAMEN, ROLLEN_NAMEN, darf, sichtbareBereiche, type Bereich, type Rolle } from "@sio/rechte";
-import Link from "next/link";
-
-const LINK = "rounded-md px-3 py-2 text-sm text-neutral-700 hover:bg-neutral-100";
+import { BEREICH_NAMEN, darf, sichtbareBereiche, type Bereich, type Rolle } from "@sio/rechte";
+import { NavListe, type NavGruppe } from "./nav-liste";
 
 /** Bereiche, die schon Seiten haben; die übrigen folgen in späteren Etappen. */
 function links(rollen: readonly Rolle[], b: Bereich): { href: string; text: string }[] | null {
@@ -23,26 +21,18 @@ function links(rollen: readonly Rolle[], b: Bereich): { href: string; text: stri
 
 export function Navigation({ rollen }: { rollen: readonly Rolle[] }) {
   const bereiche = sichtbareBereiche(rollen);
-  return (
-    <nav aria-label="Hauptnavigation" className="flex flex-col gap-1">
-      <p className="mb-2 text-xs text-neutral-500">Rolle: {rollen.map((r) => ROLLEN_NAMEN[r]).join(", ")}</p>
-      <Link href="/" className={LINK}>
-        Übersicht
-      </Link>
-      {bereiche.flatMap((b) => {
-        const l = links(rollen, b);
-        if (!l)
-          return [
-            <span key={b} className="rounded-md px-3 py-2 text-sm text-neutral-400" title="folgt in einer späteren Etappe">
-              {BEREICH_NAMEN[b]}
-            </span>,
-          ];
-        return l.map((x) => (
-          <Link key={x.href} href={x.href} className={LINK}>
-            {x.text}
-          </Link>
-        ));
-      })}
-    </nav>
-  );
+  const arbeit: NavGruppe = { titel: null, eintraege: [{ href: "/", text: "Übersicht" }] };
+  const spaeter: NavGruppe = { titel: "Folgt", eintraege: [] };
+  let verwaltung: NavGruppe | null = null;
+  for (const b of bereiche) {
+    const l = links(rollen, b);
+    if (!l) {
+      spaeter.eintraege.push({ href: null, text: BEREICH_NAMEN[b] });
+      continue;
+    }
+    if (b === "einstellungen") verwaltung = { titel: "Verwaltung", eintraege: l };
+    else arbeit.eintraege.push(...l);
+  }
+  const gruppen = [arbeit, verwaltung, spaeter.eintraege.length ? spaeter : null].filter((g): g is NavGruppe => g !== null);
+  return <NavListe gruppen={gruppen} />;
 }

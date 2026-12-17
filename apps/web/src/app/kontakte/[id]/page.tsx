@@ -74,7 +74,7 @@ export default async function Kontakt({ params }: { params: Promise<{ id: string
       <section className="mt-10">
         <div className="flex items-center gap-4">
           <h2 className="text-lg font-semibold">Projekte</h2>
-          {bearbeiten && k.aktiv && <Link href={neuesProjekt} className="rounded-md border px-3 py-1 text-sm">Neues Projekt</Link>}
+          {bearbeiten && k.aktiv && <Link href={neuesProjekt}>Neues Projekt</Link>}
         </div>
         {projekte.length === 0 ? (
           <p className="mt-2 text-sm text-neutral-500">Noch keine Projekte.</p>
@@ -95,7 +95,7 @@ export default async function Kontakt({ params }: { params: Promise<{ id: string
           <div className="flex items-center gap-4">
             <h2 className="text-lg font-semibold">Ansprechpersonen</h2>
             {bearbeiten && (
-              <Link href={`/kontakte/neu?art=person&firma=${k.id}`} className="rounded-md border px-3 py-1 text-sm">Person hinzufügen</Link>
+              <Link href={`/kontakte/neu?art=person&firma=${k.id}`}>Person hinzufügen</Link>
             )}
           </div>
           {k.personen.length === 0 ? (
