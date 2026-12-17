@@ -66,6 +66,7 @@ export default async function Monatsabschluss({ searchParams }: { searchParams: 
                 <td className="pr-3 text-neutral-600">{absenzTageText(p.absenzTage)}</td>
                 <td className="pr-5">
                   <div className="flex flex-col items-end gap-1">
+                    <a href={`/zeit/pdf?monat=${b.monat}&person=${encodeURIComponent(p.id)}`} target="_blank" rel="noopener" className="text-xs">PDF</a>
                     {p.status === "bestaetigt" && p.id !== sitzung.benutzerId && <Freigeben benutzerId={p.id} monat={b.monat} />}
                     {p.status !== "offen" && verwalten && <Oeffnen benutzerId={p.id} monat={b.monat} />}
                   </div>

@@ -65,6 +65,7 @@ export default async function ZeitPerson({ params, searchParams }: { params: Pro
           {b.monat < heute.slice(0, 7) && <MonatStatus status={abschluss?.status ?? "offen"} />}
           {abschluss?.status === "bestaetigt" && id !== sitzung.benutzerId && darfAbsenzFreigeben(sitzung.rollen) && <Freigeben benutzerId={id} monat={b.monat} />}
           {abschluss && verwalten && <Oeffnen benutzerId={id} monat={b.monat} />}
+          <a href={`/zeit/pdf?monat=${b.monat}&person=${encodeURIComponent(id)}`} target="_blank" rel="noopener" className="text-sm">PDF</a>
           <MonatNavigation basis={`/zeit/mitarbeitende/${id}`} b={b} />
         </div>
       </div>

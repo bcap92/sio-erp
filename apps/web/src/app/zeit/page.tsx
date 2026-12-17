@@ -51,7 +51,10 @@ export default async function MeineZeit({ searchParams }: { searchParams: Promis
       </div>
       <div className="mb-3 flex items-center justify-between">
         <h2 className="text-lg font-semibold">Monat</h2>
-        <MonatNavigation basis="/zeit" b={b} />
+        <div className="flex items-center gap-4">
+          <a href={`/zeit/pdf?monat=${b.monat}`} target="_blank" rel="noopener" className="text-sm">PDF</a>
+          <MonatNavigation basis="/zeit" b={b} />
+        </div>
       </div>
       {vorbei && modelle.length > 0 && (
         <div className="karte mb-4 flex flex-wrap items-center justify-between gap-3">
