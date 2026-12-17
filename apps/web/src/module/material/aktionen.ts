@@ -1,6 +1,6 @@
 "use server";
 
-import { CI40_VORGABEWERTE, chfZuRappen } from "@sio/cover";
+import { CI40_VORGABEWERTE, COVER_VORGABEN, chfZuRappen } from "@sio/cover";
 import type { Db } from "@sio/db";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
@@ -78,7 +78,7 @@ export async function vorgabeSpeichern(_v: AktionsStatus, form: FormData): Promi
 export async function ci40VorgabenEinspielen(_v: AktionsStatus): Promise<AktionsStatus> {
   const s = await aktuelleSitzung();
   if (!s) return NICHT_ANGEMELDET;
-  const e = await vorgabenEinspielen(db as unknown as Db, { id: s.benutzerId, rollen: s.rollen }, CI40_VORGABEWERTE, heute());
+  const e = await vorgabenEinspielen(db as unknown as Db, { id: s.benutzerId, rollen: s.rollen }, [...CI40_VORGABEWERTE, ...COVER_VORGABEN], heute());
   revalidatePath("/verwaltung/vorgaben");
   return e.ok ? { meldung: `${e.wert} Vorgabewerte eingespielt.` } : { fehler: e.fehler };
 }

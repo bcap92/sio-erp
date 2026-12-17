@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { Status } from "@/components/status";
-import { systemSichern, type CoverStatus } from "@/module/cover/aktionen";
+import { ci40TeileEinspielen, systemSichern, type CoverStatus } from "@/module/cover/aktionen";
 
 export interface Teil {
   artikelId: string;
@@ -58,6 +58,16 @@ export function SystemFormular({ s, glasleisten, laufprofile, glastypen }: { s: 
         <button type="submit" disabled={laeuft}>{s ? "Speichern" : "System anlegen"}</button>
         <Status s={status} />
       </div>
+    </form>
+  );
+}
+
+export function Ci40Formular() {
+  const [status, aktion, laeuft] = useActionState(ci40TeileEinspielen, leer);
+  return (
+    <form action={aktion} className="flex flex-wrap items-center gap-4">
+      <button type="submit" data-neutral disabled={laeuft}>Teile aus Ci40 übernehmen</button>
+      <Status s={status} />
     </form>
   );
 }

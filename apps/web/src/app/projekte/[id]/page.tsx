@@ -8,10 +8,12 @@ import { BELEG_STATUS_TON, Etikett, Felder, Karte, PROJEKT_STATUS_TON, Seitenkop
 import { db } from "@/lib/db";
 import { aktuelleSitzung } from "@/lib/sitzung";
 import { BELEG_ART_NAMEN, BELEG_STATUS_NAMEN, belegeZuProjekt } from "@/module/belege/belege";
+import { anlagenZuProjekt, darfAnlageBearbeiten, darfAnlageLesen } from "@/module/cover/anlage";
 import { kontakteAuswahl } from "@/module/kontakte/kontakte";
 import { PROJEKT_ROLLEN, PROJEKT_ROLLEN_NAMEN, PROJEKT_STATUS, PROJEKT_STATUS_NAMEN, projektLesen } from "@/module/projekte/projekte";
 import { mitarbeitendeAuswahl } from "@/module/verwaltung/benutzer";
 import { OfferteNeuFormular } from "../../belege/formulare";
+import { AnlageSkizze } from "../../cover/skizze";
 import { ProjektFormular, StatusFormular } from "../formular";
 
 export const dynamic = "force-dynamic";
@@ -27,6 +29,8 @@ export default async function Projekt({ params }: { params: Promise<{ id: string
   const belegeLesen = darf(sitzung.rollen, "belege", "lesen");
   const preise = darfPreiseSehen(sitzung.rollen);
   const belege = belegeLesen ? await belegeZuProjekt(db as unknown as Db, p.id, preise) : [];
+  const anlagenLesen = darfAnlageLesen(sitzung.rollen);
+  const anlagen = anlagenLesen ? await anlagenZuProjekt(db as unknown as Db, p.id) : [];
   const [kontakte, fachpartner, mitarbeitende] = bearbeiten
     ? await Promise.all([kontakteAuswahl(db as unknown as Db), kontakteAuswahl(db as unknown as Db, "fachpartner"), mitarbeitendeAuswahl(db as unknown as Db)])
     : [[], [], []];
@@ -112,6 +116,30 @@ export default async function Projekt({ params }: { params: Promise<{ id: string
                 ))}
               </tbody>
             </table>
+          )}
+        </Karte>
+      )}
+
+      {anlagenLesen && (
+        <Karte
+          titel="COVER-Anlagen"
+          className="mt-6"
+          aktion={darfAnlageBearbeiten(sitzung.rollen) && <Link href={`/projekte/${p.id}/cover/neu`} className="rounded-full bg-sio-dunkel px-4 py-1.5 text-sm font-medium text-white no-underline shadow-sm hover:bg-sio-dunkel-hover hover:text-white">Neue Anlage</Link>}
+        >
+          {anlagen.length === 0 ? (
+            <p className="text-sm text-neutral-500">Noch keine COVER-Anlage erfasst.</p>
+          ) : (
+            <ul className="flex flex-col divide-y divide-neutral-100">
+              {anlagen.map((a) => (
+                <li key={a.id} className="flex items-center gap-4 py-3">
+                  <AnlageSkizze eingabe={a.eingabe} klein />
+                  <div className="flex flex-col">
+                    <Link href={`/projekte/${p.id}/cover/${a.id}`} className="font-medium no-underline">{a.bezeichnung}</Link>
+                    <span className="text-sm text-neutral-600">{`${a.systemName} · ${a.glastyp} · ${a.kurztext}`}</span>
+                  </div>
+                </li>
+              ))}
+            </ul>
           )}
         </Karte>
       )}

@@ -96,6 +96,14 @@
   "wert": "0"
  },
  {
+  "schluessel": "cover.ci40_12",
+  "bereich": "cover_technik",
+  "bezeichnung": "Einstandsmass für Anschlagbock bei Festelement",
+  "einheit": "mm",
+  "herkunft": "Ci40-Datenbank C2025Innovator (Export 17.12.2026), ungeprüft",
+  "wert": "25"
+ },
+ {
   "schluessel": "cover.ci40_13",
   "bereich": "cover_technik",
   "bezeichnung": "Schenkellänge Anschlagbock Ecke 90°",
@@ -526,5 +534,69 @@
   "einheit": null,
   "herkunft": "Ci40 Vorgabewert 81 (Protokoll 24.10.2026), ungeprüft",
   "wert": "0.7"
+ },
+ {
+  "schluessel": "cover.ci40_165",
+  "bereich": "cover_technik",
+  "bezeichnung": "Spezifisches Gewicht Glas",
+  "einheit": "kg/m³",
+  "herkunft": "Ci40-Datenbank C2025Innovator (Export 17.12.2026), ungeprüft",
+  "wert": "2500"
+ },
+ {
+  "schluessel": "cover.ci40_169",
+  "bereich": "cover_technik",
+  "bezeichnung": "Konuswert am Anschlagbock",
+  "einheit": null,
+  "herkunft": "Ci40-Datenbank C2025Innovator (Export 17.12.2026), ungeprüft",
+  "wert": "1"
+ },
+ {
+  "schluessel": "cover.ci40_174",
+  "bereich": "cover_technik",
+  "bezeichnung": "Mindestabstand zwischen 2. und 3. Modul",
+  "einheit": "mm",
+  "herkunft": "Ci40-Datenbank C2025Innovator (Export 17.12.2026), ungeprüft",
+  "wert": "100"
+ },
+ {
+  "schluessel": "cover.ci40_176",
+  "bereich": "cover_technik",
+  "bezeichnung": "Glasgewicht höchstens für Kunststoff-Modul",
+  "einheit": "kg",
+  "herkunft": "Ci40-Datenbank C2025Innovator (Export 17.12.2026), ungeprüft",
+  "wert": "55"
+ },
+ {
+  "schluessel": "cover.ci40_178",
+  "bereich": "cover_technik",
+  "bezeichnung": "Breite, ab der handgeklebt wird",
+  "einheit": "mm",
+  "herkunft": "Ci40-Datenbank C2025Innovator (Export 17.12.2026), ungeprüft",
+  "wert": "800"
+ },
+ {
+  "schluessel": "cover.ci40_179",
+  "bereich": "cover_technik",
+  "bezeichnung": "Mindesthöhe für automatische Glasmontage",
+  "einheit": "mm",
+  "herkunft": "Ci40-Datenbank C2025Innovator (Export 17.12.2026), ungeprüft",
+  "wert": "1000"
+ },
+ {
+  "schluessel": "cover.ci40_181",
+  "bereich": "cover_technik",
+  "bezeichnung": "Distanz für erstes Modul (54.4)",
+  "einheit": "mm",
+  "herkunft": "Ci40-Datenbank C2025Innovator (Export 17.12.2026), ungeprüft",
+  "wert": "127"
+ },
+ {
+  "schluessel": "cover.ci40_182",
+  "bereich": "cover_technik",
+  "bezeichnung": "Distanz für erstes Modul (95.2)",
+  "einheit": "mm",
+  "herkunft": "Ci40-Datenbank C2025Innovator (Export 17.12.2026), ungeprüft",
+  "wert": "127"
  }
 ]

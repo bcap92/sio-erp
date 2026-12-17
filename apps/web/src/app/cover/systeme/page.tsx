@@ -7,7 +7,8 @@ import { Karte, Seitenkopf } from "@/components/ui";
 import { db } from "@/lib/db";
 import { aktuelleSitzung } from "@/lib/sitzung";
 import { darfProduktstammBearbeiten, systeme, teileDerArt } from "@/module/cover/produktstamm";
-import { SystemFormular } from "./formular";
+import { Ci40Formular, SystemFormular } from "./formular";
+import { CI40_TEILE } from "@sio/cover";
 
 export const dynamic = "force-dynamic";
 
@@ -36,6 +37,16 @@ export default async function CoverSysteme() {
           ) : (
             <SystemFormular s={null} glasleisten={glasleisten} laufprofile={laufprofile} glastypen={glastypen} />
           )}
+        </Karte>
+      )}
+      {bearbeiten && (
+        <Karte titel="Startwerte aus Ci40" className="mb-6">
+          <p className="mb-3 text-sm text-neutral-600">
+            Legt {CI40_TEILE.filter((t) => t.art === "laufprofil").length} Laufprofile, {CI40_TEILE.filter((t) => t.art === "glasleiste").length} Glasleistenprofile und{" "}
+            {CI40_TEILE.filter((t) => t.art === "glastyp").length} Glastypen aus den Ci40-Stammdaten als Artikel mit ihren technischen Massen an. Bestehende Artikel und bereits
+            erfasste Masse bleiben unverändert. Die Werte sind ein Startpunkt und müssen geprüft werden; Systeme legst du danach selbst an.
+          </p>
+          <Ci40Formular />
         </Karte>
       )}
       {liste.length === 0 && <p className="text-sm text-neutral-500">Noch keine Systeme erfasst.</p>}

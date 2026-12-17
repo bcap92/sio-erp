@@ -3,9 +3,11 @@
 import { eigenschaftLesen, teilArt } from "@sio/cover";
 import type { Db } from "@sio/db";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { aktuelleSitzung } from "@/lib/sitzung";
-import { coverTeilSetzen, systemSpeichern } from "./produktstamm";
+import { anlageLoeschen, anlageSpeichern } from "./anlage";
+import { ci40TeileUebernehmen, coverTeilSetzen, systemSpeichern } from "./produktstamm";
 
 export interface CoverStatus {
   meldung?: string;
@@ -65,4 +67,56 @@ export async function systemSichern(v: CoverStatus, form: FormData): Promise<Cov
   });
   revalidatePath("/cover/systeme");
   return r.ok ? { meldung: id ? "Gespeichert." : "System angelegt.", versuch } : { fehler: r.fehler, werte: werteAus(form), versuch };
+}
+
+/** COVER-Anlage speichern (C2). Seiten und Paneele kommen als JSON im Feld «eingabe». */
+export async function anlageSichern(v: CoverStatus, form: FormData): Promise<CoverStatus> {
+  const w = await wer();
+  if (!w) return { fehler: "Nicht angemeldet." };
+  const versuch = (v.versuch ?? 0) + 1;
+  const id = text(form, "id");
+  const projektId = text(form, "projektId");
+  let eingabe: unknown = null;
+  try {
+    eingabe = JSON.parse(text(form, "eingabe"));
+  } catch {
+    eingabe = null;
+  }
+  const r = await anlageSpeichern(db as unknown as Db, w, {
+    ...(id ? { id } : {}),
+    projektId,
+    bezeichnung: text(form, "bezeichnung"),
+    systemId: text(form, "systemId"),
+    glastypId: text(form, "glastypId"),
+    oberflaeche: text(form, "oberflaeche"),
+    bemerkung: text(form, "bemerkung"),
+    eingabe,
+  });
+  if (!r.ok) return { fehler: r.fehler, werte: werteAus(form), versuch };
+  revalidatePath(`/projekte/${projektId}`);
+  if (!id) redirect(`/projekte/${projektId}/cover/${r.wert.id}`);
+  revalidatePath(`/projekte/${projektId}/cover/${id}`);
+  return { meldung: "Gespeichert.", werte: werteAus(form), versuch };
+}
+
+export async function anlageEntfernen(v: CoverStatus, form: FormData): Promise<CoverStatus> {
+  const w = await wer();
+  if (!w) return { fehler: "Nicht angemeldet." };
+  const r = await anlageLoeschen(db as unknown as Db, w, text(form, "id"));
+  if (!r.ok) return { fehler: r.fehler };
+  revalidatePath(`/projekte/${r.wert.projektId}`);
+  redirect(`/projekte/${r.wert.projektId}`);
+}
+
+/** Laufprofile, Glasleisten und Glastypen aus den Ci40-Stammdaten übernehmen (fehlende Artikel anlegen). */
+export async function ci40TeileEinspielen(v: CoverStatus): Promise<CoverStatus> {
+  const w = await wer();
+  if (!w) return { fehler: "Nicht angemeldet." };
+  const versuch = (v.versuch ?? 0) + 1;
+  const r = await ci40TeileUebernehmen(db as unknown as Db, w);
+  revalidatePath("/cover/systeme");
+  revalidatePath("/material/artikel");
+  if (!r.ok) return { fehler: r.fehler, versuch };
+  const { angelegt, ergaenzt, unveraendert } = r.wert;
+  return { meldung: `${angelegt.length} Artikel angelegt, ${ergaenzt.length} ergänzt, ${unveraendert.length} unverändert.`, versuch };
 }
