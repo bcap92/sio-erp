@@ -7,7 +7,11 @@ Neues All-in-One-System der SIO AG: Auftragsabwicklung, COVER, Materialwirtschaf
 - Offene Fragen: [`docs/offene-fragen.md`](docs/offene-fragen.md)
 - Regeln für die Entwicklung mit Claude: [`CLAUDE.md`](CLAUDE.md)
 
-## Lokal starten
+## App lokal testen
+
+Mit Docker Desktop: siehe [`docs/lokal-testen.md`](docs/lokal-testen.md).
+
+## Entwickeln
 
 ```bash
 pnpm install
