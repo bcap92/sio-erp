@@ -1,4 +1,4 @@
-import { PANEEL_MAX_BREITE, anlageAusJson, anlageKurztext, anlagePruefen, type AnlageEingabe } from "@sio/cover";
+import { KORREKTUR_JE_STOSS, PANEEL_MAX_BREITE, anlageAusJson, anlageKurztext, anlagePruefen, type AnlageEingabe, type AnlageRegeln } from "@sio/cover";
 import { coverAnlage, coverSystem, coverSystemGlas, coverTeil, protokoll, type Db } from "@sio/db";
 import { darf } from "@sio/rechte";
 import { and, asc, eq, inArray } from "drizzle-orm";
@@ -30,6 +30,23 @@ export async function paneelMaxBreite(db: Db): Promise<number | null> {
   } catch {
     return null;
   }
+}
+
+/**
+ * Regeln für Aufteilung und Prüfung aus dem Vorgabestamm; bei fehlender Vorgabe der Name für die Meldung
+ * (keine stillen Standardwerte, CLAUDE.md Regel 9).
+ */
+export async function anlageRegeln(db: Db): Promise<{ ok: true; regeln: AnlageRegeln } | { ok: false; fehlt: string }> {
+  const max = await paneelMaxBreite(db);
+  if (max === null || max <= 0) return { ok: false, fehlt: "Paneelbreite höchstens" };
+  let korrektur: number | null;
+  try {
+    korrektur = await vorgabeMassLesen(db, KORREKTUR_JE_STOSS);
+  } catch {
+    korrektur = null;
+  }
+  if (korrektur === null || korrektur < 0) return { ok: false, fehlt: "Korrektur Länge je Elementstoss" };
+  return { ok: true, regeln: { paneelMaxBreite: max, korrekturJeStoss: korrektur } };
 }
 
 export interface AnlageSpeichernEingabe {
@@ -97,9 +114,9 @@ export async function anlageSpeichern(db: Db, wer: Ausfuehrend, e: AnlageSpeiche
 
   const eingabe = anlageAusJson(e.eingabe);
   if (!eingabe) return { ok: false, fehler: "Eingabe der Seiten ist unvollständig." };
-  const max = await paneelMaxBreite(db);
-  if (max === null || max <= 0) return { ok: false, fehler: "Vorgabewert «Paneelbreite höchstens» fehlt. Der Administrator spielt ihn unter Vorgabewerte ein." };
-  const fehler = anlagePruefen(eingabe, { paneelMaxBreite: max });
+  const r = await anlageRegeln(db);
+  if (!r.ok) return { ok: false, fehler: `Vorgabewert «${r.fehlt}» fehlt. Der Administrator spielt ihn unter Vorgabewerte ein.` };
+  const fehler = anlagePruefen(eingabe, r.regeln);
   if (fehler.length) return { ok: false, fehler: fehler.join(" ") };
 
   const werte = {

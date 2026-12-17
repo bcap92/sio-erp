@@ -41,14 +41,26 @@ export interface SeiteEingabe {
   wandRechts: number | null;
   /** zusätzlicher Abstand zur Wand in Zehntelmillimetern (nur mit Wandanschluss) */
   wandabstand: number | null;
+  /**
+   * Korrektur Länge je Elementstoss in Zehntelmillimetern für diese Seite; null = Vorgabe aus dem Vorgabestamm
+   * (Burak 17.12.2026: optional anpassbar).
+   */
+  korrekturJeStoss: number | null;
   aufteilung: Aufteilung;
   paneele: PaneelEingabe[];
+}
+
+/** Korrektur je Elementstoss, die für eine Seite gilt: eigener Wert oder Vorgabe. */
+export function stossKorrektur(s: Pick<SeiteEingabe, "korrekturJeStoss">, regeln: Pick<AnlageRegeln, "korrekturJeStoss">): number {
+  return s.korrekturJeStoss ?? regeln.korrekturJeStoss;
 }
 
 /** Regeln aus dem Vorgabestamm, die die Prüfung braucht. */
 export interface AnlageRegeln {
   /** höchste Paneelbreite in Zehntelmillimetern (Vorgabe cover.paneel_max_breite) */
   paneelMaxBreite: number;
+  /** Korrektur Länge je Elementstoss in Zehntelmillimetern (Vorgabe cover.korrektur_je_stoss) */
+  korrekturJeStoss: number;
 }
 
 /**
@@ -56,10 +68,23 @@ export interface AnlageRegeln {
  * Höchstbreite wird. Gerechnet auf der eingegebenen Seitenlänge (Aussenmass); Abzüge für Profile, Fugen und Ecken
  * kommen mit C3.
  */
-export function paneelAnzahlAutomatisch(laenge: number, fixBreiten: number[], maxBreite: number): number {
-  const rest = laenge - fixBreiten.reduce((a, b) => a + b, 0);
-  const frei = rest > 0 && maxBreite > 0 ? Math.ceil(rest / maxBreite) : 0;
-  return Math.max(1, fixBreiten.length + frei);
+export function paneelAnzahlAutomatisch(laenge: number, fixBreiten: number[], maxBreite: number, korrekturJeStoss: number): number {
+  const fixSumme = fixBreiten.reduce((a, b) => a + b, 0);
+  if (!(maxBreite > 0) || laenge - fixSumme <= 0) return Math.max(1, fixBreiten.length);
+  // jedes weitere Paneel bringt einen Stoss mehr; kleinste Anzahl, bei der kein freies Paneel zu breit wird
+  for (let frei = 1; frei <= ANLAGE_GRENZEN.paneeleJeSeite; frei++) {
+    const n = fixBreiten.length + frei;
+    if (aufteilLaenge(laenge, n, korrekturJeStoss) - fixSumme <= frei * maxBreite) return n;
+  }
+  return fixBreiten.length + ANLAGE_GRENZEN.paneeleJeSeite;
+}
+
+/**
+ * Länge, die auf die Paneele aufgeteilt wird: Seitenlänge minus Korrektur je Elementstoss × (Anzahl − 1)
+ * (Burak 17.12.2026). Weitere Abzüge (Überstand GRP, Ecken): offene Fragen 36 und 39.
+ */
+export function aufteilLaenge(laenge: number, anzahlPaneele: number, korrekturJeStoss: number): number {
+  return laenge - Math.max(0, anzahlPaneele - 1) * korrekturJeStoss;
 }
 
 /**
@@ -130,6 +155,8 @@ export function anlagePruefen(a: AnlageEingabe, regeln: AnlageRegeln): string[] 
       if (!ganz(s.wandabstand) || s.wandabstand < 0) f.push(`${n}: Wandabstand ist ungültig.`);
       else if (s.wandLinks === null && s.wandRechts === null) f.push(`${n}: Wandabstand nur mit Wandanschluss.`);
     }
+    const korrekturOk = s.korrekturJeStoss === null || (ganz(s.korrekturJeStoss) && s.korrekturJeStoss >= 0);
+    if (!korrekturOk) f.push(`${n}: Korrektur je Stoss ist ungültig (mm, ab 0, höchstens eine Nachkommastelle).`);
     if (!Array.isArray(s.paneele) || s.paneele.length === 0) f.push(`${n}: mindestens ein Paneel.`);
     else if (s.paneele.length > ANLAGE_GRENZEN.paneeleJeSeite) f.push(`${n}: höchstens ${ANLAGE_GRENZEN.paneeleJeSeite} Paneele.`);
     else {
@@ -141,7 +168,7 @@ export function anlagePruefen(a: AnlageEingabe, regeln: AnlageRegeln): string[] 
         if (!p.fluegel && p.oeffnet !== null) f.push(`${pn}: Öffnungsrichtung nur bei einem Öffnungsflügel.`);
       });
       const fixOk = s.paneele.every((p) => p.fixBreite === null || (ganz(p.fixBreite) && p.fixBreite > 0));
-      if (fixOk && ganz(s.laenge) && s.laenge > 0) aufteilungPruefen(s, n, regeln, f);
+      if (fixOk && korrekturOk && ganz(s.laenge) && s.laenge > 0) aufteilungPruefen(s, n, regeln, f);
     }
   });
   return f;
@@ -154,13 +181,13 @@ function aufteilungPruefen(s: SeiteEingabe, n: string, regeln: AnlageRegeln, f: 
     return;
   }
   if (s.aufteilung === "automatisch") {
-    const soll = paneelAnzahlAutomatisch(s.laenge, fix, regeln.paneelMaxBreite);
+    const soll = paneelAnzahlAutomatisch(s.laenge, fix, regeln.paneelMaxBreite, stossKorrektur(s, regeln));
     if (s.paneele.length !== soll) {
       f.push(`${n}: bei automatischer Aufteilung gehören ${soll} Paneele dazu, erfasst sind ${s.paneele.length}.`);
       return;
     }
   }
-  const b = paneelBreiten(s.laenge, s.paneele);
+  const b = paneelBreiten(aufteilLaenge(s.laenge, s.paneele.length, stossKorrektur(s, regeln)), s.paneele);
   if (!b) {
     f.push(
       fix.length === s.paneele.length
@@ -203,6 +230,7 @@ export function anlageAusJson(roh: unknown): AnlageEingabe | null {
       wandLinks: zahlOderNull(x.wandLinks),
       wandRechts: zahlOderNull(x.wandRechts),
       wandabstand: zahlOderNull(x.wandabstand),
+      korrekturJeStoss: zahlOderNull(x.korrekturJeStoss),
       // Anlagen aus der ersten Fassung (vor 17.12.2026) hatten nur eine Anzahl
       aufteilung: (x.aufteilung ?? "anzahl") as Aufteilung,
       paneele,

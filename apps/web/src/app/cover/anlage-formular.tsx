@@ -4,7 +4,10 @@ import {
   eigenschaftLesen,
   eigenschaftText,
   paneelAnzahlAutomatisch,
+  aufteilLaenge,
+  stossKorrektur,
   paneelBreiten,
+  type AnlageRegeln,
   type AnlageEingabe,
   type Aufteilung,
   type FluegelRichtung,
@@ -51,6 +54,8 @@ interface SeiteText {
   wandLinks: string;
   wandRechts: string;
   wandabstand: string;
+  /** Korrektur je Stoss (mm); leer = Vorgabewert */
+  korrektur: string;
   aufteilung: Aufteilung;
   paneele: PaneelText[];
 }
@@ -68,7 +73,7 @@ const UNGUELTIGER_KNICK = 99999;
 const mmText = (zehntel: number) => `${eigenschaftText("mm", zehntel)} mm`;
 
 const neuesPaneel = (): PaneelText => ({ bewegung: "fest", fluegel: false, oeffnet: null, fix: "" });
-const neueSeite = (): SeiteText => ({ laenge: "", winkel: "90", wandLinks: "", wandRechts: "", wandabstand: "", aufteilung: "automatisch", paneele: [neuesPaneel()] });
+const neueSeite = (): SeiteText => ({ laenge: "", winkel: "90", wandLinks: "", wandRechts: "", wandabstand: "", korrektur: "", aufteilung: "automatisch", paneele: [neuesPaneel()] });
 
 /** Fixmass eines Paneels in Zehntelmillimetern, null wenn frei oder ungültig. */
 const fixWert = (p: PaneelText) => {
@@ -86,12 +91,13 @@ function aufAnzahl(paneele: PaneelText[], n: number): PaneelText[] {
 }
 
 /** Bei automatischer Aufteilung die Anzahl nach Länge und Fixmassen nachführen. */
-function abgleichen(s: SeiteText, maxBreite: number): SeiteText {
+function abgleichen(s: SeiteText, regeln: AnlageRegeln): SeiteText {
   if (s.aufteilung !== "automatisch") return s;
   const laenge = zuZahl(s.laenge, "mm");
-  if (laenge === null || laenge <= 0) return s;
+  const eigen = zuZahl(s.korrektur, "mm");
+  if (laenge === null || laenge <= 0 || (eigen !== null && eigen < 0)) return s;
   const fix = s.paneele.map(fixWert).filter((x): x is number => x !== null);
-  return { ...s, paneele: aufAnzahl(s.paneele, paneelAnzahlAutomatisch(laenge, fix, maxBreite)) };
+  return { ...s, paneele: aufAnzahl(s.paneele, paneelAnzahlAutomatisch(laenge, fix, regeln.paneelMaxBreite, eigen ?? regeln.korrekturJeStoss)) };
 }
 
 function eingabeAus(hoehe: string, seiten: SeiteText[]): AnlageEingabe {
@@ -106,6 +112,7 @@ function eingabeAus(hoehe: string, seiten: SeiteText[]): AnlageEingabe {
         wandLinks: erste ? zuZahl(s.wandLinks, "grad") : null,
         wandRechts: letzte ? zuZahl(s.wandRechts, "grad") : null,
         wandabstand: erste || letzte ? zuZahl(s.wandabstand, "mm") : null,
+        korrekturJeStoss: zuZahl(s.korrektur, "mm"),
         aufteilung: s.aufteilung,
         paneele: s.paneele.map((p) => ({ bewegung: p.bewegung, fixBreite: zuZahl(p.fix, "mm"), fluegel: p.fluegel, oeffnet: p.fluegel ? (p.oeffnet ?? "innen") : null })),
       };
@@ -127,7 +134,7 @@ function Feld({ titel, wert, setzen, einheit, hilfe, breit = "w-28" }: { titel: 
   );
 }
 
-export function AnlageFormular({ projektId, systeme, start, maxBreite }: { projektId: string; systeme: SystemOption[]; start: AnlageStart | null; maxBreite: number }) {
+export function AnlageFormular({ projektId, systeme, start, regeln }: { projektId: string; systeme: SystemOption[]; start: AnlageStart | null; regeln: AnlageRegeln }) {
   const [status, aktion, laeuft] = useActionState(anlageSichern, leer);
   const [loeschStatus, loeschen, loeschLaeuft] = useActionState(anlageEntfernen, leer);
   const [systemId, setSystemId] = useState(start?.systemId ?? (systeme.length === 1 ? systeme[0]!.id : ""));
@@ -145,6 +152,7 @@ export function AnlageFormular({ projektId, systeme, start, maxBreite }: { proje
           wandLinks: zuText(s.wandLinks, "grad"),
           wandRechts: zuText(s.wandRechts, "grad"),
           wandabstand: zuText(s.wandabstand, "mm"),
+          korrektur: zuText(s.korrekturJeStoss, "mm"),
           aufteilung: s.aufteilung,
           paneele: s.paneele.map((p) => ({ bewegung: p.bewegung, fluegel: p.fluegel, oeffnet: p.oeffnet, fix: zuText(p.fixBreite, "mm") })),
         }))
@@ -165,12 +173,12 @@ export function AnlageFormular({ projektId, systeme, start, maxBreite }: { proje
     [system, glastypId],
   );
 
-  const seiteAendern = (i: number, f: (s: SeiteText) => SeiteText) => setSeiten((alt) => alt.map((s, j) => (j === i ? abgleichen(f(s), maxBreite) : s)));
+  const seiteAendern = (i: number, f: (s: SeiteText) => SeiteText) => setSeiten((alt) => alt.map((s, j) => (j === i ? abgleichen(f(s), regeln) : s)));
   const paneelAendern = (i: number, k: number, f: (p: PaneelText) => PaneelText) =>
     seiteAendern(i, (s) => ({ ...s, paneele: s.paneele.map((p, j) => (j === k ? f(p) : p)) }));
   const breitenVon = (i: number) => {
     const s = eingabe.seiten[i];
-    return s ? paneelBreiten(s.laenge, s.paneele) : null;
+    return s ? paneelBreiten(aufteilLaenge(s.laenge, s.paneele.length, stossKorrektur(s, regeln)), s.paneele) : null;
   };
 
   const si = auswahl ? auswahl.seite - 1 : -1;
@@ -270,7 +278,7 @@ export function AnlageFormular({ projektId, systeme, start, maxBreite }: { proje
               <p className="text-sm text-neutral-600">
                 {`${seiten.length} ${seiten.length === 1 ? "Seite" : "Seiten"}, ${seiten.reduce((n, s) => n + s.paneele.length, 0)} Paneele. Seite oder Paneel in der Struktur oder im 3D anklicken, um es zu bearbeiten.`}
               </p>
-              <p className="text-xs text-neutral-500">{`Automatische Aufteilung: Paneele höchstens ${mmText(maxBreite)} breit (Vorgabewert).`}</p>
+              <p className="text-xs text-neutral-500">{`Automatische Aufteilung: Paneele höchstens ${mmText(regeln.paneelMaxBreite)} breit; je Elementstoss werden ${mmText(regeln.korrekturJeStoss)} abgezogen (Vorgabewerte).`}</p>
             </>
           )}
 
@@ -287,12 +295,19 @@ export function AnlageFormular({ projektId, systeme, start, maxBreite }: { proje
                 {(si === 0 || si === seiten.length - 1) && (
                   <Feld titel="Wandabstand" einheit="mm" wert={seite.wandabstand} setzen={(v) => seiteAendern(si, (x) => ({ ...x, wandabstand: v }))} />
                 )}
+                <Feld
+                  titel="Korrektur je Stoss"
+                  einheit="mm"
+                  hilfe={`leer = Vorgabe ${mmText(regeln.korrekturJeStoss)}, wird je Elementstoss von der Länge abgezogen`}
+                  wert={seite.korrektur}
+                  setzen={(v) => seiteAendern(si, (x) => ({ ...x, korrektur: v }))}
+                />
               </div>
               <div className="flex flex-wrap items-end gap-3">
                 <label className="flex flex-col gap-1 text-sm">
                   Aufteilung
                   <select value={seite.aufteilung} onChange={(e) => seiteAendern(si, (x) => ({ ...x, aufteilung: e.target.value as Aufteilung }))}>
-                    <option value="automatisch">{`automatisch (max. ${eigenschaftText("mm", maxBreite)} mm)`}</option>
+                    <option value="automatisch">{`automatisch (max. ${eigenschaftText("mm", regeln.paneelMaxBreite)} mm)`}</option>
                     <option value="anzahl">Anzahl eingeben</option>
                   </select>
                 </label>
