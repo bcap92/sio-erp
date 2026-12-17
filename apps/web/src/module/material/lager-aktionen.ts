@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { aktuelleSitzung } from "@/lib/sitzung";
 import { mengeLesen } from "../belege/berechnung";
+import { zaehlungBuchen, type Zaehlung } from "./inventur";
 import { inventurBuchen, lagerBuchen } from "./lager";
 import { artikelLagerplatzSetzen, lagerplatzAktivSetzen, lagerplatzSpeichern } from "./lagerplaetze";
 
@@ -74,4 +75,24 @@ export async function lagerplatzUmschalten(_v: LagerStatus, form: FormData): Pro
   const e = await lagerplatzAktivSetzen(db as unknown as Db, w, text(form, "id"), form.get("aktiv") === "ja");
   revalidatePath("/material/lagerplaetze");
   return e.ok ? {} : { fehler: e.fehler };
+}
+
+/** Inventur: alle gezählten Zeilen der Zählliste auf einmal buchen (Felder «z:<lagerplatzId>:<artikelId>»). */
+export async function zaehlungSichern(v: LagerStatus, form: FormData): Promise<LagerStatus> {
+  const w = await wer();
+  if (!w) return NICHT_ANGEMELDET;
+  const versuch = (v.versuch ?? 0) + 1;
+  const zaehlungen: Zaehlung[] = [];
+  for (const [k, roh] of form.entries()) {
+    if (!k.startsWith("z:") || typeof roh !== "string" || roh.trim() === "") continue;
+    const [, lagerplatzId, artikelId] = k.split(":");
+    const menge = mengeLesen(roh);
+    if (menge === null || menge < 0) return { fehler: `Ungültige Menge «${roh}». Es wurde nichts gebucht.`, werte: werteAus(form), versuch };
+    zaehlungen.push({ lagerplatzId: lagerplatzId ?? "", artikelId: artikelId ?? "", istTausendstel: menge });
+  }
+  const e = await zaehlungBuchen(db as unknown as Db, w, zaehlungen, text(form, "bemerkung"));
+  revalidatePath("/material/lager");
+  revalidatePath("/material/inventur");
+  if (!e.ok) return { fehler: e.fehler, werte: werteAus(form), versuch };
+  return { meldung: `${e.wert.gezaehlt} Zeilen gezählt, ${e.wert.differenzen} Differenzen als Korrektur gebucht.`, versuch };
 }
