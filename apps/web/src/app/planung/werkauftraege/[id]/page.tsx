@@ -10,6 +10,7 @@ import { mengeText } from "@/module/belege/berechnung";
 import { kalenderwoche, montagDerWoche, stundenText, werkauftragLesen, wochePlus } from "@/module/planung/werkauftrag";
 import { WocheFormular } from "../formulare";
 import { projektLesen } from "@/module/projekte/projekte";
+import { istJeGang } from "@/module/zeit/auftragszeit";
 
 export const dynamic = "force-dynamic";
 const datumCh = (iso: string) => iso.replace(/^(\d{4})-(\d{2})-(\d{2})$/, "$3.$2.$1");
@@ -22,6 +23,8 @@ export default async function Werkauftrag({ params }: { params: Promise<{ id: st
   const w = await werkauftragLesen(db as unknown as Db, id);
   if (!w) notFound();
   const p = await projektLesen(db as unknown as Db, w.projektId);
+  const ist = await istJeGang(db as unknown as Db, w.gaenge.map((g) => g.id));
+  const istTotal = [...ist.values()].reduce((a, b) => a + b, 0);
   const belegeSehen = darf(sitzung.rollen, "belege", "lesen");
   const pflegen = darf(sitzung.rollen, "werkauftrag_planung", "bearbeiten");
   // Auswahl: diese Woche bis 39 Wochen voraus, dazu bereits gesetzte Wochen ausserhalb
@@ -48,7 +51,7 @@ export default async function Werkauftrag({ params }: { params: Promise<{ id: st
       />
       <div className="grid gap-4 sm:grid-cols-3">
         <Kennzahl titel="Liefertermin" wert={w.liefertermin ? datumCh(w.liefertermin) : "offen"} unter={w.liefertermin ? "aus der Auftragsbestätigung" : "an der AB noch nicht gesetzt"} />
-        <Kennzahl titel="Vorgabezeit total" wert={stundenText(w.vorgabeTotalSekunden)} unter={`${w.gaenge.length} Arbeitsgänge`} />
+        <Kennzahl titel="Vorgabezeit total" wert={stundenText(w.vorgabeTotalSekunden)} unter={`${w.gaenge.length} Arbeitsgänge · Ist bisher ${stundenText(istTotal)}`} />
         <Kennzahl titel="Produkte" wert={produkte.length} unter={[...jePlatz.entries()].map(([k, s]) => `${k} ${stundenText(s)}`).join(" · ") || "keine Arbeitsgänge"} />
       </div>
       <div className="karte mt-6 overflow-x-auto p-0">
@@ -59,16 +62,17 @@ export default async function Werkauftrag({ params }: { params: Promise<{ id: st
               <th className="pr-3">Arbeitsgang</th>
               <th className="pr-3">Arbeitsplatz</th>
               <th className="pr-3 text-right">Vorgabe</th>
+              <th className="pr-3 text-right">Ist</th>
               <th className="pr-5">Geplante Woche</th>
             </tr>
           </thead>
           <tbody>
             {produkte.map((prod) => (
-              <ProduktZeilen key={prod.abPos} werkauftragId={w.id} pflegen={pflegen} optionen={optionen} liefer={liefer} abPos={prod.abPos} produkt={prod.produkt} menge={mengeText(prod.mengeTausendstel)} gaenge={w.gaenge.filter((g) => g.abPos === prod.abPos)} />
+              <ProduktZeilen key={prod.abPos} werkauftragId={w.id} pflegen={pflegen} optionen={optionen} liefer={liefer} abPos={prod.abPos} produkt={prod.produkt} menge={mengeText(prod.mengeTausendstel)} gaenge={w.gaenge.filter((g) => g.abPos === prod.abPos)} ist={ist} />
             ))}
             {w.gaenge.length === 0 && (
               <tr>
-                <td colSpan={5} className="px-5 py-8 text-center text-neutral-500">Kein Artikel der AB hat einen Arbeitsplan. Arbeitspläne unter <Link href="/planung/arbeitsplaene">Arbeitspläne</Link> erfassen.</td>
+                <td colSpan={6} className="px-5 py-8 text-center text-neutral-500">Kein Artikel der AB hat einen Arbeitsplan. Arbeitspläne unter <Link href="/planung/arbeitsplaene">Arbeitspläne</Link> erfassen.</td>
               </tr>
             )}
           </tbody>
@@ -87,6 +91,7 @@ function ProduktZeilen({
   produkt,
   menge,
   gaenge,
+  ist,
 }: {
   werkauftragId: string;
   pflegen: boolean;
@@ -96,11 +101,12 @@ function ProduktZeilen({
   produkt: string;
   menge: string;
   gaenge: { id: string; position: number; bezeichnung: string; arbeitsplatz: string; vorgabeSekunden: number; planWoche: string | null }[];
+  ist: Map<string, number>;
 }) {
   return (
     <>
       <tr className="bg-neutral-50">
-        <td className="py-2.5 pr-3 pl-5 font-medium" colSpan={5}>
+        <td className="py-2.5 pr-3 pl-5 font-medium" colSpan={6}>
           {`AB-Pos. ${abPos} · ${produkt}`} <span className="font-normal text-neutral-500">{`· Menge ${menge}`}</span>
         </td>
       </tr>
@@ -110,6 +116,7 @@ function ProduktZeilen({
           <td className="pr-3">{g.bezeichnung}</td>
           <td className="pr-3 font-mono">{g.arbeitsplatz}</td>
           <td className="pr-3 text-right tabular-nums">{stundenText(g.vorgabeSekunden)}</td>
+          <td className={`pr-3 text-right tabular-nums ${(ist.get(g.id) ?? 0) > g.vorgabeSekunden ? "text-red-700" : ""}`}>{ist.has(g.id) ? stundenText(ist.get(g.id)!) : ""}</td>
           <td className="py-1.5 pr-5">
             <div className="flex items-center gap-2">
               {pflegen ? (

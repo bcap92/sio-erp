@@ -31,6 +31,7 @@ function links(rollen: readonly Rolle[], b: Bereich): { href: string; text: stri
   if (b === "zeit_eigene")
     return [
       { href: "/zeit", text: "Meine Zeit" },
+      { href: "/zeit/auftrag", text: "Auftragszeit" },
       { href: "/zeit/absenzen", text: "Ferien und Absenzen" },
       { href: "/zeit/feiertage", text: "Feiertage" },
     ];

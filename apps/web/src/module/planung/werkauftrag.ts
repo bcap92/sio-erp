@@ -241,3 +241,43 @@ export async function belastung(db: Db, ab: string, anzahl: number): Promise<Bel
       .map(({ aktiv: _a, ...rest }) => rest),
   };
 }
+
+export interface GangFuerZeit {
+  id: string;
+  werkauftragId: string;
+  projektId: string;
+  abNummer: number;
+  produkt: string;
+  bezeichnung: string;
+  arbeitsplatz: string;
+  planWoche: string | null;
+}
+
+/**
+ * Arbeitsgänge für die Auftragszeit (Zeiterfassung): mit ids nur diese, sonst die Gänge der neuesten 200 Werkaufträge,
+ * eingeplante zuerst (nach Woche), dann nicht eingeplante.
+ */
+export async function gaengeFuerZeit(db: Db, ids?: string[]): Promise<GangFuerZeit[]> {
+  if (ids && ids.length === 0) return [];
+  const gueltig = ids?.filter((i) => UUID.test(i));
+  if (ids && gueltig!.length === 0) return [];
+  const auswahl = db
+    .select({
+      id: werkauftragGang.id,
+      werkauftragId: werkauftrag.id,
+      projektId: werkauftrag.projektId,
+      abNummer: werkauftrag.abNummer,
+      produkt: werkauftragGang.produkt,
+      bezeichnung: werkauftragGang.bezeichnung,
+      arbeitsplatz: arbeitsplatz.kuerzel,
+      planWoche: werkauftragGang.planWoche,
+    })
+    .from(werkauftragGang)
+    .innerJoin(werkauftrag, eq(werkauftrag.id, werkauftragGang.werkauftragId))
+    .innerJoin(arbeitsplatz, eq(arbeitsplatz.id, werkauftragGang.arbeitsplatzId));
+  if (gueltig) return auswahl.where(inArray(werkauftragGang.id, gueltig));
+  const neueste = await db.select({ id: werkauftrag.id }).from(werkauftrag).orderBy(desc(werkauftrag.abNummer)).limit(200);
+  if (neueste.length === 0) return [];
+  const liste = await auswahl.where(inArray(werkauftrag.id, neueste.map((w) => w.id))).orderBy(desc(werkauftrag.abNummer), asc(werkauftragGang.abPos), asc(werkauftragGang.position));
+  return [...liste.filter((g) => g.planWoche).sort((a, b) => a.planWoche!.localeCompare(b.planWoche!)), ...liste.filter((g) => !g.planWoche)];
+}
