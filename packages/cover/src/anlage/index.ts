@@ -41,6 +41,8 @@ export interface PaneelEingabe {
   drehpunktX?: number | null;
   /** zweiter Ausschnitt: Lage ab Paneelkante (Ci40 HasCutout2nd/LocationXCutout2nd); null = keiner */
   ausschnitt2X?: number | null;
+  /** Zusatzbauteile am Paneel (Ci40 Reiter «Zusatzbauteile», Tabelle RelPanelsParts); fehlt = keine */
+  zusatzbauteile?: Zusatzbauteil[];
 }
 
 /** Auswahlfelder eines Paneels mit Liste und Titel, in Anzeigereihenfolge. */
@@ -151,7 +153,7 @@ export interface AnlageEingabe {
   ausfuehrung: AnlageAusfuehrung;
 }
 
-import { seiteDetailsAusJson, seiteDetailsPruefen, type SeiteDetails } from "./seite";
+import { seiteDetailsAusJson, seiteDetailsPruefen, zusatzAusJson, zusatzPruefen, type SeiteDetails, type Zusatzbauteil } from "./seite";
 import { AUSFUEHRUNG_AUSWAHL, ausfuehrungAusJson, ausfuehrungPruefen, auswahlIds, type AnlageAusfuehrung, type AuswahlKategorie } from "./ausfuehrung";
 
 /**
@@ -249,6 +251,7 @@ export function anlagePruefen(a: AnlageEingabe, regeln: AnlageRegeln): string[] 
           if (!ganz(v) || v < 0) f.push(`${pn}: ${d.titel} ist ungültig (mm, ab 0, höchstens eine Nachkommastelle).`);
           else if (d.nurFluegel && !p.fluegel) f.push(`${pn}: ${d.titel} nur bei einem Öffnungsflügel.`);
         }
+        f.push(...zusatzPruefen(p.zusatzbauteile, pn));
       });
       const fixOk = s.paneele.every((p) => p.fixBreite === null || (ganz(p.fixBreite) && p.fixBreite > 0));
       if (fixOk && korrekturOk && ganz(s.laenge) && s.laenge > 0) aufteilungPruefen(s, n, regeln, f);
@@ -308,6 +311,7 @@ export function anlageAusJson(roh: unknown): AnlageEingabe | null {
         oeffnet: (q.oeffnet ?? null) as FluegelRichtung | null,
         ...Object.fromEntries(PANEEL_AUSWAHL.filter((d) => q[d.feld] !== undefined).map((d) => [d.feld, textOderNull(q[d.feld])])),
         ...Object.fromEntries(PANEEL_MASSE.filter((d) => q[d.feld] !== undefined).map((d) => [d.feld, zahlOderNull(q[d.feld])])),
+        ...(q.zusatzbauteile !== undefined ? { zusatzbauteile: zusatzAusJson(q.zusatzbauteile) } : {}),
       });
     }
     seiten.push({

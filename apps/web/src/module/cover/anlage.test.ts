@@ -220,5 +220,19 @@ describe("COVER-Anlage", () => {
         fehler: "Seite 1: Teillängen unten: 1 bis 20 Längen oder leer (automatisch).",
       });
     });
+
+    it("Zusatzbauteile am Paneel", async () => {
+      ok(await artikelAnlegen(db, avor, { nummer: "GR-1", bezeichnung: "Griffmuschel", einheit: "Stk" }));
+      const s1 = eingabe.seiten[1]!;
+      const mit = (z: unknown[]) => ({ ...eingabe, seiten: [eingabe.seiten[0]!, { ...s1, paneele: [s1.paneele[0]!, { ...s1.paneele[1]!, zusatzbauteile: z }] }] });
+      const z = { artikelNummer: "GR-1", menge: 1, lage: "paneel", positionX: 750, laenge: null };
+      expect(await anlageSpeichern(db, avor, { ...basis(), eingabe: mit([{ ...z, artikelNummer: "GR-9" }]) })).toEqual({ ok: false, fehler: "Seite 2, Paneel 2, Zusatzbauteil 1: Artikel «GR-9» gibt es nicht." });
+      const { id } = ok(await anlageSpeichern(db, avor, { ...basis(), eingabe: mit([z]) }));
+      const a = await anlageLesen(db, id);
+      const b = a!.eingabe.seiten[1]!.paneele[1]!.zusatzbauteile![0]!;
+      expect(b).toMatchObject({ menge: 1, lage: "paneel", positionX: 750 });
+      expect(await zusatzArtikelTexte(db, a!.eingabe)).toEqual({ [b.artikelId]: { nummer: "GR-1", bezeichnung: "Griffmuschel" } });
+      expect(a?.eingabe.seiten[1]?.paneele[0]).not.toHaveProperty("zusatzbauteile");
+    });
   });
 });

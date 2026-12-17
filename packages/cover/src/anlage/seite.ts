@@ -5,11 +5,12 @@
  */
 
 /** Lage eines Zusatzbauteils an der Seite. */
-export type ZusatzLage = "unten" | "oben" | "seite";
+export type ZusatzLage = "unten" | "oben" | "seite" | "paneel";
 export const ZUSATZ_LAGEN: readonly { lage: ZusatzLage; text: string }[] = [
   { lage: "unten", text: "Laufprofil unten" },
   { lage: "oben", text: "Laufprofil oben" },
   { lage: "seite", text: "Seite allgemein" },
+  { lage: "paneel", text: "am Paneel" },
 ];
 
 export interface Zusatzbauteil {
@@ -87,7 +88,35 @@ export function seiteDetailsPruefen(s: SeiteDetails, n: string): string[] {
     if (!Array.isArray(t) || t.length === 0 || t.length > SEITE_GRENZEN.teillaengen) f.push(`${n}: ${titel}: 1 bis ${SEITE_GRENZEN.teillaengen} Längen oder leer (automatisch).`);
     else if (!t.every((x) => ganz(x) && x > 0)) f.push(`${n}: ${titel}: jede Länge grösser 0 (mm, höchstens eine Nachkommastelle).`);
   }
-  const z = s.zusatzbauteile;
+  f.push(...zusatzPruefen(s.zusatzbauteile, n));
+  return f;
+}
+
+/** Liest die Seiten-Reiter aus JSON; fehlende Felder bleiben weg, falsche bleiben sichtbar ungültig. */
+export function seiteDetailsAusJson(x: Record<string, unknown>): SeiteDetails {
+  const d: Record<string, unknown> = {};
+  const zahl = (v: unknown) => (v === null ? null : ganz(v) ? v : Number.NaN);
+  for (const s of SEITE_SCHALTER) if (x[s.feld] !== undefined) d[s.feld] = x[s.feld];
+  for (const s of [...SEITE_MASSE, ...SEITE_ZAEHLER]) if (x[s.feld] !== undefined) d[s.feld] = zahl(x[s.feld]);
+  for (const k of ["teillaengenUnten", "teillaengenOben"]) if (x[k] !== undefined) d[k] = x[k] === null ? null : Array.isArray(x[k]) ? (x[k] as unknown[]).map(zahl) : [Number.NaN];
+  if (x.zusatzbauteile !== undefined) d.zusatzbauteile = zusatzAusJson(x.zusatzbauteile);
+  return d as SeiteDetails;
+}
+
+/** Summe der Teillängen (zur Anzeige neben der Seitenlänge; ob sie aufgehen muss, klärt Frage 42). */
+export function teillaengenSumme(t: number[] | null | undefined): number | null {
+  return t && t.length ? t.reduce((a, b) => a + b, 0) : null;
+}
+
+/** Alle Artikel der Zusatzbauteile einer Anlage, an Seiten und Paneelen (zur Prüfung und Anzeige). */
+export function zusatzArtikelIds(seiten: (SeiteDetails & { paneele?: { zusatzbauteile?: Zusatzbauteil[] }[] })[]): string[] {
+  const ids = (z: unknown) => (Array.isArray(z) ? (z as Zusatzbauteil[]).map((b) => b.artikelId) : []);
+  return [...new Set(seiten.flatMap((s) => [...ids(s.zusatzbauteile), ...(s.paneele ?? []).flatMap((p) => ids(p.zusatzbauteile))]))];
+}
+
+/** Prüft Zusatzbauteile (an einer Seite oder einem Paneel); n = «Seite 1» oder «Seite 1, Paneel 2». */
+export function zusatzPruefen(z: Zusatzbauteil[] | undefined, n: string): string[] {
+  const f: string[] = [];
   if (z !== undefined) {
     if (!Array.isArray(z) || z.length > SEITE_GRENZEN.zusatzbauteile) f.push(`${n}: höchstens ${SEITE_GRENZEN.zusatzbauteile} Zusatzbauteile.`);
     else
@@ -105,30 +134,13 @@ export function seiteDetailsPruefen(s: SeiteDetails, n: string): string[] {
   return f;
 }
 
-/** Liest die Seiten-Reiter aus JSON; fehlende Felder bleiben weg, falsche bleiben sichtbar ungültig. */
-export function seiteDetailsAusJson(x: Record<string, unknown>): SeiteDetails {
-  const d: Record<string, unknown> = {};
-  const zahl = (v: unknown) => (v === null ? null : ganz(v) ? v : Number.NaN);
-  for (const s of SEITE_SCHALTER) if (x[s.feld] !== undefined) d[s.feld] = x[s.feld];
-  for (const s of [...SEITE_MASSE, ...SEITE_ZAEHLER]) if (x[s.feld] !== undefined) d[s.feld] = zahl(x[s.feld]);
-  for (const k of ["teillaengenUnten", "teillaengenOben"]) if (x[k] !== undefined) d[k] = x[k] === null ? null : Array.isArray(x[k]) ? (x[k] as unknown[]).map(zahl) : [Number.NaN];
-  if (x.zusatzbauteile !== undefined) {
-    d.zusatzbauteile = Array.isArray(x.zusatzbauteile)
-      ? x.zusatzbauteile.map((b) => {
-          const o = (b ?? {}) as Record<string, unknown>;
-          return { artikelId: o.artikelId, menge: o.menge, lage: o.lage, positionX: zahl(o.positionX ?? null), laenge: zahl(o.laenge ?? null) };
-        })
-      : "ungültig";
-  }
-  return d as SeiteDetails;
-}
-
-/** Summe der Teillängen (zur Anzeige neben der Seitenlänge; ob sie aufgehen muss, klärt Frage 42). */
-export function teillaengenSumme(t: number[] | null | undefined): number | null {
-  return t && t.length ? t.reduce((a, b) => a + b, 0) : null;
-}
-
-/** Alle Artikel der Zusatzbauteile einer Anlage (zur Prüfung und Anzeige). */
-export function zusatzArtikelIds(seiten: SeiteDetails[]): string[] {
-  return [...new Set(seiten.flatMap((s) => (Array.isArray(s.zusatzbauteile) ? s.zusatzbauteile.map((b) => b.artikelId) : [])))];
+/** Liest Zusatzbauteile aus JSON; Falsches bleibt sichtbar ungültig. */
+export function zusatzAusJson(v: unknown): Zusatzbauteil[] {
+  const zahl = (x: unknown) => (x === null ? null : ganz(x) ? x : Number.NaN);
+  return (Array.isArray(v)
+    ? v.map((b) => {
+        const o = (b ?? {}) as Record<string, unknown>;
+        return { artikelId: o.artikelId, menge: o.menge, lage: o.lage, positionX: zahl(o.positionX ?? null), laenge: zahl(o.laenge ?? null) };
+      })
+    : "ungültig") as Zusatzbauteil[];
 }
