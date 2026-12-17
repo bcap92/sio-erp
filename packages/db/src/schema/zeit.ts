@@ -246,17 +246,14 @@ export const terminal = pgTable("terminal", {
 });
 
 /**
- * RFID-Badge + PIN je Person für Terminal und Tablets (ADR 0005). Badge-Nummer und PIN nur als Hash.
- * Nach 5 falschen PINs ist der Badge 15 Minuten gesperrt.
+ * RFID-Badge je Person für Terminal und Tablets (ADR 0005; Entscheid Burak 17.12.2026: nur Badge, keine PIN).
+ * Badge-Nummer nur als Hash. Ein verlorener Badge wird entfernt.
  */
 export const badge = pgTable("badge", {
   benutzerId: text("benutzer_id")
     .primaryKey()
     .references(() => user.id, { onDelete: "cascade" }),
   badgeHash: text("badge_hash").notNull().unique(),
-  pinHash: text("pin_hash").notNull(),
-  fehlversuche: integer("fehlversuche").notNull().default(0),
-  gesperrtBis: timestamp("gesperrt_bis", { withTimezone: true }),
   gesetztVon: text("gesetzt_von").references(() => user.id, { onDelete: "set null" }),
   gesetztAm: timestamp("gesetzt_am", { withTimezone: true }).notNull().defaultNow(),
 });

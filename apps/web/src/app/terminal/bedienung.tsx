@@ -5,7 +5,7 @@ import { stundenMinuten } from "@/module/zeit/berechnung";
 import type { TerminalPerson } from "@/module/zeit/terminal";
 import { amTerminalAnmelden, amTerminalAusfuehren } from "@/module/zeit/terminal-aktionen";
 
-type Schritt = { art: "badge" } | { art: "pin"; badge: string } | { art: "person"; ticket: string; person: TerminalPerson } | { art: "fertig"; text: string; fehler: boolean };
+type Schritt = { art: "badge" } | { art: "person"; ticket: string; person: TerminalPerson } | { art: "fertig"; text: string; fehler: boolean };
 
 const RUHE_MS = 30000;
 const FERTIG_MS = 4000;
@@ -29,7 +29,6 @@ function Uhr() {
 
 export function Bedienung({ bezeichnung, tablet }: { bezeichnung: string; tablet: boolean }) {
   const [schritt, setSchritt] = useState<Schritt>({ art: "badge" });
-  const [pin, setPin] = useState("");
   const [fehler, setFehler] = useState<string | null>(null);
   const [laeuft, setLaeuft] = useState(false);
   const [gang, setGang] = useState("");
@@ -38,7 +37,6 @@ export function Bedienung({ bezeichnung, tablet }: { bezeichnung: string; tablet
 
   const zurueck = useCallback(() => {
     setSchritt({ art: "badge" });
-    setPin("");
     setGang("");
     setFehler(null);
   }, []);
@@ -51,18 +49,17 @@ export function Bedienung({ bezeichnung, tablet }: { bezeichnung: string; tablet
     return () => {
       if (ruhe.current) clearTimeout(ruhe.current);
     };
-  }, [schritt, pin, gang, zurueck]);
+  }, [schritt, gang, zurueck]);
 
   useEffect(() => {
     if (schritt.art === "badge") badgeFeld.current?.focus();
   }, [schritt]);
 
-  async function pinSenden() {
-    if (schritt.art !== "pin" || pin.length < 4 || laeuft) return;
+  async function badgeSenden(badge: string) {
+    if (laeuft) return;
     setLaeuft(true);
-    const a = await amTerminalAnmelden(schritt.badge, pin);
+    const a = await amTerminalAnmelden(badge);
     setLaeuft(false);
-    setPin("");
     if (a.ok) {
       setFehler(null);
       setSchritt({ art: "person", ticket: a.ticket, person: a.person });
@@ -78,18 +75,6 @@ export function Bedienung({ bezeichnung, tablet }: { bezeichnung: string; tablet
     else if (a.abmelden) setSchritt({ art: "fertig", text: a.fehler, fehler: true });
     else setFehler(a.fehler);
   }
-
-  // PIN auch über die Tastatur
-  useEffect(() => {
-    if (schritt.art !== "pin") return;
-    const t = (e: KeyboardEvent) => {
-      if (/^\d$/.test(e.key)) setPin((p) => (p.length < 8 ? p + e.key : p));
-      else if (e.key === "Backspace") setPin((p) => p.slice(0, -1));
-      else if (e.key === "Escape") zurueck();
-    };
-    window.addEventListener("keydown", t);
-    return () => window.removeEventListener("keydown", t);
-  }, [schritt, zurueck]);
 
   const gross = "min-h-20 rounded-2xl px-6 text-2xl font-semibold";
 
@@ -112,11 +97,10 @@ export function Bedienung({ bezeichnung, tablet }: { bezeichnung: string; tablet
               e.preventDefault();
               const b = badgeFeld.current?.value.trim() ?? "";
               if (badgeFeld.current) badgeFeld.current.value = "";
-              if (b) setSchritt({ art: "pin", badge: b });
+              if (b) void badgeSenden(b);
             }}
           >
             <h1 className="text-3xl font-semibold">Badge an den Leser halten</h1>
-            <p className="mt-3 text-neutral-500">Danach PIN eingeben.</p>
             <input
               ref={badgeFeld}
               name="badge"
@@ -128,21 +112,6 @@ export function Bedienung({ bezeichnung, tablet }: { bezeichnung: string; tablet
               placeholder="Badge"
             />
           </form>
-        )}
-
-        {schritt.art === "pin" && (
-          <div className="karte p-8 text-center">
-            <h1 className="text-2xl font-semibold">PIN eingeben</h1>
-            <div className="mt-4 h-10 text-4xl tracking-[0.5em]" aria-label="PIN-Stellen">{"•".repeat(pin.length) || " "}</div>
-            <div className="mx-auto mt-6 grid max-w-xs grid-cols-3 gap-3">
-              {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((z) => (
-                <button key={z} type="button" data-neutral className={gross} onClick={() => setPin((p) => (p.length < 8 ? p + z : p))}>{z}</button>
-              ))}
-              <button type="button" data-neutral className="min-h-20 rounded-2xl px-2 text-base" onClick={zurueck}>Abbrechen</button>
-              <button type="button" data-neutral className={gross} onClick={() => setPin((p) => (p.length < 8 ? `${p}0` : p))}>0</button>
-              <button type="button" data-primaer className={gross} disabled={pin.length < 4 || laeuft} onClick={pinSenden}>OK</button>
-            </div>
-          </div>
         )}
 
         {schritt.art === "person" && (
