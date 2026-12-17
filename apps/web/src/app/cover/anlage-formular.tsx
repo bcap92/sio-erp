@@ -7,12 +7,20 @@ import {
   aufteilLaenge,
   stossKorrektur,
   paneelBreiten,
+  AUSFUEHRUNG_AUSWAHL,
+  AUSFUEHRUNG_SCHALTER,
+  leereAusfuehrung,
+  type AnlageAusfuehrung,
+  type AusfuehrungAuswahlFeld,
+  type AusfuehrungSchalter,
+  type AuswahlKategorie,
   type AnlageRegeln,
   type AnlageEingabe,
   type Aufteilung,
   type FluegelRichtung,
   type PaneelBewegung,
 } from "@sio/cover";
+import Link from "next/link";
 import { useActionState, useMemo, useState } from "react";
 import { Status } from "@/components/status";
 import { anlageEntfernen, anlageSichern, type CoverStatus } from "@/module/cover/aktionen";
@@ -38,6 +46,49 @@ export interface AnlageStart {
   oberflaeche: string;
   bemerkung: string;
   eingabe: AnlageEingabe;
+}
+
+/** Eintrag einer Auswahlliste, wie ihn das Formular braucht (aktive und die bei dieser Anlage schon gewählten). */
+export interface AuswahlOption {
+  id: string;
+  kategorie: AuswahlKategorie;
+  bezeichnung: string;
+  aktiv: boolean;
+}
+
+/** Ausführung als Texte im Formular; Auswahl und Schalter direkt. */
+interface AusfuehrungText {
+  anzahl: string;
+  lieferdatum: string;
+  hoeheLpoAussen: string;
+  hoeheBalustrade: string;
+  wahl: Record<AusfuehrungAuswahlFeld, string>;
+  schalter: Record<AusfuehrungSchalter, boolean>;
+}
+
+function ausfuehrungText(a: AnlageAusfuehrung): AusfuehrungText {
+  return {
+    anzahl: String(a.anzahl),
+    lieferdatum: a.lieferdatum ?? "",
+    hoeheLpoAussen: zuText(a.hoeheLpoAussen, "mm"),
+    hoeheBalustrade: zuText(a.hoeheBalustrade, "mm"),
+    wahl: Object.fromEntries(AUSFUEHRUNG_AUSWAHL.map((d) => [d.feld, a[d.feld] ?? ""])) as Record<AusfuehrungAuswahlFeld, string>,
+    schalter: Object.fromEntries(AUSFUEHRUNG_SCHALTER.map((d) => [d.feld, a[d.feld]])) as Record<AusfuehrungSchalter, boolean>,
+  };
+}
+
+function ausfuehrungAus(t: AusfuehrungText): AnlageAusfuehrung {
+  const anzahl = t.anzahl.trim();
+  const a: AnlageAusfuehrung = {
+    ...leereAusfuehrung(),
+    anzahl: /^\d+$/.test(anzahl) ? Number(anzahl) : 0,
+    lieferdatum: t.lieferdatum || null,
+    hoeheLpoAussen: zuZahl(t.hoeheLpoAussen, "mm"),
+    hoeheBalustrade: zuZahl(t.hoeheBalustrade, "mm"),
+  };
+  for (const d of AUSFUEHRUNG_AUSWAHL) a[d.feld] = t.wahl[d.feld] || null;
+  for (const d of AUSFUEHRUNG_SCHALTER) a[d.feld] = t.schalter[d.feld];
+  return a;
 }
 
 interface PaneelText {
@@ -100,9 +151,10 @@ function abgleichen(s: SeiteText, regeln: AnlageRegeln): SeiteText {
   return { ...s, paneele: aufAnzahl(s.paneele, paneelAnzahlAutomatisch(laenge, fix, regeln.paneelMaxBreite, eigen ?? regeln.korrekturJeStoss)) };
 }
 
-function eingabeAus(hoehe: string, seiten: SeiteText[]): AnlageEingabe {
+function eingabeAus(hoehe: string, seiten: SeiteText[], ausfuehrung: AusfuehrungText): AnlageEingabe {
   return {
     hoehe: zuZahl(hoehe, "mm") ?? 0,
+    ausfuehrung: ausfuehrungAus(ausfuehrung),
     seiten: seiten.map((s, i) => {
       const erste = i === 0;
       const letzte = i === seiten.length - 1;
@@ -134,14 +186,28 @@ function Feld({ titel, wert, setzen, einheit, hilfe, breit = "w-28" }: { titel: 
   );
 }
 
-export function AnlageFormular({ projektId, systeme, start, regeln }: { projektId: string; systeme: SystemOption[]; start: AnlageStart | null; regeln: AnlageRegeln }) {
+export function AnlageFormular({
+  projektId,
+  systeme,
+  start,
+  regeln,
+  auswahl: optionen,
+}: {
+  projektId: string;
+  systeme: SystemOption[];
+  start: AnlageStart | null;
+  regeln: AnlageRegeln;
+  auswahl: AuswahlOption[];
+}) {
   const [status, aktion, laeuft] = useActionState(anlageSichern, leer);
   const [loeschStatus, loeschen, loeschLaeuft] = useActionState(anlageEntfernen, leer);
   const [systemId, setSystemId] = useState(start?.systemId ?? (systeme.length === 1 ? systeme[0]!.id : ""));
   const [glastypId, setGlastypId] = useState(start?.glastypId ?? "");
   // Alle Felder gesteuert: React setzt ein Formular nach dem Absenden zurück, auch wenn der Server einen Fehler meldet.
   const [bezeichnung, setBezeichnung] = useState(start?.bezeichnung ?? "");
+  // frühere Freitext-Angabe (vor den Auswahllisten); bleibt gespeichert, bis jemand sie leert
   const [oberflaeche, setOberflaeche] = useState(start?.oberflaeche ?? "");
+  const [ausfuehrung, setAusfuehrung] = useState<AusfuehrungText>(ausfuehrungText(start?.eingabe.ausfuehrung ?? leereAusfuehrung()));
   const [bemerkung, setBemerkung] = useState(start?.bemerkung ?? "");
   const [hoehe, setHoehe] = useState(start ? zuText(start.eingabe.hoehe, "mm") : "");
   const [seiten, setSeiten] = useState<SeiteText[]>(
@@ -161,7 +227,8 @@ export function AnlageFormular({ projektId, systeme, start, regeln }: { projektI
   const [auswahl, setAuswahl] = useState<Auswahl>(start ? null : { seite: 1 });
 
   const system = systeme.find((s) => s.id === systemId);
-  const eingabe = useMemo(() => eingabeAus(hoehe, seiten), [hoehe, seiten]);
+  const eingabe = useMemo(() => eingabeAus(hoehe, seiten, ausfuehrung), [hoehe, seiten, ausfuehrung]);
+  const ausf = (f: (a: AusfuehrungText) => AusfuehrungText) => setAusfuehrung((alt) => f(alt));
   const masse = useMemo(
     () => ({
       untenBreite: system?.untenBreite ?? null,
@@ -215,10 +282,15 @@ export function AnlageFormular({ projektId, systeme, start, regeln }: { projektI
           Höhe (mm)
           <input inputMode="decimal" value={hoehe} onChange={(e) => setHoehe(e.target.value)} className="w-28" />
         </label>
-        <label className="flex flex-col gap-1 text-sm">
-          Oberfläche
-          <input name="oberflaeche" value={oberflaeche} onChange={(e) => setOberflaeche(e.target.value)} placeholder="z. B. RAL 7016" className="w-40" />
+        <label className="flex flex-col gap-1 text-sm" title="Anzahl gleicher Anlagen">
+          Anzahl
+          <input inputMode="numeric" aria-label="Anzahl" value={ausfuehrung.anzahl} onChange={(e) => ausf((a) => ({ ...a, anzahl: e.target.value }))} className="w-20" />
         </label>
+        <label className="flex flex-col gap-1 text-sm">
+          Lieferdatum
+          <input type="date" aria-label="Lieferdatum" value={ausfuehrung.lieferdatum} onChange={(e) => ausf((a) => ({ ...a, lieferdatum: e.target.value }))} className="w-40" />
+        </label>
+        <input type="hidden" name="oberflaeche" value={oberflaeche} />
       </div>
 
       <div className="grid gap-4 xl:grid-cols-[13rem_minmax(0,1fr)_21rem]">
@@ -279,6 +351,13 @@ export function AnlageFormular({ projektId, systeme, start, regeln }: { projektI
                 {`${seiten.length} ${seiten.length === 1 ? "Seite" : "Seiten"}, ${seiten.reduce((n, s) => n + s.paneele.length, 0)} Paneele. Seite oder Paneel in der Struktur oder im 3D anklicken, um es zu bearbeiten.`}
               </p>
               <p className="text-xs text-neutral-500">{`Automatische Aufteilung: Paneele höchstens ${mmText(regeln.paneelMaxBreite)} breit; je Elementstoss werden ${mmText(regeln.korrekturJeStoss)} abgezogen (Vorgabewerte).`}</p>
+              <Ausfuehrung t={ausfuehrung} setzen={ausf} optionen={optionen} />
+              {oberflaeche && (
+                <p className="text-xs text-neutral-600">
+                  {`Frühere Angabe Oberfläche: «${oberflaeche}». `}
+                  <button type="button" data-neutral className="text-xs" onClick={() => setOberflaeche("")}>entfernen</button>
+                </p>
+              )}
             </>
           )}
 
@@ -435,5 +514,48 @@ export function AnlageFormular({ projektId, systeme, start, regeln }: { projektI
         Eingaben nach Ci40, Bedeutung teils noch zu bestätigen (offene Frage 35). Breiten ohne Abzüge für Profile, Fugen und Ecken: die folgen mit der Massberechnung (C3).
       </p>
     </form>
+  );
+}
+
+/** Ausführung der Anlage im Eigenschaftenfeld: Höhen, Auswahlen aus den Listen, Schalter (Ci40-Auftragsmaske). */
+function Ausfuehrung({ t, setzen, optionen }: { t: AusfuehrungText; setzen: (f: (a: AusfuehrungText) => AusfuehrungText) => void; optionen: AuswahlOption[] }) {
+  const leer = AUSFUEHRUNG_AUSWAHL.filter((d) => !optionen.some((o) => o.kategorie === d.kategorie && o.aktiv));
+  return (
+    <div className="flex flex-col gap-3 border-t border-neutral-200 pt-3" data-ausfuehrung>
+      <h4 className="text-sm font-semibold">Ausführung</h4>
+      <div className="flex flex-wrap gap-3">
+        <Feld titel="Höhe LP oben aussen" einheit="mm" hilfe="leer = nicht angegeben" wert={t.hoeheLpoAussen} setzen={(v) => setzen((a) => ({ ...a, hoeheLpoAussen: v }))} />
+        <Feld titel="Höhe Balustrade" einheit="mm" hilfe="leer = keine" wert={t.hoeheBalustrade} setzen={(v) => setzen((a) => ({ ...a, hoeheBalustrade: v }))} />
+      </div>
+      <div className="grid grid-cols-1 gap-2">
+        {AUSFUEHRUNG_AUSWAHL.map((d) => {
+          const liste = optionen.filter((o) => o.kategorie === d.kategorie && (o.aktiv || o.id === t.wahl[d.feld]));
+          return (
+            <label key={d.feld} className="flex flex-col gap-1 text-sm">
+              {d.titel}
+              <select aria-label={d.titel} value={t.wahl[d.feld]} onChange={(e) => setzen((a) => ({ ...a, wahl: { ...a.wahl, [d.feld]: e.target.value } }))}>
+                <option value="">{liste.length ? "–" : "– (Liste leer)"}</option>
+                {liste.map((o) => <option key={o.id} value={o.id}>{o.aktiv ? o.bezeichnung : `${o.bezeichnung} (inaktiv)`}</option>)}
+              </select>
+            </label>
+          );
+        })}
+      </div>
+      <div className="flex flex-col gap-1 text-sm">
+        {AUSFUEHRUNG_SCHALTER.map((d) => (
+          <label key={d.feld} className="flex items-center gap-2">
+            <input type="checkbox" checked={t.schalter[d.feld]} onChange={(e) => setzen((a) => ({ ...a, schalter: { ...a.schalter, [d.feld]: e.target.checked } }))} />
+            {d.titel}
+          </label>
+        ))}
+      </div>
+      {leer.length > 0 && (
+        <p className="text-xs text-neutral-500">
+          {"Leere Listen werden unter "}
+          <Link href="/cover/auswahl">COVER-Auswahllisten</Link>
+          {" gepflegt."}
+        </p>
+      )}
+    </div>
   );
 }

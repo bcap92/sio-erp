@@ -1,4 +1,4 @@
-import { KORREKTUR_JE_STOSS, PANEEL_MAX_BREITE, anlageAusJson, anlageKurztext, anlagePruefen, type AnlageEingabe, type AnlageRegeln } from "@sio/cover";
+import { KORREKTUR_JE_STOSS, PANEEL_MAX_BREITE, anlageAusJson, leereAusfuehrung, anlageKurztext, anlagePruefen, type AnlageEingabe, type AnlageRegeln } from "@sio/cover";
 import { coverAnlage, coverSystem, coverSystemGlas, coverTeil, protokoll, type Db } from "@sio/db";
 import { darf } from "@sio/rechte";
 import { and, asc, eq, inArray } from "drizzle-orm";
@@ -6,6 +6,7 @@ import type { Ausfuehrend, Ergebnis } from "../../lib/typen";
 import { artikelKurz } from "../material/artikel";
 import { vorgabeMassLesen } from "../material/vorgaben";
 import { projektLesen } from "../projekte/projekte";
+import { ausfuehrungAuswahlPruefen } from "./auswahl";
 import { systeme } from "./produktstamm";
 
 /**
@@ -118,6 +119,8 @@ export async function anlageSpeichern(db: Db, wer: Ausfuehrend, e: AnlageSpeiche
   if (!r.ok) return { ok: false, fehler: `Vorgabewert «${r.fehlt}» fehlt. Der Administrator spielt ihn unter Vorgabewerte ein.` };
   const fehler = anlagePruefen(eingabe, r.regeln);
   if (fehler.length) return { ok: false, fehler: fehler.join(" ") };
+  const auswahlFehler = await ausfuehrungAuswahlPruefen(db, eingabe.ausfuehrung, bisher ? (anlageAusJson(bisher.eingabe)?.ausfuehrung ?? null) : null);
+  if (auswahlFehler.length) return { ok: false, fehler: auswahlFehler.join(" ") };
 
   const werte = {
     projektId: e.projektId,
@@ -167,7 +170,7 @@ export interface AnlageDaten {
 }
 
 function daten(a: typeof coverAnlage.$inferSelect, systemName: string, glastyp: string): AnlageDaten {
-  const eingabe = anlageAusJson(a.eingabe) ?? { hoehe: a.hoehe, seiten: [] };
+  const eingabe = anlageAusJson(a.eingabe) ?? { hoehe: a.hoehe, seiten: [], ausfuehrung: leereAusfuehrung() };
   return {
     id: a.id,
     projektId: a.projektId,

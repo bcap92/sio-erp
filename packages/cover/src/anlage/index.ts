@@ -113,7 +113,11 @@ export interface AnlageEingabe {
   /** lichte Höhe zwischen den Laufprofilen in Zehntelmillimetern */
   hoehe: number;
   seiten: SeiteEingabe[];
+  /** Angaben aus der Ci40-Auftragsmaske ausser Geometrie (Anzahl, Höhen, Dichtungen, Oberflächen …) */
+  ausfuehrung: AnlageAusfuehrung;
 }
+
+import { ausfuehrungAusJson, ausfuehrungPruefen, type AnlageAusfuehrung } from "./ausfuehrung";
 
 export const ANLAGE_GRENZEN = { seiten: 12, paneeleJeSeite: 30 } as const;
 
@@ -133,6 +137,7 @@ const knickOk = (v: number) => v > -1800 && v < 1800;
 export function anlagePruefen(a: AnlageEingabe, regeln: AnlageRegeln): string[] {
   const f: string[] = [];
   if (!ganz(a.hoehe) || a.hoehe <= 0) f.push("Höhe fehlt oder ist ungültig (mm, höchstens eine Nachkommastelle).");
+  f.push(...ausfuehrungPruefen(a.ausfuehrung));
   if (!Array.isArray(a.seiten) || a.seiten.length === 0) {
     f.push("Mindestens eine Seite erfassen.");
     return f;
@@ -236,7 +241,7 @@ export function anlageAusJson(roh: unknown): AnlageEingabe | null {
       paneele,
     });
   }
-  return { hoehe: ganz(o.hoehe) ? o.hoehe : Number.NaN, seiten };
+  return { hoehe: ganz(o.hoehe) ? o.hoehe : Number.NaN, seiten, ausfuehrung: ausfuehrungAusJson(o.ausfuehrung) };
 }
 
 /** Kurzbeschreibung, z. B. «3 Seiten, 9 Paneele, 2 Öffnungsflügel». */
@@ -322,3 +327,4 @@ export function anlageSkizze(a: AnlageEingabe): Skizze {
   };
 }
 export * from "./modell";
+export * from "./ausfuehrung";

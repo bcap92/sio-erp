@@ -1,5 +1,5 @@
-import { COVER_VORGABEN } from "@sio/cover";
-import { user, type Db } from "@sio/db";
+import { AUSWAHL_KATEGORIEN, COVER_VORGABEN, leereAusfuehrung } from "@sio/cover";
+import { coverAuswahlKategorieEnum, user, type Db } from "@sio/db";
 import { testDatenbank } from "@sio/db/test";
 import { beforeEach, describe, expect, it } from "vitest";
 import { kontaktAnlegen } from "../kontakte/kontakte";
@@ -7,6 +7,7 @@ import { artikelAnlegen } from "../material/artikel";
 import { projektAnlegen } from "../projekte/projekte";
 import { vorgabenEinspielen } from "../material/vorgaben";
 import { anlageLesen, anlageLoeschen, anlageSpeichern, anlagenZuProjekt, systemeFuerAnlage } from "./anlage";
+import { auswahlFuerAnlage, auswahlListe, auswahlSpeichern, auswahlTexte } from "./auswahl";
 import { coverTeilSetzen, systemSpeichern } from "./produktstamm";
 
 function ok<T>(e: { ok: true; wert: T } | { ok: false; fehler: string }): T {
@@ -58,7 +59,7 @@ describe("COVER-Anlage", () => {
     const a = await anlageLesen(db, id);
     expect(a?.systemName).toBe("COVER");
     expect(a?.glastyp).toBe("GL-8 ESG 8 mm");
-    expect(a?.eingabe).toEqual(eingabe);
+    expect(a?.eingabe).toEqual({ ...eingabe, ausfuehrung: leereAusfuehrung() }); // ohne Ausführung gespeichert (wie vor 17.12.2026)
     expect(a?.kurztext).toBe("2 Seiten, 4 Paneele, 1 Öffnungsflügel");
     ok(await anlageSpeichern(db, avor, { ...basis(), id, bezeichnung: "Wintergarten Nord" }));
     expect((await anlagenZuProjekt(db, projektId)).map((x) => x.bezeichnung)).toEqual(["Wintergarten Nord"]);
@@ -83,5 +84,55 @@ describe("COVER-Anlage", () => {
     expect((await anlageLoeschen(db, ws, id)).ok).toBe(false);
     ok(await anlageLoeschen(db, avor, id));
     expect(await anlagenZuProjekt(db, projektId)).toEqual([]);
+  });
+
+  describe("Ausführung und Auswahllisten", () => {
+    it("Listen pflegt nur, wer Material bearbeiten darf; keine Doppel", async () => {
+      expect(await auswahlSpeichern(db, ws, { kategorie: "oberflaeche", bezeichnung: "RAL 7016", reihenfolge: 0, aktiv: true })).toMatchObject({ ok: false });
+      expect(await auswahlSpeichern(db, avor, { kategorie: "farbe", bezeichnung: "RAL 7016", reihenfolge: 0, aktiv: true })).toEqual({ ok: false, fehler: "Unbekannte Liste." });
+      const admin = { id: "admin", rollen: ["administrator"] as const };
+      ok(await auswahlSpeichern(db, admin, { kategorie: "oberflaeche", bezeichnung: " RAL  7016 ", reihenfolge: 2, aktiv: true }));
+      ok(await auswahlSpeichern(db, admin, { kategorie: "oberflaeche", bezeichnung: "Eloxiert", reihenfolge: 1, aktiv: true }));
+      expect(await auswahlSpeichern(db, admin, { kategorie: "oberflaeche", bezeichnung: "RAL 7016", reihenfolge: 0, aktiv: true })).toEqual({ ok: false, fehler: "«RAL 7016» gibt es in der Liste «Oberfläche» schon." });
+      // gleicher Name in einer anderen Liste ist erlaubt
+      ok(await auswahlSpeichern(db, admin, { kategorie: "dichtung_lp", bezeichnung: "RAL 7016", reihenfolge: 0, aktiv: true }));
+      expect((await auswahlListe(db)).filter((e) => e.kategorie === "oberflaeche").map((e) => e.bezeichnung)).toEqual(["Eloxiert", "RAL 7016"]);
+    });
+
+    it("speichert die Ausführung; Auswahl muss zur Liste passen, inaktive nur behalten", async () => {
+      const admin = { id: "admin", rollen: ["administrator"] as const };
+      const ral = ok(await auswahlSpeichern(db, admin, { kategorie: "oberflaeche", bezeichnung: "RAL 7016", reihenfolge: 0, aktiv: true })).id;
+      const versenkt = ok(await auswahlSpeichern(db, admin, { kategorie: "anordnung", bezeichnung: "im Boden versenkt", reihenfolge: 0, aktiv: true })).id;
+      const ausfuehrung = { ...leereAusfuehrung(), anzahl: 2, lieferdatum: "2027-03-15", hoeheLpoAussen: 23580, anordnungUnten: versenkt, oberflaecheLpUnten: ral, montageloecherUnten: true };
+      const { id } = ok(await anlageSpeichern(db, avor, { ...basis(), eingabe: { ...eingabe, ausfuehrung } }));
+      const a = await anlageLesen(db, id);
+      expect(a?.eingabe.ausfuehrung).toEqual(ausfuehrung);
+      expect([...(await auswahlTexte(db, a!.eingabe.ausfuehrung)).values()].sort()).toEqual(["RAL 7016", "im Boden versenkt"]);
+
+      // falsche Liste
+      expect(await anlageSpeichern(db, avor, { ...basis(), id, eingabe: { ...eingabe, ausfuehrung: { ...ausfuehrung, entwaesserung: ral } } })).toEqual({ ok: false, fehler: "Entwässerung: Auswahl gibt es nicht." });
+
+      // inaktiv: bestehende Anlage behält den Eintrag, neu wählen geht nicht
+      ok(await auswahlSpeichern(db, admin, { id: ral, kategorie: "oberflaeche", bezeichnung: "RAL 7016", reihenfolge: 0, aktiv: false }));
+      ok(await anlageSpeichern(db, avor, { ...basis(), id, eingabe: { ...eingabe, ausfuehrung: { ...ausfuehrung, anzahl: 3 } } }));
+      expect(await anlageSpeichern(db, avor, { ...basis(), id, eingabe: { ...eingabe, ausfuehrung: { ...ausfuehrung, oberflaecheLpOben: ral } } })).toEqual({
+        ok: false,
+        fehler: "Oberfläche LP oben: «RAL 7016» ist nicht mehr aktiv.",
+      });
+      expect(await anlageSpeichern(db, avor, { ...basis(), eingabe: { ...eingabe, ausfuehrung } })).toMatchObject({ ok: false });
+      expect((await auswahlFuerAnlage(db, null)).map((e) => e.bezeichnung)).toEqual(["im Boden versenkt"]);
+      expect((await auswahlFuerAnlage(db, ausfuehrung)).map((e) => e.bezeichnung).sort()).toEqual(["RAL 7016", "im Boden versenkt"]);
+    });
+
+    it("Kategorien in Datenbank und Fachlogik stimmen überein", () => {
+      expect([...coverAuswahlKategorieEnum.enumValues]).toEqual(AUSWAHL_KATEGORIEN.map((k) => k.kategorie));
+    });
+
+    it("meldet formale Fehler der Ausführung", async () => {
+      expect(await anlageSpeichern(db, avor, { ...basis(), eingabe: { ...eingabe, ausfuehrung: { ...leereAusfuehrung(), anzahl: 0 } } })).toEqual({
+        ok: false,
+        fehler: "Anzahl muss eine ganze Zahl von 1 bis 999 sein.",
+      });
+    });
   });
 });

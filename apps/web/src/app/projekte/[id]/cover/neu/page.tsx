@@ -6,6 +6,7 @@ import { Seitenkopf } from "@/components/ui";
 import { db } from "@/lib/db";
 import { aktuelleSitzung } from "@/lib/sitzung";
 import { anlageRegeln, darfAnlageBearbeiten, systemeFuerAnlage } from "@/module/cover/anlage";
+import { auswahlFuerAnlage } from "@/module/cover/auswahl";
 import { projektLesen } from "@/module/projekte/projekte";
 import { AnlageFormular } from "../../../../cover/anlage-formular";
 
@@ -18,7 +19,7 @@ export default async function NeueAnlage({ params }: { params: Promise<{ id: str
   const { id } = await params;
   const p = await projektLesen(db as unknown as Db, id);
   if (!p) notFound();
-  const [systeme, r] = await Promise.all([systemeFuerAnlage(db as unknown as Db), anlageRegeln(db as unknown as Db)]);
+  const [systeme, r, auswahl] = await Promise.all([systemeFuerAnlage(db as unknown as Db), anlageRegeln(db as unknown as Db), auswahlFuerAnlage(db as unknown as Db, null)]);
   return (
     <Rahmen sitzung={sitzung}>
       <Seitenkopf zurueck={<Link href={`/projekte/${p.id}`}>‹ {p.bezeichnung}</Link>} titel="Neue COVER-Anlage" unter={<span className="font-mono">{p.nummer}</span>} />
@@ -31,7 +32,7 @@ export default async function NeueAnlage({ params }: { params: Promise<{ id: str
           Noch kein aktives COVER-System. Zuerst unter <Link href="/cover/systeme">COVER-Systeme</Link> eines anlegen.
         </p>
       ) : (
-        <AnlageFormular projektId={p.id} systeme={systeme} start={null} regeln={r.regeln} />
+        <AnlageFormular projektId={p.id} systeme={systeme} start={null} regeln={r.regeln} auswahl={auswahl} />
       )}
     </Rahmen>
   );

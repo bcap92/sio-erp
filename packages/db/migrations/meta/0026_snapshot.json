@@ -1,0 +1,5027 @@
+{
+  "id": "64b7a3fa-5836-4e8f-8d47-7587edaec966",
+  "prevId": "7df6d93a-5bc7-49e9-ad5d-0f943dc85362",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.account": {
+      "name": "account",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "account_id": {
+          "name": "account_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "provider_id": {
+          "name": "provider_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "access_token": {
+          "name": "access_token",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "refresh_token": {
+          "name": "refresh_token",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "id_token": {
+          "name": "id_token",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "access_token_expires_at": {
+          "name": "access_token_expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "refresh_token_expires_at": {
+          "name": "refresh_token_expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "scope": {
+          "name": "scope",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "password": {
+          "name": "password",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "account_user_id_idx": {
+          "name": "account_user_id_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "account_user_id_user_id_fk": {
+          "name": "account_user_id_user_id_fk",
+          "tableFrom": "account",
+          "tableTo": "user",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.session": {
+      "name": "session",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "token": {
+          "name": "token",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "ip_address": {
+          "name": "ip_address",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "user_agent": {
+          "name": "user_agent",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "session_user_id_idx": {
+          "name": "session_user_id_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "session_user_id_user_id_fk": {
+          "name": "session_user_id_user_id_fk",
+          "tableFrom": "session",
+          "tableTo": "user",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "session_token_unique": {
+          "name": "session_token_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "token"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.user": {
+      "name": "user",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "email_verified": {
+          "name": "email_verified",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "image": {
+          "name": "image",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "username": {
+          "name": "username",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "display_username": {
+          "name": "display_username",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "user_email_unique": {
+          "name": "user_email_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "email"
+          ]
+        },
+        "user_username_unique": {
+          "name": "user_username_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "username"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.verification": {
+      "name": "verification",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "identifier": {
+          "name": "identifier",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "value": {
+          "name": "value",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "verification_identifier_idx": {
+          "name": "verification_identifier_idx",
+          "columns": [
+            {
+              "expression": "identifier",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.benutzer_rolle": {
+      "name": "benutzer_rolle",
+      "schema": "",
+      "columns": {
+        "benutzer_id": {
+          "name": "benutzer_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rolle": {
+          "name": "rolle",
+          "type": "rolle",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "zugeteilt_am": {
+          "name": "zugeteilt_am",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "zugeteilt_von": {
+          "name": "zugeteilt_von",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "benutzer_rolle_benutzer_id_user_id_fk": {
+          "name": "benutzer_rolle_benutzer_id_user_id_fk",
+          "tableFrom": "benutzer_rolle",
+          "tableTo": "user",
+          "columnsFrom": [
+            "benutzer_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "benutzer_rolle_zugeteilt_von_user_id_fk": {
+          "name": "benutzer_rolle_zugeteilt_von_user_id_fk",
+          "tableFrom": "benutzer_rolle",
+          "tableTo": "user",
+          "columnsFrom": [
+            "zugeteilt_von"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "benutzer_rolle_benutzer_id_rolle_pk": {
+          "name": "benutzer_rolle_benutzer_id_rolle_pk",
+          "columns": [
+            "benutzer_id",
+            "rolle"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.protokoll": {
+      "name": "protokoll",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "zeitpunkt": {
+          "name": "zeitpunkt",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "benutzer_id": {
+          "name": "benutzer_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "aktion": {
+          "name": "aktion",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "objekt_typ": {
+          "name": "objekt_typ",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "objekt_id": {
+          "name": "objekt_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "details": {
+          "name": "details",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "protokoll_objekt_idx": {
+          "name": "protokoll_objekt_idx",
+          "columns": [
+            {
+              "expression": "objekt_typ",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "objekt_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "protokoll_zeitpunkt_idx": {
+          "name": "protokoll_zeitpunkt_idx",
+          "columns": [
+            {
+              "expression": "zeitpunkt",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "protokoll_benutzer_id_user_id_fk": {
+          "name": "protokoll_benutzer_id_user_id_fk",
+          "tableFrom": "protokoll",
+          "tableTo": "user",
+          "columnsFrom": [
+            "benutzer_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.artikel": {
+      "name": "artikel",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "nummer": {
+          "name": "nummer",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "bezeichnung": {
+          "name": "bezeichnung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "einheit": {
+          "name": "einheit",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "beschaffung": {
+          "name": "beschaffung",
+          "type": "beschaffung",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'lagergefuehrt'"
+        },
+        "lagerlaenge_mm": {
+          "name": "lagerlaenge_mm",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "abwicklung_mm": {
+          "name": "abwicklung_mm",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "abwicklung_eloxiert_mm": {
+          "name": "abwicklung_eloxiert_mm",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "mindestbestand": {
+          "name": "mindestbestand",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "zielbestand": {
+          "name": "zielbestand",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "lagerplatz_id": {
+          "name": "lagerplatz_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "aktiv": {
+          "name": "aktiv",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "erstellt_am": {
+          "name": "erstellt_am",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "geaendert_am": {
+          "name": "geaendert_am",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "artikel_bezeichnung_idx": {
+          "name": "artikel_bezeichnung_idx",
+          "columns": [
+            {
+              "expression": "bezeichnung",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "artikel_einheit_einheit_kuerzel_fk": {
+          "name": "artikel_einheit_einheit_kuerzel_fk",
+          "tableFrom": "artikel",
+          "tableTo": "einheit",
+          "columnsFrom": [
+            "einheit"
+          ],
+          "columnsTo": [
+            "kuerzel"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "restrict"
+        },
+        "artikel_lagerplatz_id_lagerplatz_id_fk": {
+          "name": "artikel_lagerplatz_id_lagerplatz_id_fk",
+          "tableFrom": "artikel",
+          "tableTo": "lagerplatz",
+          "columnsFrom": [
+            "lagerplatz_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "artikel_nummer_unique": {
+          "name": "artikel_nummer_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "nummer"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "artikel_zielbestand": {
+          "name": "artikel_zielbestand",
+          "value": "\"artikel\".\"zielbestand\" is null or (\"artikel\".\"zielbestand\" >= 0 and (\"artikel\".\"mindestbestand\" is null or \"artikel\".\"zielbestand\" >= \"artikel\".\"mindestbestand\"))"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.artikel_lieferant": {
+      "name": "artikel_lieferant",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "artikel_id": {
+          "name": "artikel_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "lieferant_id": {
+          "name": "lieferant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "bestellnummer": {
+          "name": "bestellnummer",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "preis_rappen": {
+          "name": "preis_rappen",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "mindestmenge": {
+          "name": "mindestmenge",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "verpackungseinheit": {
+          "name": "verpackungseinheit",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "lieferzeit_tage": {
+          "name": "lieferzeit_tage",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "bevorzugt": {
+          "name": "bevorzugt",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "geaendert_am": {
+          "name": "geaendert_am",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "artikel_lieferant_ein_bevorzugter": {
+          "name": "artikel_lieferant_ein_bevorzugter",
+          "columns": [
+            {
+              "expression": "artikel_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"artikel_lieferant\".\"bevorzugt\"",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "artikel_lieferant_lieferant_idx": {
+          "name": "artikel_lieferant_lieferant_idx",
+          "columns": [
+            {
+              "expression": "lieferant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "artikel_lieferant_artikel_id_artikel_id_fk": {
+          "name": "artikel_lieferant_artikel_id_artikel_id_fk",
+          "tableFrom": "artikel_lieferant",
+          "tableTo": "artikel",
+          "columnsFrom": [
+            "artikel_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "artikel_lieferant_lieferant_id_kontakt_id_fk": {
+          "name": "artikel_lieferant_lieferant_id_kontakt_id_fk",
+          "tableFrom": "artikel_lieferant",
+          "tableTo": "kontakt",
+          "columnsFrom": [
+            "lieferant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "artikel_lieferant_eindeutig": {
+          "name": "artikel_lieferant_eindeutig",
+          "nullsNotDistinct": false,
+          "columns": [
+            "artikel_id",
+            "lieferant_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "artikel_lieferant_werte": {
+          "name": "artikel_lieferant_werte",
+          "value": "coalesce(\"artikel_lieferant\".\"preis_rappen\", 0) >= 0 and coalesce(\"artikel_lieferant\".\"mindestmenge\", 1) > 0 and coalesce(\"artikel_lieferant\".\"verpackungseinheit\", 1) > 0 and coalesce(\"artikel_lieferant\".\"lieferzeit_tage\", 0) >= 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.artikel_preis": {
+      "name": "artikel_preis",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "artikel_id": {
+          "name": "artikel_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "preisart": {
+          "name": "preisart",
+          "type": "preisart",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "betrag_rappen": {
+          "name": "betrag_rappen",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "gueltig_ab": {
+          "name": "gueltig_ab",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "erfasst_von": {
+          "name": "erfasst_von",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "erfasst_am": {
+          "name": "erfasst_am",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "artikel_preis_artikel_id_artikel_id_fk": {
+          "name": "artikel_preis_artikel_id_artikel_id_fk",
+          "tableFrom": "artikel_preis",
+          "tableTo": "artikel",
+          "columnsFrom": [
+            "artikel_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "artikel_preis_erfasst_von_user_id_fk": {
+          "name": "artikel_preis_erfasst_von_user_id_fk",
+          "tableFrom": "artikel_preis",
+          "tableTo": "user",
+          "columnsFrom": [
+            "erfasst_von"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "artikel_preis_eindeutig": {
+          "name": "artikel_preis_eindeutig",
+          "nullsNotDistinct": false,
+          "columns": [
+            "artikel_id",
+            "preisart",
+            "gueltig_ab"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.bestell_position": {
+      "name": "bestell_position",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "bestellung_id": {
+          "name": "bestellung_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "pos": {
+          "name": "pos",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "artikel_id": {
+          "name": "artikel_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "bestellnummer": {
+          "name": "bestellnummer",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "menge_tausendstel": {
+          "name": "menge_tausendstel",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "geliefert_tausendstel": {
+          "name": "geliefert_tausendstel",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "preis_rappen": {
+          "name": "preis_rappen",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "bestell_position_artikel_idx": {
+          "name": "bestell_position_artikel_idx",
+          "columns": [
+            {
+              "expression": "artikel_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "bestell_position_bestellung_id_bestellung_id_fk": {
+          "name": "bestell_position_bestellung_id_bestellung_id_fk",
+          "tableFrom": "bestell_position",
+          "tableTo": "bestellung",
+          "columnsFrom": [
+            "bestellung_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "bestell_position_artikel_id_artikel_id_fk": {
+          "name": "bestell_position_artikel_id_artikel_id_fk",
+          "tableFrom": "bestell_position",
+          "tableTo": "artikel",
+          "columnsFrom": [
+            "artikel_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "bestell_position_artikel": {
+          "name": "bestell_position_artikel",
+          "nullsNotDistinct": false,
+          "columns": [
+            "bestellung_id",
+            "artikel_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "bestell_position_werte": {
+          "name": "bestell_position_werte",
+          "value": "\"bestell_position\".\"menge_tausendstel\" > 0 and \"bestell_position\".\"geliefert_tausendstel\" >= 0 and coalesce(\"bestell_position\".\"preis_rappen\", 0) >= 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.bestellung": {
+      "name": "bestellung",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "nummer": {
+          "name": "nummer",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "nextval('beleg_nummer_seq')"
+        },
+        "lieferant_id": {
+          "name": "lieferant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "bestell_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'entwurf'"
+        },
+        "datum": {
+          "name": "datum",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "liefertermin": {
+          "name": "liefertermin",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "bemerkung": {
+          "name": "bemerkung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "erstellt_von": {
+          "name": "erstellt_von",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "erstellt_am": {
+          "name": "erstellt_am",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "bestellt_am": {
+          "name": "bestellt_am",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "bestellung_lieferant_idx": {
+          "name": "bestellung_lieferant_idx",
+          "columns": [
+            {
+              "expression": "lieferant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "bestellung_status_idx": {
+          "name": "bestellung_status_idx",
+          "columns": [
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "bestellung_lieferant_id_kontakt_id_fk": {
+          "name": "bestellung_lieferant_id_kontakt_id_fk",
+          "tableFrom": "bestellung",
+          "tableTo": "kontakt",
+          "columnsFrom": [
+            "lieferant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "bestellung_erstellt_von_user_id_fk": {
+          "name": "bestellung_erstellt_von_user_id_fk",
+          "tableFrom": "bestellung",
+          "tableTo": "user",
+          "columnsFrom": [
+            "erstellt_von"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "bestellung_nummer_unique": {
+          "name": "bestellung_nummer_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "nummer"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.einheit": {
+      "name": "einheit",
+      "schema": "",
+      "columns": {
+        "kuerzel": {
+          "name": "kuerzel",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "bezeichnung": {
+          "name": "bezeichnung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "aktiv": {
+          "name": "aktiv",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "erstellt_am": {
+          "name": "erstellt_am",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.lagerbewegung": {
+      "name": "lagerbewegung",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "artikel_id": {
+          "name": "artikel_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "lagerplatz_id": {
+          "name": "lagerplatz_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "art": {
+          "name": "art",
+          "type": "lagerbewegung_art",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "menge_tausendstel": {
+          "name": "menge_tausendstel",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "werkauftrag_id": {
+          "name": "werkauftrag_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "bemerkung": {
+          "name": "bemerkung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "benutzer_id": {
+          "name": "benutzer_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "zeit": {
+          "name": "zeit",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "lagerbewegung_artikel_idx": {
+          "name": "lagerbewegung_artikel_idx",
+          "columns": [
+            {
+              "expression": "artikel_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "lagerplatz_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "lagerbewegung_artikel_id_artikel_id_fk": {
+          "name": "lagerbewegung_artikel_id_artikel_id_fk",
+          "tableFrom": "lagerbewegung",
+          "tableTo": "artikel",
+          "columnsFrom": [
+            "artikel_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "lagerbewegung_lagerplatz_id_lagerplatz_id_fk": {
+          "name": "lagerbewegung_lagerplatz_id_lagerplatz_id_fk",
+          "tableFrom": "lagerbewegung",
+          "tableTo": "lagerplatz",
+          "columnsFrom": [
+            "lagerplatz_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "lagerbewegung_benutzer_id_user_id_fk": {
+          "name": "lagerbewegung_benutzer_id_user_id_fk",
+          "tableFrom": "lagerbewegung",
+          "tableTo": "user",
+          "columnsFrom": [
+            "benutzer_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "lagerbewegung_richtung": {
+          "name": "lagerbewegung_richtung",
+          "value": "(\"lagerbewegung\".\"art\" = 'zugang' and \"lagerbewegung\".\"menge_tausendstel\" > 0) or (\"lagerbewegung\".\"art\" = 'entnahme' and \"lagerbewegung\".\"menge_tausendstel\" < 0) or (\"lagerbewegung\".\"art\" = 'korrektur' and \"lagerbewegung\".\"menge_tausendstel\" <> 0)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.lagerplatz": {
+      "name": "lagerplatz",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "code": {
+          "name": "code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "bezeichnung": {
+          "name": "bezeichnung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "aktiv": {
+          "name": "aktiv",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "erstellt_am": {
+          "name": "erstellt_am",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "lagerplatz_code_unique": {
+          "name": "lagerplatz_code_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "code"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.vorgabe": {
+      "name": "vorgabe",
+      "schema": "",
+      "columns": {
+        "schluessel": {
+          "name": "schluessel",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "bereich": {
+          "name": "bereich",
+          "type": "vorgabe_bereich",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "bezeichnung": {
+          "name": "bezeichnung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "einheit": {
+          "name": "einheit",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "herkunft": {
+          "name": "herkunft",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.vorgabe_wert": {
+      "name": "vorgabe_wert",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "schluessel": {
+          "name": "schluessel",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "wert": {
+          "name": "wert",
+          "type": "numeric",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "gueltig_ab": {
+          "name": "gueltig_ab",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "erfasst_von": {
+          "name": "erfasst_von",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "erfasst_am": {
+          "name": "erfasst_am",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "vorgabe_wert_schluessel_vorgabe_schluessel_fk": {
+          "name": "vorgabe_wert_schluessel_vorgabe_schluessel_fk",
+          "tableFrom": "vorgabe_wert",
+          "tableTo": "vorgabe",
+          "columnsFrom": [
+            "schluessel"
+          ],
+          "columnsTo": [
+            "schluessel"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "vorgabe_wert_erfasst_von_user_id_fk": {
+          "name": "vorgabe_wert_erfasst_von_user_id_fk",
+          "tableFrom": "vorgabe_wert",
+          "tableTo": "user",
+          "columnsFrom": [
+            "erfasst_von"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "vorgabe_wert_eindeutig": {
+          "name": "vorgabe_wert_eindeutig",
+          "nullsNotDistinct": false,
+          "columns": [
+            "schluessel",
+            "gueltig_ab"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.kontakt": {
+      "name": "kontakt",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "nummer": {
+          "name": "nummer",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "identity": {
+            "type": "byDefault",
+            "name": "kontakt_nummer_seq",
+            "schema": "public",
+            "increment": "1",
+            "startWith": "10000",
+            "minValue": "1",
+            "maxValue": "2147483647",
+            "cache": "1",
+            "cycle": false
+          }
+        },
+        "art": {
+          "name": "art",
+          "type": "kontakt_art",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "vorname": {
+          "name": "vorname",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "anrede": {
+          "name": "anrede",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "zusatz": {
+          "name": "zusatz",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "firma_id": {
+          "name": "firma_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "funktion": {
+          "name": "funktion",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "strasse": {
+          "name": "strasse",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "plz": {
+          "name": "plz",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ort": {
+          "name": "ort",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "land": {
+          "name": "land",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'CH'"
+        },
+        "telefon": {
+          "name": "telefon",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "mobile": {
+          "name": "mobile",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "web": {
+          "name": "web",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "notiz": {
+          "name": "notiz",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "rabatt_bp": {
+          "name": "rabatt_bp",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "zahlungsfrist_tage": {
+          "name": "zahlungsfrist_tage",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "suchname": {
+          "name": "suchname",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "aktiv": {
+          "name": "aktiv",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "erstellt_am": {
+          "name": "erstellt_am",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "geaendert_am": {
+          "name": "geaendert_am",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "kontakt_suchname_idx": {
+          "name": "kontakt_suchname_idx",
+          "columns": [
+            {
+              "expression": "suchname",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "kontakt_email_idx": {
+          "name": "kontakt_email_idx",
+          "columns": [
+            {
+              "expression": "email",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "kontakt_firma_idx": {
+          "name": "kontakt_firma_idx",
+          "columns": [
+            {
+              "expression": "firma_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "kontakt_firma_id_kontakt_id_fk": {
+          "name": "kontakt_firma_id_kontakt_id_fk",
+          "tableFrom": "kontakt",
+          "tableTo": "kontakt",
+          "columnsFrom": [
+            "firma_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "kontakt_nummer_unique": {
+          "name": "kontakt_nummer_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "nummer"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "kontakt_rabatt_bereich": {
+          "name": "kontakt_rabatt_bereich",
+          "value": "\"kontakt\".\"rabatt_bp\" between 0 and 10000"
+        },
+        "kontakt_zahlungsfrist_bereich": {
+          "name": "kontakt_zahlungsfrist_bereich",
+          "value": "\"kontakt\".\"zahlungsfrist_tage\" between 0 and 365"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.kontakt_rolle": {
+      "name": "kontakt_rolle",
+      "schema": "",
+      "columns": {
+        "kontakt_id": {
+          "name": "kontakt_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rolle": {
+          "name": "rolle",
+          "type": "kontakt_rolle_art",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "kontakt_rolle_kontakt_id_kontakt_id_fk": {
+          "name": "kontakt_rolle_kontakt_id_kontakt_id_fk",
+          "tableFrom": "kontakt_rolle",
+          "tableTo": "kontakt",
+          "columnsFrom": [
+            "kontakt_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "kontakt_rolle_kontakt_id_rolle_pk": {
+          "name": "kontakt_rolle_kontakt_id_rolle_pk",
+          "columns": [
+            "kontakt_id",
+            "rolle"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.projekt": {
+      "name": "projekt",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "jahr": {
+          "name": "jahr",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "laufnummer": {
+          "name": "laufnummer",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "index": {
+          "name": "index",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "bezeichnung": {
+          "name": "bezeichnung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "projekt_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'anfrage'"
+        },
+        "liegenschaft_strasse": {
+          "name": "liegenschaft_strasse",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "liegenschaft_plz": {
+          "name": "liegenschaft_plz",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "liegenschaft_ort": {
+          "name": "liegenschaft_ort",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "verantwortlich_id": {
+          "name": "verantwortlich_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "notiz": {
+          "name": "notiz",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "erstellt_am": {
+          "name": "erstellt_am",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "geaendert_am": {
+          "name": "geaendert_am",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "projekt_status_idx": {
+          "name": "projekt_status_idx",
+          "columns": [
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "projekt_verantwortlich_id_user_id_fk": {
+          "name": "projekt_verantwortlich_id_user_id_fk",
+          "tableFrom": "projekt",
+          "tableTo": "user",
+          "columnsFrom": [
+            "verantwortlich_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "projekt_nummer_eindeutig": {
+          "name": "projekt_nummer_eindeutig",
+          "nullsNotDistinct": false,
+          "columns": [
+            "jahr",
+            "laufnummer",
+            "index"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.projekt_kontakt": {
+      "name": "projekt_kontakt",
+      "schema": "",
+      "columns": {
+        "projekt_id": {
+          "name": "projekt_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rolle": {
+          "name": "rolle",
+          "type": "projekt_rolle_art",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kontakt_id": {
+          "name": "kontakt_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "projekt_kontakt_kontakt_idx": {
+          "name": "projekt_kontakt_kontakt_idx",
+          "columns": [
+            {
+              "expression": "kontakt_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "projekt_kontakt_projekt_id_projekt_id_fk": {
+          "name": "projekt_kontakt_projekt_id_projekt_id_fk",
+          "tableFrom": "projekt_kontakt",
+          "tableTo": "projekt",
+          "columnsFrom": [
+            "projekt_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "projekt_kontakt_kontakt_id_kontakt_id_fk": {
+          "name": "projekt_kontakt_kontakt_id_kontakt_id_fk",
+          "tableFrom": "projekt_kontakt",
+          "tableTo": "kontakt",
+          "columnsFrom": [
+            "kontakt_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "projekt_kontakt_projekt_id_rolle_pk": {
+          "name": "projekt_kontakt_projekt_id_rolle_pk",
+          "columns": [
+            "projekt_id",
+            "rolle"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.beleg": {
+      "name": "beleg",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "nummer": {
+          "name": "nummer",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "identity": {
+            "type": "byDefault",
+            "name": "beleg_nummer_seq",
+            "schema": "public",
+            "increment": "1",
+            "startWith": "200000",
+            "minValue": "1",
+            "maxValue": "2147483647",
+            "cache": "1",
+            "cycle": false
+          }
+        },
+        "art": {
+          "name": "art",
+          "type": "beleg_art",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "beleg_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'entwurf'"
+        },
+        "projekt_id": {
+          "name": "projekt_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "empfaenger_id": {
+          "name": "empfaenger_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "vorgaenger_id": {
+          "name": "vorgaenger_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "datum": {
+          "name": "datum",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "titel": {
+          "name": "titel",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "einleitung": {
+          "name": "einleitung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "schluss": {
+          "name": "schluss",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "rabatt_bp": {
+          "name": "rabatt_bp",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "mwst_satz_bp": {
+          "name": "mwst_satz_bp",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "zahlungsfrist_tage": {
+          "name": "zahlungsfrist_tage",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "liefertermin": {
+          "name": "liefertermin",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "erstellt_von": {
+          "name": "erstellt_von",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "erstellt_am": {
+          "name": "erstellt_am",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "geaendert_am": {
+          "name": "geaendert_am",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "beleg_projekt_idx": {
+          "name": "beleg_projekt_idx",
+          "columns": [
+            {
+              "expression": "projekt_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "beleg_projekt_id_projekt_id_fk": {
+          "name": "beleg_projekt_id_projekt_id_fk",
+          "tableFrom": "beleg",
+          "tableTo": "projekt",
+          "columnsFrom": [
+            "projekt_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "beleg_empfaenger_id_kontakt_id_fk": {
+          "name": "beleg_empfaenger_id_kontakt_id_fk",
+          "tableFrom": "beleg",
+          "tableTo": "kontakt",
+          "columnsFrom": [
+            "empfaenger_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "beleg_vorgaenger_id_beleg_id_fk": {
+          "name": "beleg_vorgaenger_id_beleg_id_fk",
+          "tableFrom": "beleg",
+          "tableTo": "beleg",
+          "columnsFrom": [
+            "vorgaenger_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "beleg_erstellt_von_user_id_fk": {
+          "name": "beleg_erstellt_von_user_id_fk",
+          "tableFrom": "beleg",
+          "tableTo": "user",
+          "columnsFrom": [
+            "erstellt_von"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "beleg_nummer_unique": {
+          "name": "beleg_nummer_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "nummer"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "beleg_saetze": {
+          "name": "beleg_saetze",
+          "value": "\"beleg\".\"rabatt_bp\" between 0 and 10000 and \"beleg\".\"mwst_satz_bp\" between 0 and 10000"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.beleg_position": {
+      "name": "beleg_position",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "beleg_id": {
+          "name": "beleg_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "pos": {
+          "name": "pos",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "artikel_id": {
+          "name": "artikel_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "text": {
+          "name": "text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "menge_tausendstel": {
+          "name": "menge_tausendstel",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "einheit": {
+          "name": "einheit",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "einzelpreis_rappen": {
+          "name": "einzelpreis_rappen",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rabatt_bp": {
+          "name": "rabatt_bp",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "anzahlung_beleg_id": {
+          "name": "anzahlung_beleg_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "beleg_position_beleg_id_beleg_id_fk": {
+          "name": "beleg_position_beleg_id_beleg_id_fk",
+          "tableFrom": "beleg_position",
+          "tableTo": "beleg",
+          "columnsFrom": [
+            "beleg_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "beleg_position_artikel_id_artikel_id_fk": {
+          "name": "beleg_position_artikel_id_artikel_id_fk",
+          "tableFrom": "beleg_position",
+          "tableTo": "artikel",
+          "columnsFrom": [
+            "artikel_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "beleg_position_anzahlung_beleg_id_beleg_id_fk": {
+          "name": "beleg_position_anzahlung_beleg_id_beleg_id_fk",
+          "tableFrom": "beleg_position",
+          "tableTo": "beleg",
+          "columnsFrom": [
+            "anzahlung_beleg_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "beleg_position_pos": {
+          "name": "beleg_position_pos",
+          "nullsNotDistinct": false,
+          "columns": [
+            "beleg_id",
+            "pos"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "beleg_position_rabatt": {
+          "name": "beleg_position_rabatt",
+          "value": "\"beleg_position\".\"rabatt_bp\" between 0 and 10000"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.zahlungsempfaenger": {
+      "name": "zahlungsempfaenger",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "strasse": {
+          "name": "strasse",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "hausnummer": {
+          "name": "hausnummer",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "plz": {
+          "name": "plz",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ort": {
+          "name": "ort",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "land": {
+          "name": "land",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'CH'"
+        },
+        "qr_iban": {
+          "name": "qr_iban",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "telefon": {
+          "name": "telefon",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "webseite": {
+          "name": "webseite",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "geaendert_von": {
+          "name": "geaendert_von",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "geaendert_am": {
+          "name": "geaendert_am",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "zahlungsempfaenger_geaendert_von_user_id_fk": {
+          "name": "zahlungsempfaenger_geaendert_von_user_id_fk",
+          "tableFrom": "zahlungsempfaenger",
+          "tableTo": "user",
+          "columnsFrom": [
+            "geaendert_von"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "zahlungsempfaenger_einzeln": {
+          "name": "zahlungsempfaenger_einzeln",
+          "value": "\"zahlungsempfaenger\".\"id\" = 1"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.arbeitsgang": {
+      "name": "arbeitsgang",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "arbeitsplan_id": {
+          "name": "arbeitsplan_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "bezeichnung": {
+          "name": "bezeichnung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "arbeitsplatz_id": {
+          "name": "arbeitsplatz_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ruestzeit_sekunden": {
+          "name": "ruestzeit_sekunden",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "stueckzeit_sekunden": {
+          "name": "stueckzeit_sekunden",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "arbeitsgang_plan_idx": {
+          "name": "arbeitsgang_plan_idx",
+          "columns": [
+            {
+              "expression": "arbeitsplan_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "arbeitsgang_arbeitsplan_id_arbeitsplan_id_fk": {
+          "name": "arbeitsgang_arbeitsplan_id_arbeitsplan_id_fk",
+          "tableFrom": "arbeitsgang",
+          "tableTo": "arbeitsplan",
+          "columnsFrom": [
+            "arbeitsplan_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "arbeitsgang_arbeitsplatz_id_arbeitsplatz_id_fk": {
+          "name": "arbeitsgang_arbeitsplatz_id_arbeitsplatz_id_fk",
+          "tableFrom": "arbeitsgang",
+          "tableTo": "arbeitsplatz",
+          "columnsFrom": [
+            "arbeitsplatz_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "arbeitsgang_position_unique": {
+          "name": "arbeitsgang_position_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "arbeitsplan_id",
+            "position"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "arbeitsgang_zeiten_check": {
+          "name": "arbeitsgang_zeiten_check",
+          "value": "\"arbeitsgang\".\"ruestzeit_sekunden\" >= 0 and \"arbeitsgang\".\"stueckzeit_sekunden\" >= 0 and \"arbeitsgang\".\"position\" > 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.arbeitsplan": {
+      "name": "arbeitsplan",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "bezeichnung": {
+          "name": "bezeichnung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "artikel_id": {
+          "name": "artikel_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "aktiv": {
+          "name": "aktiv",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "erstellt_am": {
+          "name": "erstellt_am",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "geaendert_am": {
+          "name": "geaendert_am",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "arbeitsplan_artikel_id_artikel_id_fk": {
+          "name": "arbeitsplan_artikel_id_artikel_id_fk",
+          "tableFrom": "arbeitsplan",
+          "tableTo": "artikel",
+          "columnsFrom": [
+            "artikel_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "arbeitsplan_bezeichnung_unique": {
+          "name": "arbeitsplan_bezeichnung_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "bezeichnung"
+          ]
+        },
+        "arbeitsplan_artikel_id_unique": {
+          "name": "arbeitsplan_artikel_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "artikel_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.arbeitsplatz": {
+      "name": "arbeitsplatz",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "kuerzel": {
+          "name": "kuerzel",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "bezeichnung": {
+          "name": "bezeichnung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "maschine": {
+          "name": "maschine",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "kapazitaet_minuten_woche": {
+          "name": "kapazitaet_minuten_woche",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "aktiv": {
+          "name": "aktiv",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "erstellt_am": {
+          "name": "erstellt_am",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "arbeitsplatz_kuerzel_unique": {
+          "name": "arbeitsplatz_kuerzel_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "kuerzel"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "arbeitsplatz_kapazitaet_check": {
+          "name": "arbeitsplatz_kapazitaet_check",
+          "value": "\"arbeitsplatz\".\"kapazitaet_minuten_woche\" between 0 and 10080"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.werkauftrag": {
+      "name": "werkauftrag",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "projekt_id": {
+          "name": "projekt_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ab_beleg_id": {
+          "name": "ab_beleg_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ab_nummer": {
+          "name": "ab_nummer",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "liefertermin": {
+          "name": "liefertermin",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "erstellt_von": {
+          "name": "erstellt_von",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "erstellt_am": {
+          "name": "erstellt_am",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "werkauftrag_projekt_idx": {
+          "name": "werkauftrag_projekt_idx",
+          "columns": [
+            {
+              "expression": "projekt_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "werkauftrag_projekt_id_projekt_id_fk": {
+          "name": "werkauftrag_projekt_id_projekt_id_fk",
+          "tableFrom": "werkauftrag",
+          "tableTo": "projekt",
+          "columnsFrom": [
+            "projekt_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "werkauftrag_ab_beleg_id_beleg_id_fk": {
+          "name": "werkauftrag_ab_beleg_id_beleg_id_fk",
+          "tableFrom": "werkauftrag",
+          "tableTo": "beleg",
+          "columnsFrom": [
+            "ab_beleg_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "werkauftrag_erstellt_von_user_id_fk": {
+          "name": "werkauftrag_erstellt_von_user_id_fk",
+          "tableFrom": "werkauftrag",
+          "tableTo": "user",
+          "columnsFrom": [
+            "erstellt_von"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "werkauftrag_ab_beleg_id_unique": {
+          "name": "werkauftrag_ab_beleg_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "ab_beleg_id"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.werkauftrag_gang": {
+      "name": "werkauftrag_gang",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "werkauftrag_id": {
+          "name": "werkauftrag_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ab_pos": {
+          "name": "ab_pos",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "produkt": {
+          "name": "produkt",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "menge_tausendstel": {
+          "name": "menge_tausendstel",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "bezeichnung": {
+          "name": "bezeichnung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "arbeitsplatz_id": {
+          "name": "arbeitsplatz_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "vorgabe_sekunden": {
+          "name": "vorgabe_sekunden",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "plan_woche": {
+          "name": "plan_woche",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "werkauftrag_gang_platz_idx": {
+          "name": "werkauftrag_gang_platz_idx",
+          "columns": [
+            {
+              "expression": "arbeitsplatz_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "plan_woche",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "werkauftrag_gang_werkauftrag_id_werkauftrag_id_fk": {
+          "name": "werkauftrag_gang_werkauftrag_id_werkauftrag_id_fk",
+          "tableFrom": "werkauftrag_gang",
+          "tableTo": "werkauftrag",
+          "columnsFrom": [
+            "werkauftrag_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "werkauftrag_gang_arbeitsplatz_id_arbeitsplatz_id_fk": {
+          "name": "werkauftrag_gang_arbeitsplatz_id_arbeitsplatz_id_fk",
+          "tableFrom": "werkauftrag_gang",
+          "tableTo": "arbeitsplatz",
+          "columnsFrom": [
+            "arbeitsplatz_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "werkauftrag_gang_unique": {
+          "name": "werkauftrag_gang_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "werkauftrag_id",
+            "ab_pos",
+            "position"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "werkauftrag_gang_montag_check": {
+          "name": "werkauftrag_gang_montag_check",
+          "value": "\"werkauftrag_gang\".\"plan_woche\" is null or extract(isodow from \"werkauftrag_gang\".\"plan_woche\") = 1"
+        },
+        "werkauftrag_gang_vorgabe_check": {
+          "name": "werkauftrag_gang_vorgabe_check",
+          "value": "\"werkauftrag_gang\".\"vorgabe_sekunden\" >= 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.absenz": {
+      "name": "absenz",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "benutzer_id": {
+          "name": "benutzer_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "art": {
+          "name": "art",
+          "type": "absenz_art",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "von": {
+          "name": "von",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "bis": {
+          "name": "bis",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "halbtag": {
+          "name": "halbtag",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "bemerkung": {
+          "name": "bemerkung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status": {
+          "name": "status",
+          "type": "absenz_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "erfasst_von": {
+          "name": "erfasst_von",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "erfasst_am": {
+          "name": "erfasst_am",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "entschieden_von": {
+          "name": "entschieden_von",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "entschieden_am": {
+          "name": "entschieden_am",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "grund": {
+          "name": "grund",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "absenz_benutzer_idx": {
+          "name": "absenz_benutzer_idx",
+          "columns": [
+            {
+              "expression": "benutzer_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "von",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "absenz_benutzer_id_user_id_fk": {
+          "name": "absenz_benutzer_id_user_id_fk",
+          "tableFrom": "absenz",
+          "tableTo": "user",
+          "columnsFrom": [
+            "benutzer_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "absenz_erfasst_von_user_id_fk": {
+          "name": "absenz_erfasst_von_user_id_fk",
+          "tableFrom": "absenz",
+          "tableTo": "user",
+          "columnsFrom": [
+            "erfasst_von"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "absenz_entschieden_von_user_id_fk": {
+          "name": "absenz_entschieden_von_user_id_fk",
+          "tableFrom": "absenz",
+          "tableTo": "user",
+          "columnsFrom": [
+            "entschieden_von"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "absenz_zeitraum": {
+          "name": "absenz_zeitraum",
+          "value": "\"absenz\".\"bis\" >= \"absenz\".\"von\" and (not \"absenz\".\"halbtag\" or \"absenz\".\"von\" = \"absenz\".\"bis\")"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.arbeitszeitmodell": {
+      "name": "arbeitszeitmodell",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "benutzer_id": {
+          "name": "benutzer_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "gueltig_ab": {
+          "name": "gueltig_ab",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "wochen_minuten_100": {
+          "name": "wochen_minuten_100",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "pensum_bp": {
+          "name": "pensum_bp",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "erfasst_von": {
+          "name": "erfasst_von",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "erfasst_am": {
+          "name": "erfasst_am",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "arbeitszeitmodell_benutzer_idx": {
+          "name": "arbeitszeitmodell_benutzer_idx",
+          "columns": [
+            {
+              "expression": "benutzer_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "gueltig_ab",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "arbeitszeitmodell_benutzer_id_user_id_fk": {
+          "name": "arbeitszeitmodell_benutzer_id_user_id_fk",
+          "tableFrom": "arbeitszeitmodell",
+          "tableTo": "user",
+          "columnsFrom": [
+            "benutzer_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "arbeitszeitmodell_erfasst_von_user_id_fk": {
+          "name": "arbeitszeitmodell_erfasst_von_user_id_fk",
+          "tableFrom": "arbeitszeitmodell",
+          "tableTo": "user",
+          "columnsFrom": [
+            "erfasst_von"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "arbeitszeitmodell_werte": {
+          "name": "arbeitszeitmodell_werte",
+          "value": "\"arbeitszeitmodell\".\"wochen_minuten_100\" between 1 and 4200 and \"arbeitszeitmodell\".\"pensum_bp\" between 1 and 10000"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.auftragszeit": {
+      "name": "auftragszeit",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "benutzer_id": {
+          "name": "benutzer_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "projekt_id": {
+          "name": "projekt_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "werkauftrag_gang_id": {
+          "name": "werkauftrag_gang_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tag": {
+          "name": "tag",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "start": {
+          "name": "start",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ende": {
+          "name": "ende",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "minuten": {
+          "name": "minuten",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "bemerkung": {
+          "name": "bemerkung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "storniert": {
+          "name": "storniert",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "grund": {
+          "name": "grund",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "erfasst_von": {
+          "name": "erfasst_von",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "erfasst_am": {
+          "name": "erfasst_am",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "auftragszeit_benutzer_idx": {
+          "name": "auftragszeit_benutzer_idx",
+          "columns": [
+            {
+              "expression": "benutzer_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "tag",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "auftragszeit_gang_idx": {
+          "name": "auftragszeit_gang_idx",
+          "columns": [
+            {
+              "expression": "werkauftrag_gang_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "auftragszeit_projekt_idx": {
+          "name": "auftragszeit_projekt_idx",
+          "columns": [
+            {
+              "expression": "projekt_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "auftragszeit_benutzer_id_user_id_fk": {
+          "name": "auftragszeit_benutzer_id_user_id_fk",
+          "tableFrom": "auftragszeit",
+          "tableTo": "user",
+          "columnsFrom": [
+            "benutzer_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "auftragszeit_projekt_id_projekt_id_fk": {
+          "name": "auftragszeit_projekt_id_projekt_id_fk",
+          "tableFrom": "auftragszeit",
+          "tableTo": "projekt",
+          "columnsFrom": [
+            "projekt_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "auftragszeit_werkauftrag_gang_id_werkauftrag_gang_id_fk": {
+          "name": "auftragszeit_werkauftrag_gang_id_werkauftrag_gang_id_fk",
+          "tableFrom": "auftragszeit",
+          "tableTo": "werkauftrag_gang",
+          "columnsFrom": [
+            "werkauftrag_gang_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "auftragszeit_erfasst_von_user_id_fk": {
+          "name": "auftragszeit_erfasst_von_user_id_fk",
+          "tableFrom": "auftragszeit",
+          "tableTo": "user",
+          "columnsFrom": [
+            "erfasst_von"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "auftragszeit_art": {
+          "name": "auftragszeit_art",
+          "value": "(\"auftragszeit\".\"start\" is not null) or (\"auftragszeit\".\"minuten\" is not null and \"auftragszeit\".\"minuten\" > 0)"
+        },
+        "auftragszeit_minuten": {
+          "name": "auftragszeit_minuten",
+          "value": "\"auftragszeit\".\"minuten\" is null or \"auftragszeit\".\"minuten\" between 0 and 1440"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.badge": {
+      "name": "badge",
+      "schema": "",
+      "columns": {
+        "benutzer_id": {
+          "name": "benutzer_id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "badge_hash": {
+          "name": "badge_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "gesetzt_von": {
+          "name": "gesetzt_von",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "gesetzt_am": {
+          "name": "gesetzt_am",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "badge_benutzer_id_user_id_fk": {
+          "name": "badge_benutzer_id_user_id_fk",
+          "tableFrom": "badge",
+          "tableTo": "user",
+          "columnsFrom": [
+            "benutzer_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "badge_gesetzt_von_user_id_fk": {
+          "name": "badge_gesetzt_von_user_id_fk",
+          "tableFrom": "badge",
+          "tableTo": "user",
+          "columnsFrom": [
+            "gesetzt_von"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "badge_badge_hash_unique": {
+          "name": "badge_badge_hash_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "badge_hash"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.feiertag": {
+      "name": "feiertag",
+      "schema": "",
+      "columns": {
+        "datum": {
+          "name": "datum",
+          "type": "date",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "bezeichnung": {
+          "name": "bezeichnung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "anteil_prozent": {
+          "name": "anteil_prozent",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "feiertag_anteil": {
+          "name": "feiertag_anteil",
+          "value": "\"feiertag\".\"anteil_prozent\" in (50, 100)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.ferienanspruch": {
+      "name": "ferienanspruch",
+      "schema": "",
+      "columns": {
+        "benutzer_id": {
+          "name": "benutzer_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "jahr": {
+          "name": "jahr",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tage_zehntel": {
+          "name": "tage_zehntel",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "erfasst_von": {
+          "name": "erfasst_von",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "erfasst_am": {
+          "name": "erfasst_am",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "ferienanspruch_benutzer_id_user_id_fk": {
+          "name": "ferienanspruch_benutzer_id_user_id_fk",
+          "tableFrom": "ferienanspruch",
+          "tableTo": "user",
+          "columnsFrom": [
+            "benutzer_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "ferienanspruch_erfasst_von_user_id_fk": {
+          "name": "ferienanspruch_erfasst_von_user_id_fk",
+          "tableFrom": "ferienanspruch",
+          "tableTo": "user",
+          "columnsFrom": [
+            "erfasst_von"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "ferienanspruch_benutzer_id_jahr_pk": {
+          "name": "ferienanspruch_benutzer_id_jahr_pk",
+          "columns": [
+            "benutzer_id",
+            "jahr"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "ferienanspruch_tage": {
+          "name": "ferienanspruch_tage",
+          "value": "\"ferienanspruch\".\"tage_zehntel\" between 0 and 3650"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.monatsabschluss": {
+      "name": "monatsabschluss",
+      "schema": "",
+      "columns": {
+        "benutzer_id": {
+          "name": "benutzer_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "monat": {
+          "name": "monat",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "monat_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "soll_minuten": {
+          "name": "soll_minuten",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "ist_minuten": {
+          "name": "ist_minuten",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "saldo_monat": {
+          "name": "saldo_monat",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "saldo_kumuliert": {
+          "name": "saldo_kumuliert",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "absenz_tage": {
+          "name": "absenz_tage",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "auszahlung_minuten": {
+          "name": "auszahlung_minuten",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "bestaetigt_von": {
+          "name": "bestaetigt_von",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "bestaetigt_am": {
+          "name": "bestaetigt_am",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "freigegeben_von": {
+          "name": "freigegeben_von",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "freigegeben_am": {
+          "name": "freigegeben_am",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "monatsabschluss_benutzer_id_user_id_fk": {
+          "name": "monatsabschluss_benutzer_id_user_id_fk",
+          "tableFrom": "monatsabschluss",
+          "tableTo": "user",
+          "columnsFrom": [
+            "benutzer_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "monatsabschluss_bestaetigt_von_user_id_fk": {
+          "name": "monatsabschluss_bestaetigt_von_user_id_fk",
+          "tableFrom": "monatsabschluss",
+          "tableTo": "user",
+          "columnsFrom": [
+            "bestaetigt_von"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "monatsabschluss_freigegeben_von_user_id_fk": {
+          "name": "monatsabschluss_freigegeben_von_user_id_fk",
+          "tableFrom": "monatsabschluss",
+          "tableTo": "user",
+          "columnsFrom": [
+            "freigegeben_von"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "monatsabschluss_benutzer_id_monat_pk": {
+          "name": "monatsabschluss_benutzer_id_monat_pk",
+          "columns": [
+            "benutzer_id",
+            "monat"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "monatsabschluss_monat": {
+          "name": "monatsabschluss_monat",
+          "value": "\"monatsabschluss\".\"monat\" ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.stempelung": {
+      "name": "stempelung",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "benutzer_id": {
+          "name": "benutzer_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "zeitpunkt": {
+          "name": "zeitpunkt",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "art": {
+          "name": "art",
+          "type": "stempel_art",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "quelle": {
+          "name": "quelle",
+          "type": "stempel_quelle",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "grund": {
+          "name": "grund",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "storniert": {
+          "name": "storniert",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "erfasst_von": {
+          "name": "erfasst_von",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "erfasst_am": {
+          "name": "erfasst_am",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "stempelung_benutzer_zeit_idx": {
+          "name": "stempelung_benutzer_zeit_idx",
+          "columns": [
+            {
+              "expression": "benutzer_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "zeitpunkt",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "stempelung_benutzer_id_user_id_fk": {
+          "name": "stempelung_benutzer_id_user_id_fk",
+          "tableFrom": "stempelung",
+          "tableTo": "user",
+          "columnsFrom": [
+            "benutzer_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "stempelung_erfasst_von_user_id_fk": {
+          "name": "stempelung_erfasst_von_user_id_fk",
+          "tableFrom": "stempelung",
+          "tableTo": "user",
+          "columnsFrom": [
+            "erfasst_von"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "stempelung_grund": {
+          "name": "stempelung_grund",
+          "value": "\"stempelung\".\"quelle\" <> 'nachtrag' or \"stempelung\".\"grund\" is not null"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.terminal": {
+      "name": "terminal",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "bezeichnung": {
+          "name": "bezeichnung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "art": {
+          "name": "art",
+          "type": "terminal_art",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "schluessel_hash": {
+          "name": "schluessel_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "aktiv": {
+          "name": "aktiv",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "angelegt_von": {
+          "name": "angelegt_von",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "angelegt_am": {
+          "name": "angelegt_am",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "zuletzt_gesehen": {
+          "name": "zuletzt_gesehen",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "terminal_angelegt_von_user_id_fk": {
+          "name": "terminal_angelegt_von_user_id_fk",
+          "tableFrom": "terminal",
+          "tableTo": "user",
+          "columnsFrom": [
+            "angelegt_von"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "terminal_schluessel_hash_unique": {
+          "name": "terminal_schluessel_hash_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "schluessel_hash"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.zeitkorrektur": {
+      "name": "zeitkorrektur",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "benutzer_id": {
+          "name": "benutzer_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "art": {
+          "name": "art",
+          "type": "zeitkorrektur_art",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tag": {
+          "name": "tag",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "minuten": {
+          "name": "minuten",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "grund": {
+          "name": "grund",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "absenz_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "erfasst_von": {
+          "name": "erfasst_von",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "erfasst_am": {
+          "name": "erfasst_am",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "entschieden_von": {
+          "name": "entschieden_von",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "entschieden_am": {
+          "name": "entschieden_am",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "entscheid_grund": {
+          "name": "entscheid_grund",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "zeitkorrektur_benutzer_idx": {
+          "name": "zeitkorrektur_benutzer_idx",
+          "columns": [
+            {
+              "expression": "benutzer_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "tag",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "zeitkorrektur_benutzer_id_user_id_fk": {
+          "name": "zeitkorrektur_benutzer_id_user_id_fk",
+          "tableFrom": "zeitkorrektur",
+          "tableTo": "user",
+          "columnsFrom": [
+            "benutzer_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "zeitkorrektur_erfasst_von_user_id_fk": {
+          "name": "zeitkorrektur_erfasst_von_user_id_fk",
+          "tableFrom": "zeitkorrektur",
+          "tableTo": "user",
+          "columnsFrom": [
+            "erfasst_von"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "zeitkorrektur_entschieden_von_user_id_fk": {
+          "name": "zeitkorrektur_entschieden_von_user_id_fk",
+          "tableFrom": "zeitkorrektur",
+          "tableTo": "user",
+          "columnsFrom": [
+            "entschieden_von"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "zeitkorrektur_minuten": {
+          "name": "zeitkorrektur_minuten",
+          "value": "\"zeitkorrektur\".\"minuten\" <> 0 and abs(\"zeitkorrektur\".\"minuten\") <= 60000 and (\"zeitkorrektur\".\"art\" <> 'auszahlung' or \"zeitkorrektur\".\"minuten\" < 0)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.cover_anlage": {
+      "name": "cover_anlage",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "projekt_id": {
+          "name": "projekt_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "bezeichnung": {
+          "name": "bezeichnung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "system_id": {
+          "name": "system_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "glastyp_id": {
+          "name": "glastyp_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "hoehe": {
+          "name": "hoehe",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "oberflaeche": {
+          "name": "oberflaeche",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "eingabe": {
+          "name": "eingabe",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "bemerkung": {
+          "name": "bemerkung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "erstellt_am": {
+          "name": "erstellt_am",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "geaendert_von": {
+          "name": "geaendert_von",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "geaendert_am": {
+          "name": "geaendert_am",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "cover_anlage_projekt_idx": {
+          "name": "cover_anlage_projekt_idx",
+          "columns": [
+            {
+              "expression": "projekt_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "cover_anlage_projekt_id_projekt_id_fk": {
+          "name": "cover_anlage_projekt_id_projekt_id_fk",
+          "tableFrom": "cover_anlage",
+          "tableTo": "projekt",
+          "columnsFrom": [
+            "projekt_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "cover_anlage_system_id_cover_system_id_fk": {
+          "name": "cover_anlage_system_id_cover_system_id_fk",
+          "tableFrom": "cover_anlage",
+          "tableTo": "cover_system",
+          "columnsFrom": [
+            "system_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "cover_anlage_glastyp_id_artikel_id_fk": {
+          "name": "cover_anlage_glastyp_id_artikel_id_fk",
+          "tableFrom": "cover_anlage",
+          "tableTo": "artikel",
+          "columnsFrom": [
+            "glastyp_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "cover_anlage_geaendert_von_user_id_fk": {
+          "name": "cover_anlage_geaendert_von_user_id_fk",
+          "tableFrom": "cover_anlage",
+          "tableTo": "user",
+          "columnsFrom": [
+            "geaendert_von"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.cover_auswahl": {
+      "name": "cover_auswahl",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "kategorie": {
+          "name": "kategorie",
+          "type": "cover_auswahl_kategorie",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "bezeichnung": {
+          "name": "bezeichnung",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "reihenfolge": {
+          "name": "reihenfolge",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "aktiv": {
+          "name": "aktiv",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "geaendert_von": {
+          "name": "geaendert_von",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "geaendert_am": {
+          "name": "geaendert_am",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "cover_auswahl_kategorie_bezeichnung_idx": {
+          "name": "cover_auswahl_kategorie_bezeichnung_idx",
+          "columns": [
+            {
+              "expression": "kategorie",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "bezeichnung",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "cover_auswahl_geaendert_von_user_id_fk": {
+          "name": "cover_auswahl_geaendert_von_user_id_fk",
+          "tableFrom": "cover_auswahl",
+          "tableTo": "user",
+          "columnsFrom": [
+            "geaendert_von"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.cover_system": {
+      "name": "cover_system",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "glasleiste_id": {
+          "name": "glasleiste_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "laufprofil_unten_id": {
+          "name": "laufprofil_unten_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "laufprofil_oben_id": {
+          "name": "laufprofil_oben_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "aktiv": {
+          "name": "aktiv",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "geaendert_von": {
+          "name": "geaendert_von",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "geaendert_am": {
+          "name": "geaendert_am",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "cover_system_glasleiste_id_artikel_id_fk": {
+          "name": "cover_system_glasleiste_id_artikel_id_fk",
+          "tableFrom": "cover_system",
+          "tableTo": "artikel",
+          "columnsFrom": [
+            "glasleiste_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "cover_system_laufprofil_unten_id_artikel_id_fk": {
+          "name": "cover_system_laufprofil_unten_id_artikel_id_fk",
+          "tableFrom": "cover_system",
+          "tableTo": "artikel",
+          "columnsFrom": [
+            "laufprofil_unten_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "cover_system_laufprofil_oben_id_artikel_id_fk": {
+          "name": "cover_system_laufprofil_oben_id_artikel_id_fk",
+          "tableFrom": "cover_system",
+          "tableTo": "artikel",
+          "columnsFrom": [
+            "laufprofil_oben_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "cover_system_geaendert_von_user_id_fk": {
+          "name": "cover_system_geaendert_von_user_id_fk",
+          "tableFrom": "cover_system",
+          "tableTo": "user",
+          "columnsFrom": [
+            "geaendert_von"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "cover_system_name_unique": {
+          "name": "cover_system_name_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "name"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.cover_system_glas": {
+      "name": "cover_system_glas",
+      "schema": "",
+      "columns": {
+        "system_id": {
+          "name": "system_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "glastyp_id": {
+          "name": "glastyp_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "cover_system_glas_system_id_cover_system_id_fk": {
+          "name": "cover_system_glas_system_id_cover_system_id_fk",
+          "tableFrom": "cover_system_glas",
+          "tableTo": "cover_system",
+          "columnsFrom": [
+            "system_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "cover_system_glas_glastyp_id_artikel_id_fk": {
+          "name": "cover_system_glas_glastyp_id_artikel_id_fk",
+          "tableFrom": "cover_system_glas",
+          "tableTo": "artikel",
+          "columnsFrom": [
+            "glastyp_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "cover_system_glas_system_id_glastyp_id_pk": {
+          "name": "cover_system_glas_system_id_glastyp_id_pk",
+          "columns": [
+            "system_id",
+            "glastyp_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.cover_teil": {
+      "name": "cover_teil",
+      "schema": "",
+      "columns": {
+        "artikel_id": {
+          "name": "artikel_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "art": {
+          "name": "art",
+          "type": "cover_teil_art",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "eigenschaften": {
+          "name": "eigenschaften",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "geaendert_von": {
+          "name": "geaendert_von",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "geaendert_am": {
+          "name": "geaendert_am",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "cover_teil_artikel_id_artikel_id_fk": {
+          "name": "cover_teil_artikel_id_artikel_id_fk",
+          "tableFrom": "cover_teil",
+          "tableTo": "artikel",
+          "columnsFrom": [
+            "artikel_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "cover_teil_geaendert_von_user_id_fk": {
+          "name": "cover_teil_geaendert_von_user_id_fk",
+          "tableFrom": "cover_teil",
+          "tableTo": "user",
+          "columnsFrom": [
+            "geaendert_von"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {
+    "public.rolle": {
+      "name": "rolle",
+      "schema": "public",
+      "values": [
+        "geschaeftsleitung",
+        "auftragsabwicklung",
+        "werkstatt",
+        "montage",
+        "buchhaltung_personal",
+        "administrator"
+      ]
+    },
+    "public.beschaffung": {
+      "name": "beschaffung",
+      "schema": "public",
+      "values": [
+        "lagergefuehrt",
+        "auftragsbezogen"
+      ]
+    },
+    "public.bestell_status": {
+      "name": "bestell_status",
+      "schema": "public",
+      "values": [
+        "entwurf",
+        "bestellt",
+        "erledigt",
+        "storniert"
+      ]
+    },
+    "public.lagerbewegung_art": {
+      "name": "lagerbewegung_art",
+      "schema": "public",
+      "values": [
+        "zugang",
+        "entnahme",
+        "korrektur"
+      ]
+    },
+    "public.preisart": {
+      "name": "preisart",
+      "schema": "public",
+      "values": [
+        "einstand",
+        "kalkulation"
+      ]
+    },
+    "public.vorgabe_bereich": {
+      "name": "vorgabe_bereich",
+      "schema": "public",
+      "values": [
+        "cover_technik",
+        "kalkulation"
+      ]
+    },
+    "public.kontakt_art": {
+      "name": "kontakt_art",
+      "schema": "public",
+      "values": [
+        "firma",
+        "person"
+      ]
+    },
+    "public.kontakt_rolle_art": {
+      "name": "kontakt_rolle_art",
+      "schema": "public",
+      "values": [
+        "endkunde",
+        "fachpartner",
+        "lieferant",
+        "architekt"
+      ]
+    },
+    "public.projekt_rolle_art": {
+      "name": "projekt_rolle_art",
+      "schema": "public",
+      "values": [
+        "endkunde",
+        "besteller",
+        "rechnung",
+        "lieferung",
+        "architekt"
+      ]
+    },
+    "public.projekt_status": {
+      "name": "projekt_status",
+      "schema": "public",
+      "values": [
+        "anfrage",
+        "offerte",
+        "auftrag",
+        "produktion",
+        "montage",
+        "abgerechnet",
+        "abgeschlossen",
+        "verloren"
+      ]
+    },
+    "public.beleg_art": {
+      "name": "beleg_art",
+      "schema": "public",
+      "values": [
+        "offerte",
+        "auftragsbestaetigung",
+        "vorauszahlung",
+        "akonto",
+        "lieferschein",
+        "rechnung",
+        "gutschrift"
+      ]
+    },
+    "public.beleg_status": {
+      "name": "beleg_status",
+      "schema": "public",
+      "values": [
+        "entwurf",
+        "abgeschlossen",
+        "storniert"
+      ]
+    },
+    "public.absenz_art": {
+      "name": "absenz_art",
+      "schema": "public",
+      "values": [
+        "ferien",
+        "krankheit",
+        "unfall",
+        "militaer",
+        "weiterbildung",
+        "kompensation"
+      ]
+    },
+    "public.absenz_status": {
+      "name": "absenz_status",
+      "schema": "public",
+      "values": [
+        "beantragt",
+        "bewilligt",
+        "abgelehnt",
+        "zurueckgezogen",
+        "storniert"
+      ]
+    },
+    "public.monat_status": {
+      "name": "monat_status",
+      "schema": "public",
+      "values": [
+        "bestaetigt",
+        "freigegeben"
+      ]
+    },
+    "public.stempel_art": {
+      "name": "stempel_art",
+      "schema": "public",
+      "values": [
+        "kommen",
+        "gehen",
+        "pause_beginn",
+        "pause_ende"
+      ]
+    },
+    "public.stempel_quelle": {
+      "name": "stempel_quelle",
+      "schema": "public",
+      "values": [
+        "browser",
+        "terminal",
+        "tablet",
+        "handy",
+        "nachtrag"
+      ]
+    },
+    "public.terminal_art": {
+      "name": "terminal_art",
+      "schema": "public",
+      "values": [
+        "terminal",
+        "tablet"
+      ]
+    },
+    "public.zeitkorrektur_art": {
+      "name": "zeitkorrektur_art",
+      "schema": "public",
+      "values": [
+        "auszahlung",
+        "korrektur"
+      ]
+    },
+    "public.cover_auswahl_kategorie": {
+      "name": "cover_auswahl_kategorie",
+      "schema": "public",
+      "values": [
+        "anordnung",
+        "entwaesserung",
+        "waermebehandlung",
+        "dichtung_lp",
+        "rundschnur_grp",
+        "buerste_grp",
+        "oberflaeche"
+      ]
+    },
+    "public.cover_teil_art": {
+      "name": "cover_teil_art",
+      "schema": "public",
+      "values": [
+        "glastyp",
+        "glasleiste",
+        "laufprofil"
+      ]
+    }
+  },
+  "schemas": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

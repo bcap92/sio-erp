@@ -7,6 +7,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { aktuelleSitzung } from "@/lib/sitzung";
 import { anlageLoeschen, anlageSpeichern } from "./anlage";
+import { auswahlSpeichern } from "./auswahl";
 import { ci40TeileUebernehmen, coverTeilSetzen, systemSpeichern } from "./produktstamm";
 
 export interface CoverStatus {
@@ -119,4 +120,24 @@ export async function ci40TeileEinspielen(v: CoverStatus): Promise<CoverStatus> 
   if (!r.ok) return { fehler: r.fehler, versuch };
   const { angelegt, ergaenzt, unveraendert } = r.wert;
   return { meldung: `${angelegt.length} Artikel angelegt, ${ergaenzt.length} ergänzt, ${unveraendert.length} unverändert.`, versuch };
+}
+
+/** Eintrag einer COVER-Auswahlliste anlegen oder ändern (Bezeichnung, Reihenfolge, aktiv). */
+export async function auswahlSichern(v: CoverStatus, form: FormData): Promise<CoverStatus> {
+  const w = await wer();
+  if (!w) return { fehler: "Nicht angemeldet." };
+  const versuch = (v.versuch ?? 0) + 1;
+  const id = text(form, "id");
+  const reihenfolgeText = text(form, "reihenfolge").trim();
+  const reihenfolge = reihenfolgeText === "" ? 0 : /^\d+$/.test(reihenfolgeText) ? Number(reihenfolgeText) : -1;
+  const r = await auswahlSpeichern(db as unknown as Db, w, {
+    ...(id ? { id } : {}),
+    kategorie: text(form, "kategorie"),
+    bezeichnung: text(form, "bezeichnung"),
+    reihenfolge,
+    aktiv: id ? form.get("aktiv") === "1" : true,
+  });
+  revalidatePath("/cover/auswahl");
+  if (!r.ok) return { fehler: r.fehler, werte: werteAus(form), versuch };
+  return { meldung: id ? "Gespeichert." : "Hinzugefügt.", versuch };
 }

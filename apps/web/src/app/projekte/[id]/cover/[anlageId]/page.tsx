@@ -1,4 +1,4 @@
-import { aufteilLaenge, eigenschaftText, paneelBreiten, stossKorrektur } from "@sio/cover";
+import { AUSFUEHRUNG_AUSWAHL, AUSFUEHRUNG_SCHALTER, aufteilLaenge, eigenschaftText, paneelBreiten, stossKorrektur } from "@sio/cover";
 import type { Db } from "@sio/db";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -7,6 +7,7 @@ import { Felder, Karte, Seitenkopf } from "@/components/ui";
 import { db } from "@/lib/db";
 import { aktuelleSitzung } from "@/lib/sitzung";
 import { anlageLesen, anlageRegeln, darfAnlageBearbeiten, darfAnlageLesen, systemeFuerAnlage } from "@/module/cover/anlage";
+import { auswahlFuerAnlage, auswahlTexte } from "@/module/cover/auswahl";
 import { projektLesen } from "@/module/projekte/projekte";
 import { AnlageFormular } from "../../../../cover/anlage-formular";
 import { Anlage3d } from "../../../../cover/anlage-3d";
@@ -30,7 +31,7 @@ export default async function Anlage({ params }: { params: Promise<{ id: string;
   let inhalt: React.ReactNode;
   if (bearbeiten) {
     // Ein inzwischen inaktives System bleibt für diese Anlage wählbar.
-    const [alle, r] = await Promise.all([systemeFuerAnlage(db as unknown as Db, true), anlageRegeln(db as unknown as Db)]);
+    const [alle, r, auswahl] = await Promise.all([systemeFuerAnlage(db as unknown as Db, true), anlageRegeln(db as unknown as Db), auswahlFuerAnlage(db as unknown as Db, a.eingabe.ausfuehrung)]);
     const systeme = alle.filter((s) => s.aktiv || s.id === a.systemId);
     inhalt = !r.ok ? (
       <p className="text-sm text-neutral-600">{`Vorgabewert «${r.fehlt}» fehlt. Der Administrator spielt ihn unter Vorgabewerte ein.`}</p>
@@ -40,11 +41,14 @@ export default async function Anlage({ params }: { params: Promise<{ id: string;
         systeme={systeme}
         start={{ id: a.id, bezeichnung: a.bezeichnung, systemId: a.systemId, glastypId: a.glastypId, oberflaeche: a.oberflaeche ?? "", bemerkung: a.bemerkung ?? "", eingabe: a.eingabe }}
         regeln={r.regeln}
+        auswahl={auswahl}
       />
     );
   } else {
     const sys = (await systemeFuerAnlage(db as unknown as Db, true)).find((s) => s.id === a.systemId);
     const regeln = await anlageRegeln(db as unknown as Db);
+    const texte = await auswahlTexte(db as unknown as Db, a.eingabe.ausfuehrung);
+    const af = a.eingabe.ausfuehrung;
     const masse = {
       untenBreite: sys?.untenBreite ?? null,
       untenHoehe: sys?.untenHoehe ?? null,
@@ -56,7 +60,27 @@ export default async function Anlage({ params }: { params: Promise<{ id: string;
       <div className="grid gap-6 xl:grid-cols-2">
         <div className="flex flex-col gap-6">
           <Karte titel="Anlage">
-            <Felder zeilen={[["System", a.systemName], ["Glastyp", a.glastyp], ["Höhe", mm(a.eingabe.hoehe)], ["Oberfläche", a.oberflaeche], ["Bemerkung", a.bemerkung]]} />
+            <Felder
+              zeilen={[
+                ["System", a.systemName],
+                ["Glastyp", a.glastyp],
+                ["Höhe", mm(a.eingabe.hoehe)],
+                ["Anzahl", String(af.anzahl)],
+                ["Lieferdatum", af.lieferdatum ? af.lieferdatum.split("-").reverse().join(".") : "–"],
+                ...(a.oberflaeche ? [["Oberfläche (frühere Angabe)", a.oberflaeche] as [string, string]] : []),
+                ["Bemerkung", a.bemerkung],
+              ]}
+            />
+          </Karte>
+          <Karte titel="Ausführung">
+            <Felder
+              zeilen={[
+                ["Höhe LP oben aussen", mm(af.hoeheLpoAussen)],
+                ["Höhe Balustrade", mm(af.hoeheBalustrade)],
+                ...AUSFUEHRUNG_AUSWAHL.map((d): [string, string] => [d.titel, af[d.feld] ? (texte.get(af[d.feld]!) ?? "?") : "–"]),
+                ...AUSFUEHRUNG_SCHALTER.map((d): [string, string] => [d.titel, af[d.feld] ? "ja" : "nein"]),
+              ]}
+            />
           </Karte>
           <Karte titel="Seiten">
             <table className="w-full text-sm">

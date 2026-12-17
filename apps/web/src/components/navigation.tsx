@@ -29,6 +29,7 @@ function links(rollen: readonly Rolle[], b: Bereich): { href: string; text: stri
         : []),
       { href: "/material/artikel", text: "Artikelstamm" },
       { href: "/cover/systeme", text: "COVER-Systeme" },
+      { href: "/cover/auswahl", text: "COVER-Auswahllisten" },
     ];
   if (b === "zeit_eigene")
     return [

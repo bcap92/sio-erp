@@ -1,4 +1,4 @@
-import { boolean, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, uniqueIndex, timestamp, uuid } from "drizzle-orm/pg-core";
 import { user } from "./auth";
 import { artikel } from "./material";
 import { projekt } from "./projekte";
@@ -81,4 +81,33 @@ export const coverAnlage = pgTable(
     geaendertAm: timestamp("geaendert_am", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("cover_anlage_projekt_idx").on(t.projektId)],
+);
+
+/**
+ * Auswahllisten für die Ausführung einer COVER-Anlage (Anordnung, Entwässerung, Wärmebehandlung, Dichtungen,
+ * Oberflächen). Kategorien aus @sio/cover (AUSWAHL_KATEGORIEN); die Einträge pflegt SIO selbst.
+ * Gelöscht wird nicht: nicht mehr verwendete Einträge werden inaktiv und bleiben bei bestehenden Anlagen lesbar.
+ */
+export const coverAuswahlKategorieEnum = pgEnum("cover_auswahl_kategorie", [
+  "anordnung",
+  "entwaesserung",
+  "waermebehandlung",
+  "dichtung_lp",
+  "rundschnur_grp",
+  "buerste_grp",
+  "oberflaeche",
+]);
+
+export const coverAuswahl = pgTable(
+  "cover_auswahl",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    kategorie: coverAuswahlKategorieEnum("kategorie").notNull(),
+    bezeichnung: text("bezeichnung").notNull(),
+    reihenfolge: integer("reihenfolge").notNull().default(0),
+    aktiv: boolean("aktiv").notNull().default(true),
+    geaendertVon: text("geaendert_von").references(() => user.id, { onDelete: "set null" }),
+    geaendertAm: timestamp("geaendert_am", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("cover_auswahl_kategorie_bezeichnung_idx").on(t.kategorie, t.bezeichnung)],
 );
