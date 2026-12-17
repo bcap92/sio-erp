@@ -1,4 +1,5 @@
 import { BEREICH_NAMEN, darf, sichtbareBereiche, type Bereich, type Rolle } from "@sio/rechte";
+import { darfAbsenzFreigeben } from "@/module/zeit/absenzen";
 import { darfZeitAndereSehen } from "@/module/zeit/zeit";
 import { NavListe, type NavGruppe } from "./nav-liste";
 
@@ -30,9 +31,14 @@ function links(rollen: readonly Rolle[], b: Bereich): { href: string; text: stri
   if (b === "zeit_eigene")
     return [
       { href: "/zeit", text: "Meine Zeit" },
+      { href: "/zeit/absenzen", text: "Ferien und Absenzen" },
       { href: "/zeit/feiertage", text: "Feiertage" },
     ];
-  if (b === "zeit_andere") return darfZeitAndereSehen(rollen) ? [{ href: "/zeit/mitarbeitende", text: "Zeiten Mitarbeitende" }] : [];
+  if (b === "zeit_andere")
+    return [
+      ...(darfAbsenzFreigeben(rollen) ? [{ href: "/zeit/antraege", text: "Anträge" }] : []),
+      ...(darfZeitAndereSehen(rollen) ? [{ href: "/zeit/mitarbeitende", text: "Zeiten Mitarbeitende" }] : []),
+    ];
   if (b === "einstellungen" && darf(rollen, "einstellungen", "bearbeiten"))
     return [
       { href: "/verwaltung/benutzer", text: "Benutzer und Rollen" },

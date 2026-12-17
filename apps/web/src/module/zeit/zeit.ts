@@ -1,9 +1,9 @@
-import { arbeitszeitmodell, feiertag, protokoll, stempelung, type Db } from "@sio/db";
+import { absenz, arbeitszeitmodell, feiertag, protokoll, stempelung, type Db } from "@sio/db";
 import { darf, RECHTE_MATRIX, type Rolle } from "@sio/rechte";
 import { and, asc, eq, gte, lt, lte, sql } from "drizzle-orm";
 import type { Ausfuehrend, Ergebnis } from "../../lib/typen";
 import { benutzerNamen, mitarbeitendeAuswahl } from "../verwaltung/benutzer";
-import { naechsterZustand, sollMinuten, tagAuswerten, tagesbeginn, tageZwischen, tagVon, type StempelArt, type Zustand } from "./berechnung";
+import { absenzGutschrift, naechsterZustand, sollMinuten, type AbsenzArt, tagAuswerten, tagesbeginn, tageZwischen, tagVon, type StempelArt, type Zustand } from "./berechnung";
 
 /**
  * Zeiterfassung: Stempeln (eigene Zeit), Arbeitszeitmodelle, Feiertage, Nachträge/Stornos und Tagesauswertung.
@@ -183,6 +183,9 @@ export interface TagZeile {
   pauseGestempelt: number;
   pauseAbzug: number;
   feiertag: string | null;
+  /** bewilligte oder beantragte Absenz an diesem Tag; nur bewilligte schreiben Zeit gut */
+  absenz: { art: AbsenzArt; halbtag: boolean; status: "beantragt" | "bewilligt" } | null;
+  gutschrift: number;
   fehler: string[];
   stempel: { id: string; zeitpunkt: Date; art: StempelArt; quelle: string; grund: string | null; storniert: boolean }[];
 }
@@ -193,18 +196,31 @@ export interface TagZeile {
  */
 export async function zeitraumAuswerten(db: Db, benutzerId: string, von: string, bis: string, jetzt = new Date()): Promise<TagZeile[]> {
   const heute = tagVon(jetzt);
-  const [modelle, stempel, ft] = await Promise.all([modelleVon(db, benutzerId), stempelImZeitraum(db, benutzerId, von, bis), feiertage(db, von, bis)]);
+  const [modelle, stempel, ft, abs] = await Promise.all([modelleVon(db, benutzerId), stempelImZeitraum(db, benutzerId, von, bis), feiertage(db, von, bis), absenzenImZeitraum(db, benutzerId, von, bis)]);
   return tageZwischen(von, bis).map((tag) => {
     const eigene = stempel.filter((s) => tagVon(s.zeitpunkt) === tag);
     const gueltig = eigene.filter((s) => !s.storniert);
     const f = ft.find((x) => x.datum === tag) ?? null;
+    const ab = abs.find((x) => x.von <= tag && x.bis >= tag && x.status === "bewilligt") ?? abs.find((x) => x.von <= tag && x.bis >= tag) ?? null;
+    const absenzTag = ab ? { art: ab.art, halbtag: ab.halbtag, status: ab.status as "beantragt" | "bewilligt" } : null;
     if (tag > heute) {
-      return { tag, soll: 0, ist: 0, saldo: 0, pauseGestempelt: 0, pauseAbzug: 0, feiertag: f?.bezeichnung ?? null, fehler: [], stempel: eigene };
+      return { tag, soll: 0, ist: 0, saldo: 0, pauseGestempelt: 0, pauseAbzug: 0, feiertag: f?.bezeichnung ?? null, absenz: absenzTag, gutschrift: 0, fehler: [], stempel: eigene };
     }
     const a = tagAuswerten(gueltig, tag === heute ? jetzt : null);
     const soll = sollMinuten(tag, modellAm(modelle, tag), f?.anteilProzent ?? 0);
-    return { tag, soll, ist: a.ist, saldo: a.ist - soll, pauseGestempelt: a.pauseGestempelt, pauseAbzug: a.pauseAbzug, feiertag: f?.bezeichnung ?? null, fehler: a.fehler, stempel: eigene };
+    const gutschrift = ab && ab.status === "bewilligt" ? absenzGutschrift(soll, ab.art, ab.halbtag) : 0;
+    const ist = a.ist + gutschrift;
+    return { tag, soll, ist, saldo: ist - soll, pauseGestempelt: a.pauseGestempelt, pauseAbzug: a.pauseAbzug, feiertag: f?.bezeichnung ?? null, absenz: absenzTag, gutschrift, fehler: a.fehler, stempel: eigene };
   });
+}
+
+/** Offene und bewilligte Absenzen einer Person, die den Zeitraum berühren. */
+export async function absenzenImZeitraum(db: Db, benutzerId: string, von: string, bis: string) {
+  return db
+    .select()
+    .from(absenz)
+    .where(and(eq(absenz.benutzerId, benutzerId), lte(absenz.von, bis), gte(absenz.bis, von), sql`${absenz.status} in ('beantragt', 'bewilligt')`))
+    .orderBy(asc(absenz.von));
 }
 
 /** Gleitzeitsaldo kumuliert vom ersten Arbeitszeitmodell bis einschliesslich «bis» (in Minuten). */
