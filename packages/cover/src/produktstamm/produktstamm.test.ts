@@ -37,7 +37,7 @@ describe("Ci40-Teile", () => {
     expect(lp).toMatchObject({ art: "laufprofil", lage: "unten", lagerlaengeMm: 6600 });
     expect(lp.eigenschaften).toMatchObject({ breite: 410, hoehe: 580 });
     const grp = CI40_TEILE.find((t) => t.nummer === "40860-10")!;
-    expect(grp.ungenau).toEqual({ abstand_hinten: 3.13, abstand_mitte_glas_innen: 5.37 });
+    expect(grp.eigenschaften).toMatchObject({ abstand_hinten: 31, abstand_mitte_glas_innen: 54 }); // Entscheid 17.12.: 0,1 mm reicht
     expect(CI40_TEILE.find((t) => t.bezeichnung === "Klarglas 10 mm")!.eigenschaften.glasstaerke).toBe(100);
     expect(CI40_TEILE.some((t) => t.bezeichnung.includes("+"))).toBe(false);
   });

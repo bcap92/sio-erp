@@ -3,7 +3,8 @@ import type { CoverTeilArt } from "./index";
 /**
  * COVER-Teile aus den Ci40-Stammdaten (Export der Datenbank C2025Innovator, 17.12.2026, nur aktive Einträge).
  * Ci40 ist nur Ideenquelle: Die Werte sind ein Startpunkt, den SIO prüft (offene Frage 37). Nicht übernommen:
- * kombinierte Leitprofile («AMP2+ALP2», «AMP2+ALP2+BP»), Testgläser und Werte feiner als 0,1 mm («ungenau»).
+ * kombinierte Leitprofile («AMP2+ALP2», «AMP2+ALP2+BP»), Testgläser. Werte feiner als 0,1 mm auf 0,1 mm gerundet
+ * (Entscheid Burak 17.12.2026: GRP 2 Abstand hinten 3.13 -> 3.1, Mittellinie bis Glas innen 5.37 -> 5.4 mm).
  * Masse der Eigenschaften in Zehntelmillimetern, Winkel in Zehntelgrad, Gewicht in g/m.
  */
 export interface Ci40Teil {
@@ -136,13 +137,11 @@ export const CI40_TEILE: readonly Ci40Teil[] = [
       "breite": 235,
       "hoehe": 335,
       "glastiefe": 160,
+      "abstand_hinten": 31,
+      "abstand_mitte_glas_innen": 54,
       "abstand_referenzlinie": 20,
       "schnittwinkel": 50,
       "gewicht": 572
-    },
-    "ungenau": {
-      "abstand_hinten": 3.13,
-      "abstand_mitte_glas_innen": 5.37
     }
   },
   {
@@ -162,13 +161,11 @@ export const CI40_TEILE: readonly Ci40Teil[] = [
       "breite": 235,
       "hoehe": 335,
       "glastiefe": 160,
+      "abstand_hinten": 31,
+      "abstand_mitte_glas_innen": 54,
       "abstand_referenzlinie": 20,
       "schnittwinkel": 50,
       "gewicht": 546
-    },
-    "ungenau": {
-      "abstand_hinten": 3.13,
-      "abstand_mitte_glas_innen": 5.37
     }
   },
   {
