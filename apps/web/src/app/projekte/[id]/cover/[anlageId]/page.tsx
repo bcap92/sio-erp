@@ -1,4 +1,4 @@
-import { eigenschaftText, paneelBreiten } from "@sio/cover";
+import { aufteilLaenge, eigenschaftText, paneelBreiten, stossKorrektur } from "@sio/cover";
 import type { Db } from "@sio/db";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -6,7 +6,7 @@ import { Rahmen } from "@/components/rahmen";
 import { Felder, Karte, Seitenkopf } from "@/components/ui";
 import { db } from "@/lib/db";
 import { aktuelleSitzung } from "@/lib/sitzung";
-import { anlageLesen, darfAnlageBearbeiten, darfAnlageLesen, paneelMaxBreite, systemeFuerAnlage } from "@/module/cover/anlage";
+import { anlageLesen, anlageRegeln, darfAnlageBearbeiten, darfAnlageLesen, systemeFuerAnlage } from "@/module/cover/anlage";
 import { projektLesen } from "@/module/projekte/projekte";
 import { AnlageFormular } from "../../../../cover/anlage-formular";
 import { Anlage3d } from "../../../../cover/anlage-3d";
@@ -30,20 +30,21 @@ export default async function Anlage({ params }: { params: Promise<{ id: string;
   let inhalt: React.ReactNode;
   if (bearbeiten) {
     // Ein inzwischen inaktives System bleibt für diese Anlage wählbar.
-    const [alle, maxBreite] = await Promise.all([systemeFuerAnlage(db as unknown as Db, true), paneelMaxBreite(db as unknown as Db)]);
+    const [alle, r] = await Promise.all([systemeFuerAnlage(db as unknown as Db, true), anlageRegeln(db as unknown as Db)]);
     const systeme = alle.filter((s) => s.aktiv || s.id === a.systemId);
-    inhalt = maxBreite === null ? (
-      <p className="text-sm text-neutral-600">Vorgabewert «Paneelbreite höchstens» fehlt. Der Administrator spielt ihn unter Vorgabewerte ein.</p>
+    inhalt = !r.ok ? (
+      <p className="text-sm text-neutral-600">{`Vorgabewert «${r.fehlt}» fehlt. Der Administrator spielt ihn unter Vorgabewerte ein.`}</p>
     ) : (
       <AnlageFormular
         projektId={p.id}
         systeme={systeme}
         start={{ id: a.id, bezeichnung: a.bezeichnung, systemId: a.systemId, glastypId: a.glastypId, oberflaeche: a.oberflaeche ?? "", bemerkung: a.bemerkung ?? "", eingabe: a.eingabe }}
-        maxBreite={maxBreite}
+        regeln={r.regeln}
       />
     );
   } else {
     const sys = (await systemeFuerAnlage(db as unknown as Db, true)).find((s) => s.id === a.systemId);
+    const regeln = await anlageRegeln(db as unknown as Db);
     const masse = {
       untenBreite: sys?.untenBreite ?? null,
       untenHoehe: sys?.untenHoehe ?? null,
@@ -61,7 +62,7 @@ export default async function Anlage({ params }: { params: Promise<{ id: string;
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left">
-                  <th className="pr-4">Seite</th><th className="pr-4">Länge</th><th className="pr-4">Knick</th><th className="pr-4">Wand</th><th>Paneele</th>
+                  <th className="pr-4">Seite</th><th className="pr-4">Länge</th><th className="pr-4">Korrektur je Stoss</th><th className="pr-4">Knick</th><th className="pr-4">Wand</th><th>Paneele</th>
                 </tr>
               </thead>
               <tbody>
@@ -69,11 +70,12 @@ export default async function Anlage({ params }: { params: Promise<{ id: string;
                   <tr key={i}>
                     <td className="pr-4">{i + 1}</td>
                     <td className="pr-4">{mm(s.laenge)}</td>
+                    <td className="pr-4">{s.korrekturJeStoss === null ? "Vorgabe" : mm(s.korrekturJeStoss)}</td>
                     <td className="pr-4">{grad(s.winkelNaechste)}</td>
                     <td className="pr-4">{[s.wandLinks !== null && `links ${grad(s.wandLinks)}`, s.wandRechts !== null && `rechts ${grad(s.wandRechts)}`, s.wandabstand !== null && `Abstand ${mm(s.wandabstand)}`].filter(Boolean).join(", ") || "–"}</td>
                     <td>
                       {(() => {
-                        const b = paneelBreiten(s.laenge, s.paneele);
+                        const b = regeln.ok ? paneelBreiten(aufteilLaenge(s.laenge, s.paneele.length, stossKorrektur(s, regeln.regeln)), s.paneele) : null;
                         return s.paneele
                           .map((q, k) => `${BEWEGUNG[q.bewegung]}${b ? ` ${eigenschaftText("mm", b[k]!)}` : ""}${q.fixBreite !== null ? " fix" : ""}${q.fluegel ? ` (Flügel ${q.oeffnet === "aussen" ? "aussen" : "innen"})` : ""}`)
                           .join(" · ");

@@ -18,8 +18,8 @@ const paneel = (bewegung: "fest" | "links" | "rechts") => ({ bewegung, fixBreite
 const eingabe = {
   hoehe: 22000,
   seiten: [
-    { laenge: 15000, winkelNaechste: 900, wandLinks: 900, wandRechts: null, wandabstand: null, aufteilung: "anzahl", paneele: [paneel("fest"), paneel("links")] },
-    { laenge: 16000, winkelNaechste: null, wandLinks: null, wandRechts: null, wandabstand: null, aufteilung: "anzahl", paneele: [paneel("rechts"), { bewegung: "rechts", fixBreite: null, fluegel: true, oeffnet: "innen" }] },
+    { laenge: 15000, winkelNaechste: 900, wandLinks: 900, wandRechts: null, wandabstand: null, korrekturJeStoss: null, aufteilung: "anzahl", paneele: [paneel("fest"), paneel("links")] },
+    { laenge: 16000, winkelNaechste: null, wandLinks: null, wandRechts: null, wandabstand: null, korrekturJeStoss: null, aufteilung: "anzahl", paneele: [paneel("rechts"), { bewegung: "rechts", fixBreite: null, fluegel: true, oeffnet: "innen" }] },
   ],
 };
 
@@ -73,7 +73,7 @@ describe("COVER-Anlage", () => {
     const breit = { ...eingabe, seiten: [{ ...eingabe.seiten[1]!, laenge: 30000 }] };
     expect(await anlageSpeichern(db, avor, { ...basis(), eingabe: breit })).toEqual({
       ok: false,
-      fehler: "Seite 1: Paneele wären 1500 mm breit, höchstens 800 mm. Mehr Paneele eingeben oder automatisch aufteilen.",
+      fehler: "Seite 1: Paneele wären 1499.9 mm breit, höchstens 800 mm. Mehr Paneele eingeben oder automatisch aufteilen.",
     });
     expect(await anlageSpeichern(db, avor, { ...basis(), eingabe: "kaputt" })).toEqual({ ok: false, fehler: "Eingabe der Seiten ist unvollständig." });
   });

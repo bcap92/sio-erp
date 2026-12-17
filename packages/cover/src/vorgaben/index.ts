@@ -30,7 +30,18 @@ export const COVER_VORGABEN: Ci40Vorgabewert[] = [
     herkunft: "Burak 17.12.2026",
     wert: "800",
   },
+  {
+    schluessel: "cover.korrektur_je_stoss",
+    bereich: "cover_technik",
+    bezeichnung: "Korrektur Länge je Elementstoss (wird vor dem Aufteilen abgezogen)",
+    einheit: "mm",
+    herkunft: "Burak 17.12.2026 (Referenzanlage R1: 1 × 0.3 bei 2, 7 × 0.3 bei 8 Paneelen)",
+    wert: "0.3",
+  },
 ];
+
+/** Schlüssel der Vorgabe «Korrektur Länge je Elementstoss». */
+export const KORREKTUR_JE_STOSS = "cover.korrektur_je_stoss";
 
 /** Schlüssel der Vorgabe für die automatische Paneelaufteilung. */
 export const PANEEL_MAX_BREITE = "cover.paneel_max_breite";
