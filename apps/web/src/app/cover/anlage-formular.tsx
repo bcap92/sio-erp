@@ -11,7 +11,14 @@ import {
   AUSFUEHRUNG_SCHALTER,
   PANEEL_AUSWAHL,
   PANEEL_MASSE,
+  SEITE_MASSE,
+  SEITE_SCHALTER,
+  SEITE_ZAEHLER,
+  ZUSATZ_LAGEN,
   leereAusfuehrung,
+  teillaengenSumme,
+  type SeiteDetails,
+  type ZusatzLage,
   type AnlageAusfuehrung,
   type AusfuehrungAuswahlFeld,
   type AusfuehrungSchalter,
@@ -125,6 +132,76 @@ interface SeiteText {
   /** Abweichend von der Anlage; leer = wie Anlage */
   anordnung: string;
   entwaesserung: string;
+  /** Seiten-Reiter (Allgemein-Zusätze, Teillängen, Zusatzbauteile) */
+  details: DetailsText;
+}
+
+type SeiteSchalter = (typeof SEITE_SCHALTER)[number]["feld"];
+type SeiteMass = (typeof SEITE_MASSE)[number]["feld"];
+type SeiteZaehler = (typeof SEITE_ZAEHLER)[number]["feld"];
+
+interface ZusatzText {
+  /** Artikelnummer, wie AVOR sie tippt; der Server sucht den Artikel */
+  nummer: string;
+  /** Bezeichnung des gespeicherten Artikels (nur Anzeige) */
+  text: string;
+  menge: string;
+  lage: ZusatzLage;
+  pos: string;
+  laenge: string;
+}
+
+interface DetailsText {
+  schalter: Record<SeiteSchalter, boolean>;
+  masse: Record<SeiteMass, string>;
+  /** leer = automatisch */
+  zaehler: Record<SeiteZaehler, string>;
+  /** null = automatisch, sonst die Längen von links nach rechts */
+  tlUnten: string[] | null;
+  tlOben: string[] | null;
+  zusatz: ZusatzText[];
+}
+
+export type ArtikelTexte = Record<string, { nummer: string; bezeichnung: string }>;
+
+function detailsText(s: SeiteDetails | null, artikel: ArtikelTexte): DetailsText {
+  return {
+    schalter: Object.fromEntries(SEITE_SCHALTER.map((d) => [d.feld, s?.[d.feld] ?? false])) as Record<SeiteSchalter, boolean>,
+    masse: Object.fromEntries(SEITE_MASSE.map((d) => [d.feld, zuText(s?.[d.feld] ?? null, "mm")])) as Record<SeiteMass, string>,
+    zaehler: Object.fromEntries(SEITE_ZAEHLER.map((d) => [d.feld, s?.[d.feld] == null ? "" : String(s[d.feld])])) as Record<SeiteZaehler, string>,
+    tlUnten: s?.teillaengenUnten ? s.teillaengenUnten.map((x) => zuText(x, "mm")) : null,
+    tlOben: s?.teillaengenOben ? s.teillaengenOben.map((x) => zuText(x, "mm")) : null,
+    zusatz: (s?.zusatzbauteile ?? []).map((b) => ({
+      nummer: artikel[b.artikelId]?.nummer ?? "",
+      text: artikel[b.artikelId]?.bezeichnung ?? "",
+      menge: String(b.menge),
+      lage: b.lage,
+      pos: zuText(b.positionX, "mm"),
+      laenge: zuText(b.laenge, "mm"),
+    })),
+  };
+}
+
+/** Zähler: leer = automatisch (null), sonst ganze Zahl; Ungültiges als -1, damit die Prüfung es meldet. */
+const zuAnzahl = (t: string) => (t.trim() ? (/^\d+$/.test(t.trim()) ? Number(t.trim()) : -1) : null);
+
+/** Seiten-Reiter für die Eingabe; Zusatzbauteile mit Artikelnummer (der Server setzt die Artikel-Id). */
+function detailsAus(d: DetailsText) {
+  return {
+    ...Object.fromEntries(SEITE_SCHALTER.map((x) => [x.feld, d.schalter[x.feld]])),
+    ...Object.fromEntries(SEITE_MASSE.map((x) => [x.feld, zuZahl(d.masse[x.feld], "mm")])),
+    ...Object.fromEntries(SEITE_ZAEHLER.map((x) => [x.feld, zuAnzahl(d.zaehler[x.feld])])),
+    teillaengenUnten: d.tlUnten ? d.tlUnten.map((t) => zuZahl(t, "mm") ?? -1) : null,
+    teillaengenOben: d.tlOben ? d.tlOben.map((t) => zuZahl(t, "mm") ?? -1) : null,
+    zusatzbauteile: d.zusatz.map((b) => ({
+      artikelNummer: b.nummer,
+      menge: /^\d+$/.test(b.menge.trim()) ? Number(b.menge.trim()) : 0,
+      lage: b.lage,
+      positionX: zuZahl(b.pos, "mm"),
+      laenge: zuZahl(b.laenge, "mm"),
+    })),
+    // artikelNummer statt artikelId: der Server löst die Nummer vor dem Prüfen auf (zusatzNummernAufloesen)
+  } as unknown as SeiteDetails;
 }
 
 const BEWEGUNG_TEXT: Record<PaneelBewegung, string> = { fest: "fest", links: "schiebt nach links", rechts: "schiebt nach rechts" };
@@ -140,7 +217,7 @@ const UNGUELTIGER_KNICK = 99999;
 const mmText = (zehntel: number) => `${eigenschaftText("mm", zehntel)} mm`;
 
 const neuesPaneel = (): PaneelText => ({ bewegung: "fest", fluegel: false, oeffnet: null, fix: "", wahl: {}, masse: {} });
-const neueSeite = (): SeiteText => ({ laenge: "", winkel: "90", wandLinks: "", wandRechts: "", wandabstand: "", korrektur: "", aufteilung: "automatisch", paneele: [neuesPaneel()], anordnung: "", entwaesserung: "" });
+const neueSeite = (): SeiteText => ({ laenge: "", winkel: "90", wandLinks: "", wandRechts: "", wandabstand: "", korrektur: "", aufteilung: "automatisch", paneele: [neuesPaneel()], anordnung: "", entwaesserung: "", details: detailsText(null, {}) });
 
 /** Fixmass eines Paneels in Zehntelmillimetern, null wenn frei oder ungültig. */
 const fixWert = (p: PaneelText) => {
@@ -194,6 +271,7 @@ function eingabeAus(hoehe: string, seiten: SeiteText[], ausfuehrung: Ausfuehrung
         })),
         anordnungUnten: s.anordnung || null,
         entwaesserung: s.entwaesserung || null,
+        ...detailsAus(s.details),
       };
     }),
   };
@@ -219,12 +297,15 @@ export function AnlageFormular({
   start,
   regeln,
   auswahl: optionen,
+  artikel = {},
 }: {
   projektId: string;
   systeme: SystemOption[];
   start: AnlageStart | null;
   regeln: AnlageRegeln;
   auswahl: AuswahlOption[];
+  /** Artikel der gespeicherten Zusatzbauteile */
+  artikel?: ArtikelTexte;
 }) {
   const [status, aktion, laeuft] = useActionState(anlageSichern, leer);
   const [loeschStatus, loeschen, loeschLaeuft] = useActionState(anlageEntfernen, leer);
@@ -257,10 +338,12 @@ export function AnlageFormular({
           })),
           anordnung: s.anordnungUnten ?? "",
           entwaesserung: s.entwaesserung ?? "",
+          details: detailsText(s, artikel),
         }))
       : [neueSeite()],
   );
   const [auswahl, setAuswahl] = useState<Auswahl>(start ? null : { seite: 1 });
+  const [reiter, setReiter] = useState<Reiter>("allgemein");
 
   const system = systeme.find((s) => s.id === systemId);
   const eingabe = useMemo(() => eingabeAus(hoehe, seiten, ausfuehrung), [hoehe, seiten, ausfuehrung]);
@@ -400,6 +483,26 @@ export function AnlageFormular({
           {seite && !paneel && (
             <>
               <h3 className="text-base font-semibold tracking-tight">{`Seite ${si + 1}`}</h3>
+              <div className="flex gap-1 rounded-lg bg-neutral-100 p-1 text-sm" role="tablist" aria-label="Reiter der Seite">
+                {REITER.map((r) => (
+                  <button
+                    key={r.reiter}
+                    type="button"
+                    role="tab"
+                    aria-selected={reiter === r.reiter}
+                    data-neutral
+                    data-reiter={r.reiter}
+                    onClick={() => setReiter(r.reiter)}
+                    className={`flex-1 rounded-md border-0 px-2 py-1 shadow-none ${reiter === r.reiter ? "bg-white font-medium" : "bg-transparent"}`}
+                  >
+                    {r.titel}
+                  </button>
+                ))}
+              </div>
+              {reiter === "teillaengen" && <Teillaengen seite={seite} setzen={(f) => seiteAendern(si, (x) => ({ ...x, details: f(x.details) }))} />}
+              {reiter === "zusatz" && <Zusatzbauteile d={seite.details} setzen={(f) => seiteAendern(si, (x) => ({ ...x, details: f(x.details) }))} />}
+              {reiter === "allgemein" && (
+              <>
               <div className="flex flex-wrap gap-3">
                 <Feld titel="Länge" einheit="mm" hilfe="Aussenmass der Anlage" wert={seite.laenge} setzen={(v) => seiteAendern(si, (x) => ({ ...x, laenge: v }))} />
                 {si < seiten.length - 1 && (
@@ -467,6 +570,7 @@ export function AnlageFormular({
                   })}
                 </tbody>
               </table>
+              <SeiteAllgemein d={seite.details} setzen={(f) => seiteAendern(si, (x) => ({ ...x, details: f(x.details) }))} />
               {seiten.length > 1 && (
                 <button
                   type="button"
@@ -479,6 +583,8 @@ export function AnlageFormular({
                 >
                   Seite entfernen
                 </button>
+              )}
+              </>
               )}
             </>
           )}
@@ -654,5 +760,152 @@ function Abweichung({
         {liste.map((o) => <option key={o.id} value={o.id}>{o.aktiv ? o.bezeichnung : `${o.bezeichnung} (inaktiv)`}</option>)}
       </select>
     </label>
+  );
+}
+
+type Reiter = "allgemein" | "teillaengen" | "zusatz";
+const REITER: readonly { reiter: Reiter; titel: string }[] = [
+  { reiter: "allgemein", titel: "Allgemein" },
+  { reiter: "teillaengen", titel: "Teillängen" },
+  { reiter: "zusatz", titel: "Zusatzbauteile" },
+];
+type DetailsSetzen = (f: (d: DetailsText) => DetailsText) => void;
+
+/** Weitere Angaben der Seite wie Ci40 (Eckmontage, Überstand, Wasserschlitze, Zähler). */
+function SeiteAllgemein({ d, setzen }: { d: DetailsText; setzen: DetailsSetzen }) {
+  return (
+    <div className="flex flex-col gap-3 border-t border-neutral-200 pt-3" data-seite-allgemein>
+      <div className="flex flex-col gap-1 text-sm">
+        {SEITE_SCHALTER.map((x) => (
+          <label key={x.feld} className="flex items-center gap-2">
+            <input type="checkbox" checked={d.schalter[x.feld]} onChange={(e) => setzen((a) => ({ ...a, schalter: { ...a.schalter, [x.feld]: e.target.checked } }))} />
+            {x.titel}
+          </label>
+        ))}
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        {SEITE_MASSE.map((x) => (
+          <Feld key={x.feld} titel={x.titel} einheit="mm" hilfe="leer = nicht angegeben" wert={d.masse[x.feld]} setzen={(v) => setzen((a) => ({ ...a, masse: { ...a.masse, [x.feld]: v } }))} />
+        ))}
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        {SEITE_ZAEHLER.map((x) => (
+          <label key={x.feld} className="flex flex-col gap-1 text-sm">
+            {`Anzahl ${x.titel}`}
+            <input
+              inputMode="numeric"
+              aria-label={`Anzahl ${x.titel}`}
+              placeholder="automatisch"
+              value={d.zaehler[x.feld]}
+              onChange={(e) => setzen((a) => ({ ...a, zaehler: { ...a.zaehler, [x.feld]: e.target.value } }))}
+              className="w-28"
+            />
+          </label>
+        ))}
+      </div>
+      <p className="text-xs text-neutral-500">Leere Anzahl = wird berechnet (mit der Massberechnung). Bedeutung der Felder: offene Frage 42.</p>
+    </div>
+  );
+}
+
+/** Teillängen der Laufprofile unten und oben: automatisch oder von Hand, von links nach rechts. */
+function Teillaengen({ seite, setzen }: { seite: SeiteText; setzen: DetailsSetzen }) {
+  const laenge = zuZahl(seite.laenge, "mm");
+  return (
+    <div className="flex flex-col gap-4" data-teillaengen>
+      {(["tlUnten", "tlOben"] as const).map((k) => {
+        const liste = seite.details[k];
+        const titel = k === "tlUnten" ? "Laufprofil unten" : "Laufprofil oben";
+        const summe = liste ? teillaengenSumme(liste.map((t) => zuZahl(t, "mm") ?? 0)) : null;
+        const aendern = (f: (l: string[]) => string[] | null) => setzen((a) => ({ ...a, [k]: f(a[k] ?? []) }));
+        return (
+          <div key={k} className="flex flex-col gap-2 text-sm" data-tl={k}>
+            <div className="flex items-center justify-between">
+              <span className="font-semibold">{titel}</span>
+              <label className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  aria-label={`${titel} von Hand`}
+                  checked={liste !== null}
+                  onChange={(e) => aendern(() => (e.target.checked ? [laenge !== null && laenge > 0 ? eigenschaftText("mm", laenge) : ""] : null))}
+                />
+                von Hand
+              </label>
+            </div>
+            {liste === null ? (
+              <p className="text-xs text-neutral-500">Automatisch: Teilung nach Stangenlänge (mit der Massberechnung).</p>
+            ) : (
+              <>
+                {liste.map((t, j) => (
+                  <div key={j} className="flex items-center gap-2">
+                    <span className="w-6 text-neutral-500">{j + 1}</span>
+                    <input inputMode="decimal" aria-label={`${titel} Teil ${j + 1}`} value={t} onChange={(e) => aendern((l) => l.map((x, i) => (i === j ? e.target.value : x)))} className="w-28" />
+                    <span className="text-neutral-500">mm</span>
+                    {liste.length > 1 && (
+                      <button type="button" data-neutral aria-label={`Teil ${j + 1} entfernen`} className="text-xs" onClick={() => aendern((l) => l.filter((_, i) => i !== j))}>
+                        ×
+                      </button>
+                    )}
+                  </div>
+                ))}
+                <div className="flex items-center gap-3">
+                  <button type="button" data-neutral className="text-xs" onClick={() => aendern((l) => [...l, ""])}>
+                    + Teil
+                  </button>
+                  <span className={`text-xs ${summe !== null && laenge !== null && summe !== laenge ? "text-amber-700" : "text-neutral-500"}`}>
+                    {`Summe ${summe === null ? "–" : mmText(summe)}${laenge !== null ? ` von ${mmText(laenge)}` : ""}`}
+                  </span>
+                </div>
+              </>
+            )}
+          </div>
+        );
+      })}
+      <p className="text-xs text-neutral-500">Ob die Summe der Seitenlänge entsprechen muss (Gehrung, Überstand), klärt offene Frage 42.</p>
+    </div>
+  );
+}
+
+const neuerZusatz = (): ZusatzText => ({ nummer: "", text: "", menge: "1", lage: "unten", pos: "", laenge: "" });
+
+/** Zusatzbauteile der Seite: Artikel aus dem Artikelstamm mit Menge, Lage, Position und Länge. */
+function Zusatzbauteile({ d, setzen }: { d: DetailsText; setzen: DetailsSetzen }) {
+  const aendern = (j: number, f: (b: ZusatzText) => ZusatzText) => setzen((a) => ({ ...a, zusatz: a.zusatz.map((b, i) => (i === j ? f(b) : b)) }));
+  return (
+    <div className="flex flex-col gap-3 text-sm" data-zusatz>
+      {d.zusatz.length === 0 && <p className="text-neutral-600">Keine Zusatzbauteile.</p>}
+      {d.zusatz.map((b, j) => (
+        <div key={j} className="flex flex-col gap-2 rounded-lg border border-neutral-200 p-2" data-zusatz-zeile={j + 1}>
+          <div className="flex items-end gap-2">
+            <label className="flex min-w-0 flex-1 flex-col gap-1">
+              Artikelnummer
+              <input className="w-full min-w-0" aria-label={`Zusatzbauteil ${j + 1} Artikelnummer`} value={b.nummer} onChange={(e) => aendern(j, (x) => ({ ...x, nummer: e.target.value, text: "" }))} />
+            </label>
+            <label className="flex flex-col gap-1">
+              Menge
+              <input inputMode="numeric" aria-label={`Zusatzbauteil ${j + 1} Menge`} value={b.menge} onChange={(e) => aendern(j, (x) => ({ ...x, menge: e.target.value }))} className="w-16" />
+            </label>
+            <button type="button" data-neutral aria-label={`Zusatzbauteil ${j + 1} entfernen`} className="text-xs" onClick={() => setzen((a) => ({ ...a, zusatz: a.zusatz.filter((_, i) => i !== j) }))}>
+              ×
+            </button>
+          </div>
+          {b.text && <span className="text-xs text-neutral-600">{b.text}</span>}
+          <div className="flex flex-wrap items-end gap-2">
+            <label className="flex flex-col gap-1">
+              Lage
+              <select aria-label={`Zusatzbauteil ${j + 1} Lage`} value={b.lage} onChange={(e) => aendern(j, (x) => ({ ...x, lage: e.target.value as ZusatzLage }))}>
+                {ZUSATZ_LAGEN.map((l) => <option key={l.lage} value={l.lage}>{l.text}</option>)}
+              </select>
+            </label>
+            <Feld titel="Position" einheit="mm" breit="w-24" wert={b.pos} setzen={(v) => aendern(j, (x) => ({ ...x, pos: v }))} />
+            <Feld titel="Länge" einheit="mm" breit="w-24" wert={b.laenge} setzen={(v) => aendern(j, (x) => ({ ...x, laenge: v }))} />
+          </div>
+        </div>
+      ))}
+      <button type="button" data-neutral className="self-start text-sm" onClick={() => setzen((a) => ({ ...a, zusatz: [...a.zusatz, neuerZusatz()] }))}>
+        + Zusatzbauteil
+      </button>
+      <p className="text-xs text-neutral-500">Position ab Seitenanfang, Länge bei Profilteilen; leer = nicht angegeben. Kommt mit C4/C6 in Stückliste und Fertigung.</p>
+    </div>
   );
 }

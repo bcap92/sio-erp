@@ -59,7 +59,7 @@ export const PANEEL_MASSE: readonly { feld: "griffX" | "griffZ" | "drehpunktX" |
   { feld: "ausschnitt2X", titel: "2. Ausschnitt ab Kante", hilfe: "leer = kein zweiter Ausschnitt", nurFluegel: false },
 ];
 
-export interface SeiteEingabe {
+export interface SeiteEingabe extends SeiteDetails {
   /** Seitenlänge in Zehntelmillimetern: Aussenmass der Anlage, fertige Aussenkante der Laufprofile (Burak 17.12.2026) */
   laenge: number;
   /**
@@ -151,6 +151,7 @@ export interface AnlageEingabe {
   ausfuehrung: AnlageAusfuehrung;
 }
 
+import { seiteDetailsAusJson, seiteDetailsPruefen, type SeiteDetails } from "./seite";
 import { AUSFUEHRUNG_AUSWAHL, ausfuehrungAusJson, ausfuehrungPruefen, auswahlIds, type AnlageAusfuehrung, type AuswahlKategorie } from "./ausfuehrung";
 
 /**
@@ -229,6 +230,7 @@ export function anlagePruefen(a: AnlageEingabe, regeln: AnlageRegeln): string[] 
       else if (s.wandLinks === null && s.wandRechts === null) f.push(`${n}: Wandabstand nur mit Wandanschluss.`);
     }
     for (const d of SEITE_AUSWAHL) if (!auswahlOk(s[d.feld])) f.push(`${n}: ${d.titel}: Auswahl ungültig.`);
+    f.push(...seiteDetailsPruefen(s, n));
     const korrekturOk = s.korrekturJeStoss === null || (ganz(s.korrekturJeStoss) && s.korrekturJeStoss >= 0);
     if (!korrekturOk) f.push(`${n}: Korrektur je Stoss ist ungültig (mm, ab 0, höchstens eine Nachkommastelle).`);
     if (!Array.isArray(s.paneele) || s.paneele.length === 0) f.push(`${n}: mindestens ein Paneel.`);
@@ -318,6 +320,7 @@ export function anlageAusJson(roh: unknown): AnlageEingabe | null {
       // Anlagen aus der ersten Fassung (vor 17.12.2026) hatten nur eine Anzahl
       aufteilung: (x.aufteilung ?? "anzahl") as Aufteilung,
       paneele,
+      ...seiteDetailsAusJson(x),
       ...(x.anordnungUnten !== undefined ? { anordnungUnten: textOderNull(x.anordnungUnten) } : {}),
       ...(x.entwaesserung !== undefined ? { entwaesserung: textOderNull(x.entwaesserung) } : {}),
     });
@@ -409,3 +412,4 @@ export function anlageSkizze(a: AnlageEingabe): Skizze {
 }
 export * from "./modell";
 export * from "./ausfuehrung";
+export * from "./seite";

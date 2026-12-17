@@ -1,4 +1,4 @@
-import { AUSFUEHRUNG_AUSWAHL, AUSFUEHRUNG_SCHALTER, PANEEL_AUSWAHL, PANEEL_MASSE, aufteilLaenge, eigenschaftText, paneelBreiten, stossKorrektur } from "@sio/cover";
+import { AUSFUEHRUNG_AUSWAHL, AUSFUEHRUNG_SCHALTER, PANEEL_AUSWAHL, PANEEL_MASSE, SEITE_MASSE, SEITE_SCHALTER, SEITE_ZAEHLER, ZUSATZ_LAGEN, type SeiteEingabe, aufteilLaenge, eigenschaftText, paneelBreiten, stossKorrektur } from "@sio/cover";
 import type { Db } from "@sio/db";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -6,7 +6,7 @@ import { Rahmen } from "@/components/rahmen";
 import { Felder, Karte, Seitenkopf } from "@/components/ui";
 import { db } from "@/lib/db";
 import { aktuelleSitzung } from "@/lib/sitzung";
-import { anlageLesen, anlageRegeln, darfAnlageBearbeiten, darfAnlageLesen, systemeFuerAnlage } from "@/module/cover/anlage";
+import { anlageLesen, anlageRegeln, darfAnlageBearbeiten, darfAnlageLesen, systemeFuerAnlage, zusatzArtikelTexte } from "@/module/cover/anlage";
 import { auswahlFuerAnlage, auswahlTexte } from "@/module/cover/auswahl";
 import { projektLesen } from "@/module/projekte/projekte";
 import { AnlageFormular } from "../../../../cover/anlage-formular";
@@ -17,6 +17,13 @@ export const dynamic = "force-dynamic";
 
 const mm = (v: number | null) => (v === null ? "–" : `${eigenschaftText("mm", v)} mm`);
 const grad = (v: number | null) => (v === null ? "–" : `${eigenschaftText("grad", v)}°`);
+/** Hat die Seite Angaben aus den Seiten-Reitern (sonst keine Zeile)? */
+const hatDetails = (s: SeiteEingabe) =>
+  SEITE_SCHALTER.some((x) => s[x.feld]) ||
+  [...SEITE_MASSE, ...SEITE_ZAEHLER].some((x) => s[x.feld] != null) ||
+  !!s.teillaengenUnten ||
+  !!s.teillaengenOben ||
+  (s.zusatzbauteile?.length ?? 0) > 0;
 const BEWEGUNG = { fest: "fest", links: "← links", rechts: "→ rechts" } as const;
 
 export default async function Anlage({ params }: { params: Promise<{ id: string; anlageId: string }> }) {
@@ -31,7 +38,12 @@ export default async function Anlage({ params }: { params: Promise<{ id: string;
   let inhalt: React.ReactNode;
   if (bearbeiten) {
     // Ein inzwischen inaktives System bleibt für diese Anlage wählbar.
-    const [alle, r, auswahl] = await Promise.all([systemeFuerAnlage(db as unknown as Db, true), anlageRegeln(db as unknown as Db), auswahlFuerAnlage(db as unknown as Db, a.eingabe)]);
+    const [alle, r, auswahl, artikel] = await Promise.all([
+      systemeFuerAnlage(db as unknown as Db, true),
+      anlageRegeln(db as unknown as Db),
+      auswahlFuerAnlage(db as unknown as Db, a.eingabe),
+      zusatzArtikelTexte(db as unknown as Db, a.eingabe),
+    ]);
     const systeme = alle.filter((s) => s.aktiv || s.id === a.systemId);
     inhalt = !r.ok ? (
       <p className="text-sm text-neutral-600">{`Vorgabewert «${r.fehlt}» fehlt. Der Administrator spielt ihn unter Vorgabewerte ein.`}</p>
@@ -42,12 +54,14 @@ export default async function Anlage({ params }: { params: Promise<{ id: string;
         start={{ id: a.id, bezeichnung: a.bezeichnung, systemId: a.systemId, glastypId: a.glastypId, oberflaeche: a.oberflaeche ?? "", bemerkung: a.bemerkung ?? "", eingabe: a.eingabe }}
         regeln={r.regeln}
         auswahl={auswahl}
+        artikel={artikel}
       />
     );
   } else {
     const sys = (await systemeFuerAnlage(db as unknown as Db, true)).find((s) => s.id === a.systemId);
     const regeln = await anlageRegeln(db as unknown as Db);
     const texte = await auswahlTexte(db as unknown as Db, a.eingabe);
+    const artikel = await zusatzArtikelTexte(db as unknown as Db, a.eingabe);
     const af = a.eingabe.ausfuehrung;
     const masse = {
       untenBreite: sys?.untenBreite ?? null,
@@ -117,6 +131,28 @@ export default async function Anlage({ params }: { params: Promise<{ id: string;
               </tbody>
             </table>
           </Karte>
+          {a.eingabe.seiten.some(hatDetails) && (
+            <Karte titel="Seiten: weitere Angaben">
+              <ul className="flex flex-col gap-2 text-sm" data-seiten-details>
+                {a.eingabe.seiten.map((s, i) => {
+                  if (!hatDetails(s)) return null;
+                  const teile = [
+                    ...SEITE_SCHALTER.filter((x) => s[x.feld]).map((x) => x.titel),
+                    ...SEITE_MASSE.filter((x) => s[x.feld] != null).map((x) => `${x.titel} ${mm(s[x.feld]!)}`),
+                    ...SEITE_ZAEHLER.filter((x) => s[x.feld] != null).map((x) => `${x.titel} ${s[x.feld]}`),
+                    ...(s.teillaengenUnten ? [`Teillängen unten ${s.teillaengenUnten.map((t) => eigenschaftText("mm", t)).join(" + ")} mm`] : []),
+                    ...(s.teillaengenOben ? [`Teillängen oben ${s.teillaengenOben.map((t) => eigenschaftText("mm", t)).join(" + ")} mm`] : []),
+                    ...(s.zusatzbauteile ?? []).map((b) => {
+                      const art = artikel[b.artikelId];
+                      const lage = ZUSATZ_LAGEN.find((l) => l.lage === b.lage)?.text ?? b.lage;
+                      return `${b.menge} × ${art ? `${art.nummer} ${art.bezeichnung}` : "?"} (${[lage, b.positionX !== null && `bei ${mm(b.positionX)}`, b.laenge !== null && `Länge ${mm(b.laenge)}`].filter(Boolean).join(", ")})`;
+                    }),
+                  ];
+                  return <li key={i}>{`Seite ${i + 1}: ${teile.join(" · ")}`}</li>;
+                })}
+              </ul>
+            </Karte>
+          )}
         </div>
         <div className="flex flex-col gap-6">
           <Karte titel="3D-Ansicht">
