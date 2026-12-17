@@ -12,6 +12,7 @@ import { projektLesen } from "@/module/projekte/projekte";
 import { AnlageFormular } from "../../../../cover/anlage-formular";
 import { Anlage3d } from "../../../../cover/anlage-3d";
 import { AnlageSkizze } from "../../../../cover/skizze";
+import { ZuschnittKarte } from "../../../../cover/zuschnitt-karte";
 
 export const dynamic = "force-dynamic";
 
@@ -40,6 +41,8 @@ export default async function Anlage({ params }: { params: Promise<{ id: string;
   const [p, a] = await Promise.all([projektLesen(db as unknown as Db, id), anlageLesen(db as unknown as Db, anlageId)]);
   if (!p || !a || a.projektId !== p.id) notFound();
   const bearbeiten = darfAnlageBearbeiten(sitzung.rollen);
+  const anlageSystem = (await systemeFuerAnlage(db as unknown as Db, true)).find((s) => s.id === a.systemId);
+  const breiten = { unten: anlageSystem?.untenBreite ?? null, oben: anlageSystem?.obenBreite ?? null };
 
   let inhalt: React.ReactNode;
   if (bearbeiten) {
@@ -173,6 +176,9 @@ export default async function Anlage({ params }: { params: Promise<{ id: string;
     <Rahmen sitzung={sitzung}>
       <Seitenkopf zurueck={<Link href={`/projekte/${p.id}`}>‹ {p.bezeichnung}</Link>} titel={a.bezeichnung} unter={<span><span className="font-mono">{p.nummer}</span> · {a.kurztext}</span>} />
       {inhalt}
+      <div className="mt-6">
+        <ZuschnittKarte eingabe={a.eingabe} breiten={breiten} namen={{ unten: "Laufprofil unten", oben: "Laufprofil oben" }} />
+      </div>
     </Rahmen>
   );
 }
