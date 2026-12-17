@@ -6,6 +6,7 @@ import { Rahmen } from "@/components/rahmen";
 import { db } from "@/lib/db";
 import { aktuelleSitzung } from "@/lib/sitzung";
 import { KONTAKT_ROLLEN_NAMEN, basispunkteAnzeigen, firmenAuswahl, kontaktLesen } from "@/module/kontakte/kontakte";
+import { PROJEKT_ROLLEN_NAMEN, PROJEKT_STATUS_NAMEN, projekteZuKontakt } from "@/module/projekte/projekte";
 import { AktivFormular, KontaktFormular } from "../formular";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +20,8 @@ export default async function Kontakt({ params }: { params: Promise<{ id: string
   const konditionen = darfPreiseSehen(sitzung.rollen);
   const k = await kontaktLesen(db as unknown as Db, id, konditionen);
   if (!k) notFound();
+  const projekte = await projekteZuKontakt(db as unknown as Db, k.id);
+  const neuesProjekt = k.rollen.includes("fachpartner") ? `/projekte/neu?besteller=${k.id}` : `/projekte/neu?endkunde=${k.id}`;
   const firmen = bearbeiten && k.art === "person" ? await firmenAuswahl(db as unknown as Db) : [];
 
   return (
@@ -66,6 +69,25 @@ export default async function Kontakt({ params }: { params: Promise<{ id: string
             ))}
         </dl>
       )}
+
+      <section className="mt-10">
+        <div className="flex items-center gap-4">
+          <h2 className="text-lg font-semibold">Projekte</h2>
+          {bearbeiten && k.aktiv && <Link href={neuesProjekt} className="rounded-md border px-3 py-1 text-sm">Neues Projekt</Link>}
+        </div>
+        {projekte.length === 0 ? (
+          <p className="mt-2 text-sm text-neutral-500">Noch keine Projekte.</p>
+        ) : (
+          <ul className="mt-2 text-sm">
+            {projekte.map((p) => (
+              <li key={p.id} className="border-b py-1.5">
+                <Link href={`/projekte/${p.id}`} className="font-mono underline">{p.nummer}</Link> {p.bezeichnung}
+                <span className="ml-3 text-neutral-500">{`${p.rollen.map((r) => PROJEKT_ROLLEN_NAMEN[r]).join(", ")} · ${PROJEKT_STATUS_NAMEN[p.status]}`}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       {k.art === "firma" && (
         <section className="mt-10">
