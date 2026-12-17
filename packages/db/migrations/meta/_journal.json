@@ -176,6 +176,13 @@
       "when": 1797510839979,
       "tag": "0024_cover_produktstamm",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797511338646,
+      "tag": "0025_cover_anlage",
+      "breakpoints": true
     }
   ]
 }

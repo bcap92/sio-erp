@@ -1,6 +1,7 @@
-import { boolean, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { user } from "./auth";
 import { artikel } from "./material";
+import { projekt } from "./projekte";
 
 /**
  * COVER-Produktstamm (Etappe C1): technische Eigenschaften der Halbfabrikate und COVER-Systeme.
@@ -49,4 +50,35 @@ export const coverSystemGlas = pgTable(
       .references(() => artikel.id, { onDelete: "restrict" }),
   },
   (t) => [primaryKey({ columns: [t.systemId, t.glastypId] })],
+);
+
+/**
+ * COVER-Anlage (Etappe C2): Eingaben einer Anlage am Projekt. Seiten und Paneele als JSON in der Form von
+ * AnlageEingabe aus @sio/cover (Masse in Zehntelmillimetern, Winkel in Zehntelgrad); geprüft mit anlagePruefen.
+ */
+export const coverAnlage = pgTable(
+  "cover_anlage",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    projektId: uuid("projekt_id")
+      .notNull()
+      .references(() => projekt.id, { onDelete: "restrict" }),
+    bezeichnung: text("bezeichnung").notNull(),
+    systemId: uuid("system_id")
+      .notNull()
+      .references(() => coverSystem.id, { onDelete: "restrict" }),
+    glastypId: uuid("glastyp_id")
+      .notNull()
+      .references(() => artikel.id, { onDelete: "restrict" }),
+    /** lichte Höhe in Zehntelmillimetern (auch in eingabe.hoehe; hier für Listen) */
+    hoehe: integer("hoehe").notNull(),
+    /** Oberfläche/Beschichtung der Profile, vorerst Freitext (Katalog folgt mit C5) */
+    oberflaeche: text("oberflaeche"),
+    eingabe: jsonb("eingabe").$type<{ hoehe: number; seiten: unknown[] }>().notNull(),
+    bemerkung: text("bemerkung"),
+    erstelltAm: timestamp("erstellt_am", { withTimezone: true }).notNull().defaultNow(),
+    geaendertVon: text("geaendert_von").references(() => user.id, { onDelete: "set null" }),
+    geaendertAm: timestamp("geaendert_am", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("cover_anlage_projekt_idx").on(t.projektId)],
 );

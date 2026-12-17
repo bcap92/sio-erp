@@ -3,3 +3,4 @@ export * from "./zuschnitt/optimierung";
 export * from "./kalkulation";
 export * from "./vorgaben";
 export * from "./produktstamm";
+export * from "./anlage";
