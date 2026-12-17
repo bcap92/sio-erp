@@ -35,10 +35,19 @@ export const SEITE_ZAEHLER: readonly { feld: "anzahlWasserschlitze" | "anzahlMod
 ];
 
 /** Masse je Seite (Zehntelmillimeter, ab 0); null = nicht angegeben. */
-export const SEITE_MASSE: readonly { feld: "ueberstandMaxLinks" | "ueberstandMaxRechts" | "wasserschlitzStart"; titel: string; ci40: string }[] = [
+export const SEITE_MASSE: readonly {
+  feld: "ueberstandMaxLinks" | "ueberstandMaxRechts" | "wasserschlitzStart" | "zusLaengeUntenLinks" | "zusLaengeUntenRechts" | "zusLaengeObenLinks" | "zusLaengeObenRechts";
+  titel: string;
+  ci40: string;
+}[] = [
   { feld: "ueberstandMaxLinks", titel: "Überstand max. links", ci40: "OverhangMaxLeft" },
   { feld: "ueberstandMaxRechts", titel: "Überstand max. rechts", ci40: "OverhangMaxRight" },
   { feld: "wasserschlitzStart", titel: "Abstand erster Wasserschlitz", ci40: "WaterslotStartDistance" },
+  // Zusatzlänge der Laufprofile an einem Ende, aussen und innen (Referenz R2 V1: oben rechts + 8 mm)
+  { feld: "zusLaengeUntenLinks", titel: "Zusatzlänge Laufprofil unten links", ci40: "AdditionalLengthBottomLeft" },
+  { feld: "zusLaengeUntenRechts", titel: "Zusatzlänge Laufprofil unten rechts", ci40: "AdditionalLengthBottomRight" },
+  { feld: "zusLaengeObenLinks", titel: "Zusatzlänge Laufprofil oben links", ci40: "AdditionalLengthTopleft" },
+  { feld: "zusLaengeObenRechts", titel: "Zusatzlänge Laufprofil oben rechts", ci40: "AdditionalLengthTopRight" },
 ];
 
 export const SEITE_SCHALTER: readonly { feld: "eckmontage" | "entwaesserungNurBeiPaneel"; titel: string; ci40: string }[] = [
@@ -55,6 +64,10 @@ export interface SeiteDetails {
   ueberstandMaxLinks?: number | null;
   ueberstandMaxRechts?: number | null;
   wasserschlitzStart?: number | null;
+  zusLaengeUntenLinks?: number | null;
+  zusLaengeUntenRechts?: number | null;
+  zusLaengeObenLinks?: number | null;
+  zusLaengeObenRechts?: number | null;
   anzahlWasserschlitze?: number | null;
   anzahlModuleUnten?: number | null;
   anzahlModuleOben?: number | null;

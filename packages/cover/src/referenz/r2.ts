@@ -3,7 +3,9 @@
  * anonymisiert). Ein Auftrag mit sechs Anlagen, Glas 8 mm, Leitprofil unten im Boden versenkt, oben AMP2 + ALP2.
  * L1–L4: zwei Seiten mit 90°-Ecke (Seitenteil 3 Paneele, Front 9 Paneele), am anderen Ende je ein Öffnungsflügel.
  * V1, V2: gerade, 9 Paneele, Öffnungsflügel links (V1) bzw. rechts (V2).
- * Masse in mm wie Ci40 sie ausgibt. Seitenlänge = Aussenlänge ALP2.
+ * Masse in mm wie Ci40 sie ausgibt. Seitenlänge = Aussenlänge LPB2.
+ * Ci40-Seiteneingaben V1/V2 (Screenshots Burak 17.12.): Abstand Wand 0/0, Winkel zur Wand 0/0, zus. Korrekturwert Länge 2.4;
+ * V1 Teillänge oben «zus. Länge rechts» 8 mm (daher ALP2/AMP2 6395 bei Seite 6387).
  */
 export interface R2Seite {
   name: string;
@@ -11,6 +13,10 @@ export interface R2Seite {
   ecke: "links" | "rechts" | null;
   laenge: number;
   paneele: number;
+  /** Ci40 «zus. Korrekturwert Länge», wo bekannt */
+  korrektur?: number;
+  /** Zusatzlänge der oberen Profile (Ci40 Teillänge oben, zus. Länge links + rechts) */
+  zusOben?: number;
   /** Ci40 width_theo (gleich für alle Paneele der Seite) */
   paneelBreite: number;
   /** Aussen/Innen der Profile laut Emmegi-Job */
@@ -49,11 +55,10 @@ export const REFERENZ_R2: { anlage: string; seiten: R2Seite[] }[] = [
   },
   {
     anlage: "V1",
-    // LPB2 ist hier 8 mm kürzer als die Seite (6387), ohne erkennbaren Grund: offene Frage 44
-    seiten: [{ name: "Front", ecke: null, laenge: 6395, paneele: 9, paneelBreite: 707.07, lpb2: { aussen: 6387, innen: 6387 }, amp2: { aussen: 6395, innen: 6395 } }],
+    seiten: [{ name: "Front", ecke: null, laenge: 6387, korrektur: 2.4, zusOben: 8, paneele: 9, paneelBreite: 707.07, lpb2: { aussen: 6387, innen: 6387 }, amp2: { aussen: 6395, innen: 6395 } }],
   },
   {
     anlage: "V2",
-    seiten: [{ name: "Front", ecke: null, laenge: 6304, paneele: 9, paneelBreite: 697.84, lpb2: { aussen: 6304, innen: 6304 }, amp2: { aussen: 6304, innen: 6304 } }],
+    seiten: [{ name: "Front", ecke: null, laenge: 6304, korrektur: 2.4, paneele: 9, paneelBreite: 697.84, lpb2: { aussen: 6304, innen: 6304 }, amp2: { aussen: 6304, innen: 6304 } }],
   },
 ];

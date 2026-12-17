@@ -42,10 +42,15 @@ V1, V2: gerade Front mit 9 Paneelen, Öffnungsflügel links bzw. rechts. Glas 8 
 - Kandidat AMP2 (passt auf R1 und R2): steht aussen 3.4 mm vor; an einer Gehrung + 3.4 / tan(W)
   (45° → +3.4, 57.5° → +2.17), Innen = Aussen − 48 / tan(W). An 90°-Enden gleich lang wie die Seite.
 - Abzug Seitenlänge → Paneelbreite ist je Seitenart konstant: Seitenteil (3 Paneele, Ecke + Flügel) 35.6 mm,
-  Front (9 Paneele, Ecke + Flügel) 49.38 mm; gerade V1 31.37 mm, V2 23.44 mm.
+  Front (9 Paneele, Ecke + Flügel) 49.38 mm; gerade V1 23.37 mm, V2 23.44 mm.
+- Ci40-Seiteneingaben V1/V2 (Screenshots 17.12.): Länge 6387 bzw. 6304, Abstand Wand 0/0, Winkel zur Wand 0/0,
+  zus. Korrekturwert Länge 2.4. V1 hat in der Teillänge oben «zus. Länge rechts» 8 mm: darum sind ALP2/AMP2
+  6395 mm und LPB2 6387 mm. Neu im System: Zusatzlänge Laufprofil unten/oben, links/rechts je Seite (Reiter Allgemein),
+  wirkt aussen und innen.
+- In allen sechs Anlagen liegt an jedem Wandende ein Öffnungsflügel (GRP-Schnitt 95°/85° an den ersten zwei Paneelen).
 
 ### Noch nicht erklärt (offene Frage 44)
-- Aus dem Abzug lässt sich die Regel nicht eindeutig trennen (je Paneel, je Stoss, Ecke, Flügelende, Wand),
-  weil die Ci40-Eingaben je Seite (Korrekturwert, Wand, Wandabstand) im Export fehlen. Mit der Ci40-Formel
-  (3 mm je Paneel + 0.3 je Stoss) ergäbe V2 eine negative Endkorrektur (−5.96 mm).
-- V1: LPB2 ist 6387 statt 6395 mm (8 mm kürzer), bei V2 nicht.
+- Gerade Seiten V1/V2: Die Ci40-Formel (L − n · 2 · 1.5 − Korrektur 2.4) / n ergibt die Paneele zusammen 6.0 mm
+  zu schmal (V1 6.03, V2 5.96). Ci40 rechnet an einem 90°-Ende keine Eckkorrektur. Woher die 6.0 mm kommen
+  (z. B. je Wandende mit Flügel 3.0 mm = 2 × 1.5), ist offen.
+- Seiten mit Ecke: Für die Trennung von Ecke und Flügelende fehlen die Ci40-Eingaben von L1 (Korrekturwert je Seite).

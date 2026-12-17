@@ -63,7 +63,8 @@ function gehrungsAbzug(breite: number, winkel: number): number {
   return winkel === 900 ? 0 : Math.round(breite / Math.tan((winkel / 10) * (Math.PI / 180)));
 }
 
-export function profilZuschnitt(aussen: number, breite: number, links: ReturnType<typeof ende>, rechts: ReturnType<typeof ende>): ProfilZuschnitt {
+export function profilZuschnitt(aussen: number, breite: number, links: ReturnType<typeof ende>, rechts: ReturnType<typeof ende>, zusatz = 0): ProfilZuschnitt {
+  aussen += zusatz;
   const innen =
     links.ende && rechts.ende
       ? aussen - (links.innenKuerzer ? 1 : -1) * gehrungsAbzug(breite, links.ende.winkel) - (rechts.innenKuerzer ? 1 : -1) * gehrungsAbzug(breite, rechts.ende.winkel)
@@ -83,8 +84,8 @@ export function anlageZuschnitt(a: AnlageEingabe, breiten: ProfilBreiten): Seite
     if (breiten.unten === null) offen.push("Breite Laufprofil unten fehlt im COVER-System.");
     if (breiten.oben === null) offen.push("Breite Laufprofil oben fehlt im COVER-System.");
     return {
-      unten: breiten.unten === null ? null : profilZuschnitt(s.laenge, breiten.unten, links, rechts),
-      oben: breiten.oben === null ? null : profilZuschnitt(s.laenge, breiten.oben, links, rechts),
+      unten: breiten.unten === null ? null : profilZuschnitt(s.laenge, breiten.unten, links, rechts, (s.zusLaengeUntenLinks ?? 0) + (s.zusLaengeUntenRechts ?? 0)),
+      oben: breiten.oben === null ? null : profilZuschnitt(s.laenge, breiten.oben, links, rechts, (s.zusLaengeObenLinks ?? 0) + (s.zusLaengeObenRechts ?? 0)),
       offen,
     };
   });

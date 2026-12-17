@@ -34,13 +34,30 @@ describe("Referenzanlage R2 (sechs Anlagen, 90°-Ecken und gerade)", () => {
   it("Kandidat AMP2: + 3.4 / tan(Gehrung) je Gehrungsende, innen = aussen − 48 / tan; trifft R1 und R2", () => {
     for (const a of REFERENZ_R2)
       for (const s of a.seiten) {
-        const aussen = amp2Aussen(s.laenge, s.ecke ? [45] : []);
+        const aussen = amp2Aussen(s.laenge + (s.zusOben ?? 0), s.ecke ? [45] : []);
         expect(Math.abs(aussen - s.amp2.aussen)).toBeLessThan(0.01);
         expect(Math.abs(aussen - (s.ecke ? 48 : 0) - s.amp2.innen)).toBeLessThan(0.01);
       }
     for (const s of REFERENZ_R1.seiten) {
       const amp = s.profile.find((p) => p.profil === "AMP2")!;
       expect(Math.abs(amp2Aussen(s.laenge, [57.5]) - amp.aussen)).toBeLessThan(0.01);
+    }
+  });
+
+  it("V1: Zusatzlänge oben rechts 8 mm verlängert nur die oberen Profile", () => {
+    const v1 = REFERENZ_R2.find((a) => a.anlage === "V1")!.seiten[0]!;
+    const e: AnlageEingabe = { hoehe: 22460, ausfuehrung: leereAusfuehrung(), seiten: [{ ...seite(z(v1.laenge), null, 900, 900), zusLaengeObenRechts: z(v1.zusOben!) }] };
+    const [s] = anlageZuschnitt(e, { unten: 410, oben: 410 });
+    expect([s!.unten!.aussen, s!.unten!.innen]).toEqual([z(v1.lpb2.aussen), z(v1.lpb2.innen)]);
+    expect([s!.oben!.aussen, s!.oben!.innen]).toEqual([z(v1.amp2.aussen), z(v1.amp2.innen)]);
+  });
+
+  it("Gerade Seiten V1/V2 (Wand 0, Korrektur 2.4): Ci40-Formel ohne Eckkorrektur liegt 6.0 mm daneben (Frage 44b)", () => {
+    for (const a of REFERENZ_R2.filter((x) => x.seiten.length === 1)) {
+      const s = a.seiten[0]!;
+      const ci40 = (s.laenge - s.paneele * 2 * 1.5 - s.korrektur!) / s.paneele;
+      // Ci40 (L − n·2·1.5 − Korrektur) / n gäbe die Breite 6.0 mm / n zu schmal; Paneele sind breiter
+      expect(Math.abs((s.paneelBreite - ci40) * s.paneele - 6.0)).toBeLessThan(0.05);
     }
   });
 
