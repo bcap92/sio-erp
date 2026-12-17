@@ -69,3 +69,24 @@ export const belegPosition = pgTable(
   },
   (t) => [unique("beleg_position_pos").on(t.belegId, t.pos), check("beleg_position_rabatt", sql`${t.rabattBp} between 0 and 10000`)],
 );
+
+/**
+ * Zahlungsempfänger für die QR-Rechnung (SIO als Firma). Genau eine Zeile (id = 1), erfasst vom Administrator.
+ * QR-IBAN mit QR-Referenz (Entscheid Burak 16.12.2026). Kontodaten nie im Code oder in Tests.
+ */
+export const zahlungsempfaenger = pgTable(
+  "zahlungsempfaenger",
+  {
+    id: integer("id").primaryKey(),
+    name: text("name").notNull(),
+    strasse: text("strasse"),
+    hausnummer: text("hausnummer"),
+    plz: text("plz").notNull(),
+    ort: text("ort").notNull(),
+    land: text("land").notNull().default("CH"),
+    qrIban: text("qr_iban").notNull(),
+    geaendertVon: text("geaendert_von").references(() => user.id, { onDelete: "set null" }),
+    geaendertAm: timestamp("geaendert_am", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [check("zahlungsempfaenger_einzeln", sql`${t.id} = 1`)],
+);

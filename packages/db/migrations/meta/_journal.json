@@ -64,6 +64,13 @@
       "when": 1797459176913,
       "tag": "0008_zahlungsfrist",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797459410086,
+      "tag": "0009_zahlungsempfaenger",
+      "breakpoints": true
     }
   ]
 }
