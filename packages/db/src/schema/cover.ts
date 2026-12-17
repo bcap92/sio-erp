@@ -1,0 +1,52 @@
+import { boolean, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { user } from "./auth";
+import { artikel } from "./material";
+
+/**
+ * COVER-Produktstamm (Etappe C1): technische Eigenschaften der Halbfabrikate und COVER-Systeme.
+ * Welche Eigenschaften es je Art gibt, steht in @sio/cover (COVER_TEILARTEN). Werte als Ganzzahlen
+ * (Masse in Zehntelmillimetern, Winkel in Zehntelgrad).
+ */
+export const coverTeilArtEnum = pgEnum("cover_teil_art", ["glastyp", "glasleiste", "laufprofil"]);
+
+export const coverTeil = pgTable("cover_teil", {
+  artikelId: uuid("artikel_id")
+    .primaryKey()
+    .references(() => artikel.id, { onDelete: "cascade" }),
+  art: coverTeilArtEnum("art").notNull(),
+  /** Schlüssel -> Ganzzahl; nur Schlüssel aus dem Katalog der Art */
+  eigenschaften: jsonb("eigenschaften").$type<Record<string, number>>().notNull(),
+  geaendertVon: text("geaendert_von").references(() => user.id, { onDelete: "set null" }),
+  geaendertAm: timestamp("geaendert_am", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** COVER-System: welche Glasleiste und welche Laufprofile zusammengehören und welche Glastypen erlaubt sind. */
+export const coverSystem = pgTable("cover_system", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name").notNull().unique(),
+  glasleisteId: uuid("glasleiste_id")
+    .notNull()
+    .references(() => artikel.id, { onDelete: "restrict" }),
+  laufprofilUntenId: uuid("laufprofil_unten_id")
+    .notNull()
+    .references(() => artikel.id, { onDelete: "restrict" }),
+  laufprofilObenId: uuid("laufprofil_oben_id")
+    .notNull()
+    .references(() => artikel.id, { onDelete: "restrict" }),
+  aktiv: boolean("aktiv").notNull().default(true),
+  geaendertVon: text("geaendert_von").references(() => user.id, { onDelete: "set null" }),
+  geaendertAm: timestamp("geaendert_am", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const coverSystemGlas = pgTable(
+  "cover_system_glas",
+  {
+    systemId: uuid("system_id")
+      .notNull()
+      .references(() => coverSystem.id, { onDelete: "cascade" }),
+    glastypId: uuid("glastyp_id")
+      .notNull()
+      .references(() => artikel.id, { onDelete: "restrict" }),
+  },
+  (t) => [primaryKey({ columns: [t.systemId, t.glastypId] })],
+);

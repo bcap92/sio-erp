@@ -16,6 +16,9 @@ import { lagerplaetzeListe } from "@/module/material/lagerplaetze";
 import { BuchungFormular, StandardplatzFormular } from "../../lager-formulare";
 import { LagerwerteFormular } from "../../bestell-formulare";
 import { EntfernenFormular, LieferantFormular } from "./formulare";
+import { EINHEIT_TEXT, eigenschaftText, teilArt } from "@sio/cover";
+import { coverTeilLesen } from "@/module/cover/produktstamm";
+import { CoverTeilFormular } from "../../../cover/teil-formular";
 
 const ART_TEXT = { zugang: "Zugang", entnahme: "Entnahme", korrektur: "Korrektur" } as const;
 
@@ -37,6 +40,8 @@ export default async function Artikel({ params }: { params: Promise<{ id: string
     lagerbewegungen(db as unknown as Db, id, 20),
     entnehmen ? lagerplaetzeListe(db as unknown as Db, true) : Promise.resolve([]),
   ]);
+  const coverTeil = await coverTeilLesen(db as unknown as Db, id);
+  const coverDef = coverTeil ? teilArt(coverTeil.art) : undefined;
   const total = bestand.reduce((s, b) => s + b.mengeTausendstel, 0);
   const arten = [
     ...(bearbeiten ? [{ wert: "zugang", text: "Zugang" }] : []),
@@ -153,6 +158,23 @@ export default async function Artikel({ params }: { params: Promise<{ id: string
             <LieferantFormular artikelId={a.id} lieferanten={auswahl} mitPreis={preise} />
           )}
         </div>
+      )}
+
+      {(bearbeiten || coverDef) && (
+        <Karte className="mt-8" titel={coverDef ? `COVER: ${coverDef.name}` : "COVER"}>
+          {bearbeiten ? (
+            <CoverTeilFormular artikelId={a.id} art={coverTeil?.art ?? null} eigenschaften={coverTeil?.eigenschaften ?? {}} />
+          ) : (
+            <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[max-content_1fr]">
+              {coverDef!.eigenschaften.filter((e) => coverTeil!.eigenschaften[e.schluessel] !== undefined).map((e) => (
+                <div key={e.schluessel} className="contents">
+                  <dt className="text-neutral-500">{e.bezeichnung}</dt>
+                  <dd className="tabular-nums">{`${eigenschaftText(e.einheit, coverTeil!.eigenschaften[e.schluessel]!)} ${EINHEIT_TEXT[e.einheit]}`}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+        </Karte>
       )}
 
       {preise && (

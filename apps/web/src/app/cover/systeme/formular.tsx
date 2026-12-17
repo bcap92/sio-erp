@@ -1,0 +1,63 @@
+"use client";
+
+import { useActionState } from "react";
+import { Status } from "@/components/status";
+import { systemSichern, type CoverStatus } from "@/module/cover/aktionen";
+
+export interface Teil {
+  artikelId: string;
+  nummer: string;
+  bezeichnung: string;
+}
+
+export interface SystemWerte {
+  id: string;
+  name: string;
+  aktiv: boolean;
+  glasleisteId: string;
+  laufprofilUntenId: string;
+  laufprofilObenId: string;
+  glastypIds: string[];
+}
+
+const leer: CoverStatus = {};
+
+function Auswahl({ name, titel, teile, wert }: { name: string; titel: string; teile: Teil[]; wert: string }) {
+  return (
+    <label className="flex flex-col gap-1 text-sm">
+      {titel}
+      <select name={name} defaultValue={wert} required className="w-64">
+        <option value="">wählen</option>
+        {teile.map((t) => <option key={t.artikelId} value={t.artikelId}>{`${t.nummer} ${t.bezeichnung}`}</option>)}
+      </select>
+    </label>
+  );
+}
+
+export function SystemFormular({ s, glasleisten, laufprofile, glastypen }: { s: SystemWerte | null; glasleisten: Teil[]; laufprofile: Teil[]; glastypen: Teil[] }) {
+  const [status, aktion, laeuft] = useActionState(systemSichern, leer);
+  const w = status.werte;
+  const glas = new Set(s?.glastypIds ?? []);
+  return (
+    <form key={status.versuch ?? 0} action={aktion} className="flex flex-col gap-4">
+      {s && <input type="hidden" name="id" value={s.id} />}
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="flex flex-col gap-1 text-sm">Name<input name="name" required defaultValue={w?.name ?? s?.name ?? ""} placeholder="z. B. COVER 2.0" className="w-48" /></label>
+        <Auswahl name="glasleisteId" titel="Glasleistenprofil" teile={glasleisten} wert={w?.glasleisteId ?? s?.glasleisteId ?? ""} />
+        <Auswahl name="laufprofilUntenId" titel="Laufprofil unten" teile={laufprofile} wert={w?.laufprofilUntenId ?? s?.laufprofilUntenId ?? ""} />
+        <Auswahl name="laufprofilObenId" titel="Laufprofil oben" teile={laufprofile} wert={w?.laufprofilObenId ?? s?.laufprofilObenId ?? ""} />
+      </div>
+      <fieldset className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+        <legend className="mb-1">Erlaubte Glastypen</legend>
+        {glastypen.map((g) => (
+          <label key={g.artikelId} className="flex items-center gap-2"><input type="checkbox" name="glastyp" value={g.artikelId} defaultChecked={glas.has(g.artikelId)} />{`${g.nummer} ${g.bezeichnung}`}</label>
+        ))}
+      </fieldset>
+      <div className="flex items-center gap-3">
+        {s && <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="aktiv" value="1" defaultChecked={s.aktiv} />aktiv</label>}
+        <button type="submit" disabled={laeuft}>{s ? "Speichern" : "System anlegen"}</button>
+        <Status s={status} />
+      </div>
+    </form>
+  );
+}

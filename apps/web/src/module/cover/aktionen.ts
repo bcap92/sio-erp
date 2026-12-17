@@ -1,0 +1,68 @@
+"use server";
+
+import { eigenschaftLesen, teilArt } from "@sio/cover";
+import type { Db } from "@sio/db";
+import { revalidatePath } from "next/cache";
+import { db } from "@/lib/db";
+import { aktuelleSitzung } from "@/lib/sitzung";
+import { coverTeilSetzen, systemSpeichern } from "./produktstamm";
+
+export interface CoverStatus {
+  meldung?: string;
+  fehler?: string;
+  werte?: Record<string, string>;
+  versuch?: number;
+}
+
+const text = (f: FormData, n: string) => String(f.get(n) ?? "");
+
+async function wer() {
+  const s = await aktuelleSitzung();
+  return s ? { id: s.benutzerId, rollen: s.rollen } : null;
+}
+
+function werteAus(form: FormData): Record<string, string> {
+  const w: Record<string, string> = {};
+  for (const [k, v] of form.entries()) if (typeof v === "string" && !k.startsWith("$")) w[k] = v;
+  return w;
+}
+
+export async function coverTeilSichern(v: CoverStatus, form: FormData): Promise<CoverStatus> {
+  const w = await wer();
+  if (!w) return { fehler: "Nicht angemeldet." };
+  const versuch = (v.versuch ?? 0) + 1;
+  const artikelId = text(form, "artikelId");
+  const art = text(form, "teilart");
+  const werte: Record<string, number> = {};
+  const def = art ? teilArt(art) : null;
+  if (art && !def) return { fehler: "Unbekannte Art.", werte: werteAus(form), versuch };
+  for (const e of def?.eigenschaften ?? []) {
+    const roh = text(form, `e:${e.schluessel}`);
+    if (!roh.trim()) continue;
+    const z = eigenschaftLesen(e.einheit, roh);
+    if (z === null) return { fehler: `${e.bezeichnung}: ungültiger Wert «${roh}»${e.einheit === "mm" ? " (mm, höchstens eine Nachkommastelle)" : ""}.`, werte: werteAus(form), versuch };
+    werte[e.schluessel] = z;
+  }
+  const r = await coverTeilSetzen(db as unknown as Db, w, artikelId, def ? def.art : null, werte);
+  revalidatePath(`/material/artikel/${artikelId}`);
+  revalidatePath("/cover/systeme");
+  return r.ok ? { meldung: "Gespeichert.", versuch } : { fehler: r.fehler, werte: werteAus(form), versuch };
+}
+
+export async function systemSichern(v: CoverStatus, form: FormData): Promise<CoverStatus> {
+  const w = await wer();
+  if (!w) return { fehler: "Nicht angemeldet." };
+  const versuch = (v.versuch ?? 0) + 1;
+  const id = text(form, "id");
+  const r = await systemSpeichern(db as unknown as Db, w, {
+    ...(id ? { id } : {}),
+    name: text(form, "name"),
+    glasleisteId: text(form, "glasleisteId"),
+    laufprofilUntenId: text(form, "laufprofilUntenId"),
+    laufprofilObenId: text(form, "laufprofilObenId"),
+    glastypIds: form.getAll("glastyp").map(String),
+    aktiv: id ? form.get("aktiv") === "1" : true,
+  });
+  revalidatePath("/cover/systeme");
+  return r.ok ? { meldung: id ? "Gespeichert." : "System angelegt.", versuch } : { fehler: r.fehler, werte: werteAus(form), versuch };
+}
