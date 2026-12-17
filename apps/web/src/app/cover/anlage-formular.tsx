@@ -4,6 +4,7 @@ import { eigenschaftLesen, eigenschaftText, type AnlageEingabe, type FluegelRich
 import { useActionState, useMemo, useState } from "react";
 import { Status } from "@/components/status";
 import { anlageEntfernen, anlageSichern, type CoverStatus } from "@/module/cover/aktionen";
+import { Anlage3d } from "./anlage-3d";
 import { AnlageSkizze } from "./skizze";
 
 const leer: CoverStatus = {};
@@ -11,7 +12,11 @@ const leer: CoverStatus = {};
 export interface SystemOption {
   id: string;
   name: string;
-  glastypen: { id: string; text: string }[];
+  glastypen: { id: string; text: string; glasstaerke: number | null }[];
+  untenBreite: number | null;
+  untenHoehe: number | null;
+  obenBreite: number | null;
+  obenHoehe: number | null;
 }
 
 export interface AnlageStart {
@@ -97,13 +102,23 @@ export function AnlageFormular({ projektId, systeme, start }: { projektId: strin
   );
   const system = systeme.find((s) => s.id === systemId);
   const eingabe = useMemo(() => eingabeAus(hoehe, seiten), [hoehe, seiten]);
+  const masse = useMemo(
+    () => ({
+      untenBreite: system?.untenBreite ?? null,
+      untenHoehe: system?.untenHoehe ?? null,
+      obenBreite: system?.obenBreite ?? null,
+      obenHoehe: system?.obenHoehe ?? null,
+      glasstaerke: system?.glastypen.find((g) => g.id === glastypId)?.glasstaerke ?? null,
+    }),
+    [system, glastypId],
+  );
 
   const seiteAendern = (i: number, f: (s: SeiteText) => SeiteText) => setSeiten((alt) => alt.map((s, j) => (j === i ? f(s) : s)));
   const paneelAendern = (i: number, k: number, f: (p: PaneelEingabe) => PaneelEingabe) =>
     seiteAendern(i, (s) => ({ ...s, paneele: s.paneele.map((p, j) => (j === k ? f(p) : p)) }));
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[1fr_24rem]">
+    <div className="grid gap-6 xl:grid-cols-2">
       <form action={aktion} className="flex flex-col gap-6">
         {start && <input type="hidden" name="id" value={start.id} />}
         <input type="hidden" name="projektId" value={projektId} />
@@ -209,7 +224,11 @@ export function AnlageFormular({ projektId, systeme, start }: { projektId: strin
         </p>
       </form>
 
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-4 self-start xl:sticky xl:top-6">
+        <div className="karte">
+          <h3 className="mb-3 text-base font-semibold tracking-tight">3D-Ansicht</h3>
+          <Anlage3d eingabe={eingabe} masse={masse} />
+        </div>
         <div className="karte">
           <h3 className="mb-3 text-base font-semibold tracking-tight">Skizze von oben</h3>
           <AnlageSkizze eingabe={eingabe} />

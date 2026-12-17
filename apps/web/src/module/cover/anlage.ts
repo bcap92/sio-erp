@@ -1,7 +1,7 @@
 import { anlageAusJson, anlageKurztext, anlagePruefen, type AnlageEingabe } from "@sio/cover";
-import { coverAnlage, coverSystem, coverSystemGlas, protokoll, type Db } from "@sio/db";
+import { coverAnlage, coverSystem, coverSystemGlas, coverTeil, protokoll, type Db } from "@sio/db";
 import { darf } from "@sio/rechte";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import type { Ausfuehrend, Ergebnis } from "../../lib/typen";
 import { artikelKurz } from "../material/artikel";
 import { projektLesen } from "../projekte/projekte";
@@ -36,14 +36,32 @@ export interface AnlageSpeichernEingabe {
 export interface SystemFuerAnlage {
   id: string;
   name: string;
-  glastypen: { id: string; text: string }[];
+  aktiv: boolean;
+  glastypen: { id: string; text: string; glasstaerke: number | null }[];
+  /** Profilmasse aus dem Produktstamm (Zehntelmillimeter) für die 3D-Darstellung */
+  untenBreite: number | null;
+  untenHoehe: number | null;
+  obenBreite: number | null;
+  obenHoehe: number | null;
 }
 
-/** Aktive Systeme mit ihren erlaubten Glastypen (Auswahl in der Eingabemaske). */
-export async function systemeFuerAnlage(db: Db): Promise<SystemFuerAnlage[]> {
-  return (await systeme(db))
-    .filter((s) => s.aktiv)
-    .map((s) => ({ id: s.id, name: s.name, glastypen: s.glastypen.map((g) => ({ id: g.artikelId, text: `${g.nummer} ${g.bezeichnung}` })) }));
+/** Aktive Systeme (mit inaktiv = auch die inaktiven) mit erlaubten Glastypen und Profilmassen. */
+export async function systemeFuerAnlage(db: Db, mitInaktiv = false): Promise<SystemFuerAnlage[]> {
+  const liste = (await systeme(db)).filter((s) => mitInaktiv || s.aktiv);
+  const ids = [...new Set(liste.flatMap((s) => [s.laufprofilUnten.artikelId, s.laufprofilOben.artikelId, ...s.glastypen.map((g) => g.artikelId)]))];
+  const teile = ids.length ? await db.select({ id: coverTeil.artikelId, e: coverTeil.eigenschaften }).from(coverTeil).where(inArray(coverTeil.artikelId, ids)) : [];
+  const e = new Map(teile.map((t) => [t.id, t.e]));
+  const wert = (id: string, k: string) => e.get(id)?.[k] ?? null;
+  return liste.map((s) => ({
+    id: s.id,
+    name: s.aktiv ? s.name : `${s.name} (inaktiv)`,
+    aktiv: s.aktiv,
+    glastypen: s.glastypen.map((g) => ({ id: g.artikelId, text: `${g.nummer} ${g.bezeichnung}`, glasstaerke: wert(g.artikelId, "glasstaerke") })),
+    untenBreite: wert(s.laufprofilUnten.artikelId, "breite"),
+    untenHoehe: wert(s.laufprofilUnten.artikelId, "hoehe"),
+    obenBreite: wert(s.laufprofilOben.artikelId, "breite"),
+    obenHoehe: wert(s.laufprofilOben.artikelId, "hoehe"),
+  }));
 }
 
 export async function anlageSpeichern(db: Db, wer: Ausfuehrend, e: AnlageSpeichernEingabe): Promise<Ergebnis<{ id: string }>> {

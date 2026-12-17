@@ -9,6 +9,7 @@ import { aktuelleSitzung } from "@/lib/sitzung";
 import { anlageLesen, darfAnlageBearbeiten, darfAnlageLesen, systemeFuerAnlage } from "@/module/cover/anlage";
 import { projektLesen } from "@/module/projekte/projekte";
 import { AnlageFormular } from "../../../../cover/anlage-formular";
+import { Anlage3d } from "../../../../cover/anlage-3d";
 import { AnlageSkizze } from "../../../../cover/skizze";
 
 export const dynamic = "force-dynamic";
@@ -28,9 +29,8 @@ export default async function Anlage({ params }: { params: Promise<{ id: string;
 
   let inhalt: React.ReactNode;
   if (bearbeiten) {
-    const systeme = await systemeFuerAnlage(db as unknown as Db);
     // Ein inzwischen inaktives System bleibt für diese Anlage wählbar.
-    if (!systeme.some((s) => s.id === a.systemId)) systeme.push({ id: a.systemId, name: `${a.systemName} (inaktiv)`, glastypen: [{ id: a.glastypId, text: a.glastyp }] });
+    const systeme = (await systemeFuerAnlage(db as unknown as Db, true)).filter((s) => s.aktiv || s.id === a.systemId);
     inhalt = (
       <AnlageFormular
         projektId={p.id}
@@ -39,8 +39,16 @@ export default async function Anlage({ params }: { params: Promise<{ id: string;
       />
     );
   } else {
+    const sys = (await systemeFuerAnlage(db as unknown as Db, true)).find((s) => s.id === a.systemId);
+    const masse = {
+      untenBreite: sys?.untenBreite ?? null,
+      untenHoehe: sys?.untenHoehe ?? null,
+      obenBreite: sys?.obenBreite ?? null,
+      obenHoehe: sys?.obenHoehe ?? null,
+      glasstaerke: sys?.glastypen.find((g) => g.id === a.glastypId)?.glasstaerke ?? null,
+    };
     inhalt = (
-      <div className="grid gap-6 xl:grid-cols-[1fr_24rem]">
+      <div className="grid gap-6 xl:grid-cols-2">
         <div className="flex flex-col gap-6">
           <Karte titel="Anlage">
             <Felder zeilen={[["System", a.systemName], ["Glastyp", a.glastyp], ["Höhe", mm(a.eingabe.hoehe)], ["Oberfläche", a.oberflaeche], ["Bemerkung", a.bemerkung]]} />
@@ -66,9 +74,14 @@ export default async function Anlage({ params }: { params: Promise<{ id: string;
             </table>
           </Karte>
         </div>
-        <Karte titel="Skizze von oben">
-          <AnlageSkizze eingabe={a.eingabe} />
-        </Karte>
+        <div className="flex flex-col gap-6">
+          <Karte titel="3D-Ansicht">
+            <Anlage3d eingabe={a.eingabe} masse={masse} />
+          </Karte>
+          <Karte titel="Skizze von oben">
+            <AnlageSkizze eingabe={a.eingabe} />
+          </Karte>
+        </div>
       </div>
     );
   }

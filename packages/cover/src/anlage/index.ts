@@ -204,3 +204,4 @@ export function anlageSkizze(a: AnlageEingabe): Skizze {
     max: { x: Math.max(...alle.map((q) => q.x)), y: Math.max(...alle.map((q) => q.y)) },
   };
 }
+export * from "./modell";
