@@ -24,7 +24,7 @@ export interface SeiteEingabe {
   laenge: number;
   /**
    * Knickwinkel zur nächsten Seite in Zehntelgrad (Burak 17.12.2026): 0 = gerade weiter, 900 = rechtwinklige Ecke.
-   * Positiv = Knick zur Raumseite (innen), negativ = nach aussen (Vorzeichen zu bestätigen). Bei der letzten Seite null.
+   * Positiv = Knick nach innen (Raumseite), negativ = nach aussen (Burak 17.12.2026). Bei der letzten Seite null.
    */
   winkelNaechste: number | null;
   /** Wandanschluss links/rechts: Winkel zur Wand in Zehntelgrad, null = kein Wandanschluss */
