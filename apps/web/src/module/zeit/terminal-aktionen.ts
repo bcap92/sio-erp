@@ -13,7 +13,6 @@ import {
   badgeAnmelden,
   badgeEntfernen,
   badgeSetzen,
-  pinAendern,
   terminalAktion,
   terminalAktivSetzen,
   terminalAnlegen,
@@ -71,9 +70,9 @@ export async function badgeSpeichern(v: ZeitStatus, form: FormData): Promise<Zei
   if (!w) return { fehler: "Nicht angemeldet." };
   const versuch = (v.versuch ?? 0) + 1;
   const benutzerId = text(form, "benutzerId");
-  const e = await badgeSetzen(D(), w, { benutzerId, badge: text(form, "badge"), pin: text(form, "pin") });
+  const e = await badgeSetzen(D(), w, { benutzerId, badge: text(form, "badge") });
   revalidatePath(`/zeit/mitarbeitende/${benutzerId}`);
-  return e.ok ? { meldung: "Badge und PIN gespeichert.", versuch } : { fehler: e.fehler, versuch };
+  return e.ok ? { meldung: "Badge gespeichert.", versuch } : { fehler: e.fehler, versuch };
 }
 
 export async function badgeLoeschen(v: ZeitStatus, form: FormData): Promise<ZeitStatus> {
@@ -85,22 +84,14 @@ export async function badgeLoeschen(v: ZeitStatus, form: FormData): Promise<Zeit
   return e.ok ? { meldung: "Badge entfernt." } : { fehler: e.fehler };
 }
 
-export async function pinSpeichern(v: ZeitStatus, form: FormData): Promise<ZeitStatus> {
-  const w = await wer();
-  if (!w) return { fehler: "Nicht angemeldet." };
-  const versuch = (v.versuch ?? 0) + 1;
-  const e = await pinAendern(D(), w, text(form, "alt"), text(form, "neu"));
-  return e.ok ? { meldung: "PIN geändert.", versuch } : { fehler: e.fehler, versuch };
-}
-
 // ---------- am Gerät ----------
 
 export type TerminalAntwort = { ok: true; ticket: string; person: TerminalPerson; meldung?: string } | { ok: false; fehler: string; abmelden?: boolean };
 
-export async function amTerminalAnmelden(badge: string, pin: string): Promise<TerminalAntwort> {
+export async function amTerminalAnmelden(badge: string): Promise<TerminalAntwort> {
   const t = await aktuellesTerminal();
   if (!t) return { ok: false, fehler: "Dieses Gerät ist nicht (mehr) als Terminal eingerichtet.", abmelden: true };
-  const e = await badgeAnmelden(D(), String(badge), String(pin));
+  const e = await badgeAnmelden(D(), String(badge));
   if (!e.ok) return { ok: false, fehler: e.fehler, abmelden: true };
   return { ok: true, ticket: ticketErstellen(geheimnis(), e.wert.benutzerId, t.id), person: await terminalPerson(D(), e.wert.benutzerId, t.art) };
 }

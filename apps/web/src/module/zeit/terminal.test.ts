@@ -5,7 +5,6 @@ import {
   badgeAnmelden,
   badgeEntfernen,
   badgeSetzen,
-  pinAendern,
   terminalAktion,
   terminalAktivSetzen,
   terminalAnlegen,
@@ -46,26 +45,15 @@ describe("Terminal und Badge", () => {
     expect(await terminalZumSchluessel(db, schluessel)).toBeNull();
   });
 
-  it("Badge zuteilen nur durch Personal/Admin, eindeutig, PIN-Sperre nach 5 Fehlern", async () => {
-    expect((await badgeSetzen(db, ma, { benutzerId: "ma", badge: "04A1B2C3", pin: "1234" })).ok).toBe(false);
-    expect((await badgeSetzen(db, bh, { benutzerId: "ma", badge: "04A1B2C3", pin: "12" })).ok).toBe(false);
-    ok(await badgeSetzen(db, bh, { benutzerId: "ma", badge: "04a1 b2c3", pin: "1234" }));
-    expect((await badgeSetzen(db, admin, { benutzerId: "ma2", badge: "04A1B2C3", pin: "9999" })).ok).toBe(false);
-
-    expect(ok(await badgeAnmelden(db, "04A1B2C3", "1234", jetzt)).benutzerId).toBe("ma");
-    const unbekannt = await badgeAnmelden(db, "FFFF0000", "1234", jetzt);
-    const falsch = await badgeAnmelden(db, "04A1B2C3", "0000", jetzt);
-    expect(!unbekannt.ok && !falsch.ok && unbekannt.fehler === falsch.fehler).toBe(true);
-    for (let i = 0; i < 4; i++) await badgeAnmelden(db, "04A1B2C3", "0000", jetzt);
-    const gesperrt = await badgeAnmelden(db, "04A1B2C3", "1234", jetzt);
-    expect(gesperrt.ok).toBe(false);
-    expect(ok(await badgeAnmelden(db, "04A1B2C3", "1234", new Date(jetzt.getTime() + 16 * 60000))).benutzerId).toBe("ma");
-
-    expect((await pinAendern(db, ma, "0000", "5678")).ok).toBe(false);
-    ok(await pinAendern(db, ma, "1234", "5678"));
-    expect((await badgeAnmelden(db, "04A1B2C3", "5678", jetzt)).ok).toBe(true);
+  it("Badge zuteilen nur durch Personal/Admin, eindeutig, Anmeldung nur mit Badge", async () => {
+    expect((await badgeSetzen(db, ma, { benutzerId: "ma", badge: "04A1B2C3" })).ok).toBe(false);
+    expect((await badgeSetzen(db, bh, { benutzerId: "ma", badge: "04" })).ok).toBe(false);
+    ok(await badgeSetzen(db, bh, { benutzerId: "ma", badge: "04a1 b2c3" }));
+    expect((await badgeSetzen(db, admin, { benutzerId: "ma2", badge: "04A1B2C3" })).ok).toBe(false);
+    expect(ok(await badgeAnmelden(db, "04A1B2C3")).benutzerId).toBe("ma");
+    expect((await badgeAnmelden(db, "FFFF0000")).ok).toBe(false);
     ok(await badgeEntfernen(db, bh, "ma"));
-    expect((await badgeAnmelden(db, "04A1B2C3", "5678", jetzt)).ok).toBe(false);
+    expect((await badgeAnmelden(db, "04A1B2C3")).ok).toBe(false);
   });
 
   it("Ticket gilt nur für das Gerät und 2 Minuten", () => {

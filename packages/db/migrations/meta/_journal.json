@@ -162,6 +162,13 @@
       "when": 1797504530612,
       "tag": "0022_terminal",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797510556096,
+      "tag": "0023_badge_ohne_pin",
+      "breakpoints": true
     }
   ]
 }
