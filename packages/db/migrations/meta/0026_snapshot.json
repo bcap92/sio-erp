@@ -1,5 +1,5 @@
 {
-  "id": "64b7a3fa-5836-4e8f-8d47-7587edaec966",
+  "id": "16585930-b3b7-4654-ae0f-d2c44b989b27",
   "prevId": "7df6d93a-5bc7-49e9-ad5d-0f943dc85362",
   "version": "7",
   "dialect": "postgresql",
@@ -4472,6 +4472,12 @@
           "primaryKey": false,
           "notNull": true
         },
+        "artikel_id": {
+          "name": "artikel_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "reihenfolge": {
           "name": "reihenfolge",
           "type": "integer",
@@ -4524,6 +4530,19 @@
         }
       },
       "foreignKeys": {
+        "cover_auswahl_artikel_id_artikel_id_fk": {
+          "name": "cover_auswahl_artikel_id_artikel_id_fk",
+          "tableFrom": "cover_auswahl",
+          "tableTo": "artikel",
+          "columnsFrom": [
+            "artikel_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
         "cover_auswahl_geaendert_von_user_id_fk": {
           "name": "cover_auswahl_geaendert_von_user_id_fk",
           "tableFrom": "cover_auswahl",

@@ -134,6 +134,7 @@ export async function auswahlSichern(v: CoverStatus, form: FormData): Promise<Co
     ...(id ? { id } : {}),
     kategorie: text(form, "kategorie"),
     bezeichnung: text(form, "bezeichnung"),
+    artikelNummer: text(form, "artikelNummer"),
     reihenfolge,
     aktiv: id ? form.get("aktiv") === "1" : true,
   });

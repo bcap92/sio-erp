@@ -88,21 +88,30 @@ describe("COVER-Anlage", () => {
 
   describe("Ausführung und Auswahllisten", () => {
     it("Listen pflegt nur, wer Material bearbeiten darf; keine Doppel", async () => {
-      expect(await auswahlSpeichern(db, ws, { kategorie: "oberflaeche", bezeichnung: "RAL 7016", reihenfolge: 0, aktiv: true })).toMatchObject({ ok: false });
-      expect(await auswahlSpeichern(db, avor, { kategorie: "farbe", bezeichnung: "RAL 7016", reihenfolge: 0, aktiv: true })).toEqual({ ok: false, fehler: "Unbekannte Liste." });
+      expect(await auswahlSpeichern(db, ws, { kategorie: "oberflaeche", bezeichnung: "RAL 7016", artikelNummer: "", reihenfolge: 0, aktiv: true })).toMatchObject({ ok: false });
+      expect(await auswahlSpeichern(db, avor, { kategorie: "farbe", bezeichnung: "RAL 7016", artikelNummer: "", reihenfolge: 0, aktiv: true })).toEqual({ ok: false, fehler: "Unbekannte Liste." });
       const admin = { id: "admin", rollen: ["administrator"] as const };
-      ok(await auswahlSpeichern(db, admin, { kategorie: "oberflaeche", bezeichnung: " RAL  7016 ", reihenfolge: 2, aktiv: true }));
-      ok(await auswahlSpeichern(db, admin, { kategorie: "oberflaeche", bezeichnung: "Eloxiert", reihenfolge: 1, aktiv: true }));
-      expect(await auswahlSpeichern(db, admin, { kategorie: "oberflaeche", bezeichnung: "RAL 7016", reihenfolge: 0, aktiv: true })).toEqual({ ok: false, fehler: "«RAL 7016» gibt es in der Liste «Oberfläche» schon." });
-      // gleicher Name in einer anderen Liste ist erlaubt
-      ok(await auswahlSpeichern(db, admin, { kategorie: "dichtung_lp", bezeichnung: "RAL 7016", reihenfolge: 0, aktiv: true }));
+      ok(await auswahlSpeichern(db, admin, { kategorie: "oberflaeche", bezeichnung: " RAL  7016 ", artikelNummer: "", reihenfolge: 2, aktiv: true }));
+      ok(await auswahlSpeichern(db, admin, { kategorie: "oberflaeche", bezeichnung: "Eloxiert", artikelNummer: "", reihenfolge: 1, aktiv: true }));
+      expect(await auswahlSpeichern(db, admin, { kategorie: "oberflaeche", bezeichnung: "RAL 7016", artikelNummer: "", reihenfolge: 0, aktiv: true })).toEqual({ ok: false, fehler: "«RAL 7016» gibt es in der Liste «Oberfläche» schon." });
+      // gleicher Name in einer anderen Liste ist erlaubt; Dichtungen sind Artikel (Burak 17.12.2026)
+      const d = { kategorie: "dichtung_lp", bezeichnung: "RAL 7016", reihenfolge: 0, aktiv: true };
+      expect(await auswahlSpeichern(db, admin, { ...d, artikelNummer: "" })).toEqual({ ok: false, fehler: "Artikelnummer angeben: Einträge der Liste «Dichtung Laufprofil» sind Artikel." });
+      expect(await auswahlSpeichern(db, admin, { ...d, artikelNummer: "D-99" })).toEqual({ ok: false, fehler: "Artikel «D-99» gibt es nicht. Zuerst im Artikelstamm anlegen." });
+      ok(await artikelAnlegen(db, avor, { nummer: "D-1", bezeichnung: "Dichtung EPDM", einheit: "m" }));
+      ok(await auswahlSpeichern(db, admin, { ...d, artikelNummer: "D-1" }));
+      expect((await auswahlListe(db)).find((e) => e.kategorie === "dichtung_lp")?.artikel).toMatchObject({ nummer: "D-1", bezeichnung: "Dichtung EPDM" });
+      expect(await auswahlSpeichern(db, admin, { kategorie: "oberflaeche", bezeichnung: "RAL 9016", artikelNummer: "D-1", reihenfolge: 0, aktiv: true })).toEqual({
+        ok: false,
+        fehler: "Einträge der Liste «Oberfläche» haben keinen Artikel.",
+      });
       expect((await auswahlListe(db)).filter((e) => e.kategorie === "oberflaeche").map((e) => e.bezeichnung)).toEqual(["Eloxiert", "RAL 7016"]);
     });
 
     it("speichert die Ausführung; Auswahl muss zur Liste passen, inaktive nur behalten", async () => {
       const admin = { id: "admin", rollen: ["administrator"] as const };
-      const ral = ok(await auswahlSpeichern(db, admin, { kategorie: "oberflaeche", bezeichnung: "RAL 7016", reihenfolge: 0, aktiv: true })).id;
-      const versenkt = ok(await auswahlSpeichern(db, admin, { kategorie: "anordnung", bezeichnung: "im Boden versenkt", reihenfolge: 0, aktiv: true })).id;
+      const ral = ok(await auswahlSpeichern(db, admin, { kategorie: "oberflaeche", bezeichnung: "RAL 7016", artikelNummer: "", reihenfolge: 0, aktiv: true })).id;
+      const versenkt = ok(await auswahlSpeichern(db, admin, { kategorie: "anordnung", bezeichnung: "im Boden versenkt", artikelNummer: "", reihenfolge: 0, aktiv: true })).id;
       const ausfuehrung = { ...leereAusfuehrung(), anzahl: 2, lieferdatum: "2027-03-15", hoeheLpoAussen: 23580, anordnungUnten: versenkt, oberflaecheLpUnten: ral, montageloecherUnten: true };
       const { id } = ok(await anlageSpeichern(db, avor, { ...basis(), eingabe: { ...eingabe, ausfuehrung } }));
       const a = await anlageLesen(db, id);
@@ -113,7 +122,7 @@ describe("COVER-Anlage", () => {
       expect(await anlageSpeichern(db, avor, { ...basis(), id, eingabe: { ...eingabe, ausfuehrung: { ...ausfuehrung, entwaesserung: ral } } })).toEqual({ ok: false, fehler: "Entwässerung: Auswahl gibt es nicht." });
 
       // inaktiv: bestehende Anlage behält den Eintrag, neu wählen geht nicht
-      ok(await auswahlSpeichern(db, admin, { id: ral, kategorie: "oberflaeche", bezeichnung: "RAL 7016", reihenfolge: 0, aktiv: false }));
+      ok(await auswahlSpeichern(db, admin, { id: ral, kategorie: "oberflaeche", bezeichnung: "RAL 7016", artikelNummer: "", reihenfolge: 0, aktiv: false }));
       ok(await anlageSpeichern(db, avor, { ...basis(), id, eingabe: { ...eingabe, ausfuehrung: { ...ausfuehrung, anzahl: 3 } } }));
       expect(await anlageSpeichern(db, avor, { ...basis(), id, eingabe: { ...eingabe, ausfuehrung: { ...ausfuehrung, oberflaecheLpOben: ral } } })).toEqual({
         ok: false,

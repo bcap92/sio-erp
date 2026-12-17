@@ -3,6 +3,7 @@
  * nicht Geometrie sind: Anzahl, Lieferdatum, Höhen, Anordnung, Entwässerung, Wärmebehandlung, Montagelöcher,
  * Dichtungen, Oberflächen und zwei Schalter.
  *
+ * Dichtungen sind Artikel (Burak 17.12.2026), Oberflächen und die übrigen Listen nur Angaben.
  * Die Auswahlwerte (z. B. welche Anordnungen es gibt) stehen nicht im Code: Ci40 holt sie aus einer Werteliste, die
  * nicht vorliegt. Im neuen System pflegt sie SIO selbst als Auswahllisten (Seite COVER, Auswahllisten). Was die
  * Angaben für Masse, Stückliste und Fertigung bedeuten, kommt mit C3 bis C6 (offene Frage 40).
@@ -18,16 +19,18 @@ export interface AuswahlKategorieDefinition {
   name: string;
   beschreibung: string;
   ci40: string;
+  /** Eintrag ist ein Artikel (Stückliste, Preis, Bestellung); Entscheid Burak 17.12.2026: Dichtungen ja, Oberflächen nein */
+  artikel: boolean;
 }
 
 export const AUSWAHL_KATEGORIEN: readonly AuswahlKategorieDefinition[] = [
-  { kategorie: "anordnung", name: "Anordnung Laufprofil unten", beschreibung: "z. B. aufgesetzt oder im Boden versenkt", ci40: "PlacingLowerProfile" },
-  { kategorie: "entwaesserung", name: "Entwässerung", beschreibung: "Art der Entwässerung im Laufprofil unten", ci40: "Drainage" },
-  { kategorie: "waermebehandlung", name: "Wärmebehandlung Glas", beschreibung: "z. B. Heat-Soak-Test", ci40: "HeatTreatment" },
-  { kategorie: "dichtung_lp", name: "Dichtung Laufprofil", beschreibung: "Dichtung im Laufprofil unten oder oben", ci40: "SealingBasic" },
-  { kategorie: "rundschnur_grp", name: "Rundschnur Glasrahmenprofil", beschreibung: "Rundschnur im Glasrahmenprofil (GRP)", ci40: "SealingRoundcordGrp" },
-  { kategorie: "buerste_grp", name: "Bürstendichtung Glasrahmenprofil", beschreibung: "Bürste am GRP unten oder oben", ci40: "SealingBrush" },
-  { kategorie: "oberflaeche", name: "Oberfläche", beschreibung: "Farbe oder Beschichtung der Profile, z. B. RAL 7016 matt", ci40: "Colors" },
+  { kategorie: "anordnung", name: "Anordnung Laufprofil unten", beschreibung: "z. B. aufgesetzt oder im Boden versenkt", ci40: "PlacingLowerProfile", artikel: false },
+  { kategorie: "entwaesserung", name: "Entwässerung", beschreibung: "Art der Entwässerung im Laufprofil unten", ci40: "Drainage", artikel: false },
+  { kategorie: "waermebehandlung", name: "Wärmebehandlung Glas", beschreibung: "z. B. Heat-Soak-Test", ci40: "HeatTreatment", artikel: false },
+  { kategorie: "dichtung_lp", name: "Dichtung Laufprofil", beschreibung: "Dichtung im Laufprofil unten oder oben", ci40: "SealingBasic", artikel: true },
+  { kategorie: "rundschnur_grp", name: "Rundschnur Glasrahmenprofil", beschreibung: "Rundschnur im Glasrahmenprofil (GRP)", ci40: "SealingRoundcordGrp", artikel: true },
+  { kategorie: "buerste_grp", name: "Bürstendichtung Glasrahmenprofil", beschreibung: "Bürste am GRP unten oder oben", ci40: "SealingBrush", artikel: true },
+  { kategorie: "oberflaeche", name: "Oberfläche", beschreibung: "Farbe oder Beschichtung der Profile, z. B. RAL 7016 matt", ci40: "Colors", artikel: false },
 ];
 
 export function auswahlKategorie(k: string): AuswahlKategorieDefinition | undefined {

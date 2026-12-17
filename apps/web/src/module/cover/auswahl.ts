@@ -2,10 +2,12 @@ import { auswahlIds, auswahlKategorie, type AnlageAusfuehrung, type AuswahlKateg
 import { coverAuswahl, protokoll, type Db } from "@sio/db";
 import { and, asc, eq, inArray, ne } from "drizzle-orm";
 import type { Ausfuehrend, Ergebnis } from "../../lib/typen";
+import { artikelKurz, artikelNachNummer } from "../material/artikel";
 import { darfProduktstammBearbeiten } from "./produktstamm";
 
 /**
  * Auswahllisten für die Ausführung einer COVER-Anlage (Anordnung, Entwässerung, Dichtungen, Oberflächen …).
+ * Dichtungen sind Artikel (Burak 17.12.2026): ihre Einträge verweisen auf einen Artikel; Oberflächen nicht.
  * Die Einträge pflegt SIO selbst (Recht «Material bearbeiten», wie der Produktstamm); es gibt keine
  * vorgegebenen Werte im Code. Einträge werden nicht gelöscht, sondern inaktiv gesetzt.
  */
@@ -17,6 +19,8 @@ export interface AuswahlEintrag {
   id: string;
   kategorie: AuswahlKategorie;
   bezeichnung: string;
+  /** Artikel bei Kategorien mit Artikel (Dichtungen) */
+  artikel: { id: string; nummer: string; bezeichnung: string } | null;
   reihenfolge: number;
   aktiv: boolean;
 }
@@ -24,13 +28,26 @@ export interface AuswahlEintrag {
 /** Alle Einträge (auch inaktive), nach Kategorie, Reihenfolge und Bezeichnung. */
 export async function auswahlListe(db: Db): Promise<AuswahlEintrag[]> {
   const r = await db.select().from(coverAuswahl).orderBy(asc(coverAuswahl.kategorie), asc(coverAuswahl.reihenfolge), asc(coverAuswahl.bezeichnung));
-  return r.map((e) => ({ id: e.id, kategorie: e.kategorie, bezeichnung: e.bezeichnung, reihenfolge: e.reihenfolge, aktiv: e.aktiv }));
+  const kurz = await artikelKurz(db, [...new Set(r.flatMap((e) => (e.artikelId ? [e.artikelId] : [])))]);
+  return r.map((e) => {
+    const a = e.artikelId ? kurz.get(e.artikelId) : undefined;
+    return {
+      id: e.id,
+      kategorie: e.kategorie,
+      bezeichnung: e.bezeichnung,
+      artikel: e.artikelId && a ? { id: e.artikelId, nummer: a.nummer, bezeichnung: a.bezeichnung } : null,
+      reihenfolge: e.reihenfolge,
+      aktiv: e.aktiv,
+    };
+  });
 }
 
 export interface AuswahlEingabe {
   id?: string;
   kategorie: string;
   bezeichnung: string;
+  /** Artikelnummer; Pflicht bei Kategorien mit Artikel, sonst leer */
+  artikelNummer: string;
   reihenfolge: number;
   aktiv: boolean;
 }
@@ -42,6 +59,14 @@ export async function auswahlSpeichern(db: Db, wer: Ausfuehrend, e: AuswahlEinga
   const bezeichnung = e.bezeichnung.trim().replace(/\s+/g, " ");
   if (!bezeichnung || bezeichnung.length > 80) return { ok: false, fehler: "Bezeichnung angeben (höchstens 80 Zeichen)." };
   if (!Number.isSafeInteger(e.reihenfolge) || e.reihenfolge < 0 || e.reihenfolge > 999) return { ok: false, fehler: "Reihenfolge ist eine ganze Zahl von 0 bis 999." };
+  const nummer = e.artikelNummer.trim();
+  let artikelId: string | null = null;
+  if (def.artikel) {
+    if (!nummer) return { ok: false, fehler: `Artikelnummer angeben: Einträge der Liste «${def.name}» sind Artikel.` };
+    const a = await artikelNachNummer(db, nummer);
+    if (!a) return { ok: false, fehler: `Artikel «${nummer}» gibt es nicht. Zuerst im Artikelstamm anlegen.` };
+    artikelId = a.id;
+  } else if (nummer) return { ok: false, fehler: `Einträge der Liste «${def.name}» haben keinen Artikel.` };
   if (e.id !== undefined) {
     if (!UUID.test(e.id)) return { ok: false, fehler: "Eintrag nicht gefunden." };
     const [alt] = await db.select().from(coverAuswahl).where(eq(coverAuswahl.id, e.id));
@@ -53,7 +78,7 @@ export async function auswahlSpeichern(db: Db, wer: Ausfuehrend, e: AuswahlEinga
     .where(and(eq(coverAuswahl.kategorie, def.kategorie), eq(coverAuswahl.bezeichnung, bezeichnung), ...(e.id ? [ne(coverAuswahl.id, e.id)] : [])));
   if (gleich.length) return { ok: false, fehler: `«${bezeichnung}» gibt es in der Liste «${def.name}» schon.` };
 
-  const werte = { kategorie: def.kategorie, bezeichnung, reihenfolge: e.reihenfolge, aktiv: e.aktiv, geaendertVon: wer.id, geaendertAm: new Date() };
+  const werte = { kategorie: def.kategorie, bezeichnung, artikelId, reihenfolge: e.reihenfolge, aktiv: e.aktiv, geaendertVon: wer.id, geaendertAm: new Date() };
   return db.transaction(async (tx) => {
     let id = e.id;
     if (id) await tx.update(coverAuswahl).set(werte).where(eq(coverAuswahl.id, id));
@@ -63,7 +88,7 @@ export async function auswahlSpeichern(db: Db, wer: Ausfuehrend, e: AuswahlEinga
       aktion: e.id ? "cover_auswahl_geaendert" : "cover_auswahl_angelegt",
       objektTyp: "cover_auswahl",
       objektId: id,
-      details: { kategorie: def.kategorie, bezeichnung, reihenfolge: e.reihenfolge, aktiv: e.aktiv },
+      details: { kategorie: def.kategorie, bezeichnung, artikelId, reihenfolge: e.reihenfolge, aktiv: e.aktiv },
     });
     return { ok: true, wert: { id: id! } } as const;
   });

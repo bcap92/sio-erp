@@ -104,6 +104,8 @@ export const coverAuswahl = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     kategorie: coverAuswahlKategorieEnum("kategorie").notNull(),
     bezeichnung: text("bezeichnung").notNull(),
+    /** Artikel des Eintrags; Pflicht bei Kategorien mit Artikel (Dichtungen), sonst leer */
+    artikelId: uuid("artikel_id").references(() => artikel.id, { onDelete: "restrict" }),
     reihenfolge: integer("reihenfolge").notNull().default(0),
     aktiv: boolean("aktiv").notNull().default(true),
     geaendertVon: text("geaendert_von").references(() => user.id, { onDelete: "set null" }),
