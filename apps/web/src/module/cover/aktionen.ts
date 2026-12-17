@@ -7,7 +7,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { aktuelleSitzung } from "@/lib/sitzung";
 import { anlageLoeschen, anlageSpeichern } from "./anlage";
-import { auswahlSpeichern, ci40VerschluesseUebernehmen } from "./auswahl";
+import { auswahlSpeichern } from "./auswahl";
 import { ci40TeileUebernehmen, coverTeilSetzen, systemSpeichern } from "./produktstamm";
 
 export interface CoverStatus {
@@ -144,13 +144,3 @@ export async function auswahlSichern(v: CoverStatus, form: FormData): Promise<Co
   return { meldung: id ? "Gespeichert." : "Hinzugefügt.", versuch };
 }
 
-/** Aktive Ci40-Verschlusstypen in die Liste «Verschluss» übernehmen. */
-export async function ci40VerschluesseEinspielen(v: CoverStatus): Promise<CoverStatus> {
-  const w = await wer();
-  if (!w) return { fehler: "Nicht angemeldet." };
-  const versuch = (v.versuch ?? 0) + 1;
-  const r = await ci40VerschluesseUebernehmen(db as unknown as Db, w);
-  revalidatePath("/cover/auswahl");
-  if (!r.ok) return { fehler: r.fehler, versuch };
-  return { meldung: `${r.wert.angelegt} Verschlüsse angelegt, ${r.wert.vorhanden} schon vorhanden.`, versuch };
-}

@@ -409,4 +409,3 @@ export function anlageSkizze(a: AnlageEingabe): Skizze {
 }
 export * from "./modell";
 export * from "./ausfuehrung";
-export * from "./ci40-verschluesse";

@@ -7,7 +7,7 @@ import { artikelAnlegen } from "../material/artikel";
 import { projektAnlegen } from "../projekte/projekte";
 import { vorgabenEinspielen } from "../material/vorgaben";
 import { anlageLesen, anlageLoeschen, anlageSpeichern, anlagenZuProjekt, systemeFuerAnlage } from "./anlage";
-import { auswahlFuerAnlage, auswahlListe, auswahlSpeichern, auswahlTexte, ci40VerschluesseUebernehmen } from "./auswahl";
+import { auswahlFuerAnlage, auswahlListe, auswahlSpeichern, auswahlTexte } from "./auswahl";
 import { coverTeilSetzen, systemSpeichern } from "./produktstamm";
 
 function ok<T>(e: { ok: true; wert: T } | { ok: false; fehler: string }): T {
@@ -154,13 +154,13 @@ describe("COVER-Anlage", () => {
       expect((await auswahlListe(db)).filter((e) => e.standard).map((e) => e.bezeichnung)).toEqual(["ohne"]);
     });
 
-    it("Paneel-Details: Verschluss aus Ci40, Arretierung als Artikel, Prüfung je Paneel", async () => {
+    it("Paneel-Details: Verschluss und Arretierung als Artikel, Prüfung je Paneel", async () => {
       const admin = { id: "admin", rollen: ["administrator"] as const };
-      expect(await ci40VerschluesseUebernehmen(db, ws)).toMatchObject({ ok: false });
-      expect(ok(await ci40VerschluesseUebernehmen(db, admin))).toEqual({ angelegt: 13, vorhanden: 0 });
-      expect(ok(await ci40VerschluesseUebernehmen(db, admin))).toEqual({ angelegt: 0, vorhanden: 13 });
-      const liste = await auswahlListe(db);
-      const typB = liste.find((e) => e.bezeichnung === "Typ b – Bed m INOX Seil")!.id;
+      // Verschluss ist ein Artikel (Burak 17.12.2026)
+      const v = { kategorie: "verschluss", bezeichnung: "Typ b – Bed m INOX Seil", reihenfolge: 0, aktiv: true, standard: false };
+      expect(await auswahlSpeichern(db, admin, { ...v, artikelNummer: "" })).toMatchObject({ ok: false });
+      ok(await artikelAnlegen(db, avor, { nummer: "VS-B", bezeichnung: "Verschluss Typ b", einheit: "Stk" }));
+      const typB = ok(await auswahlSpeichern(db, admin, { ...v, artikelNummer: "VS-B" })).id;
       ok(await artikelAnlegen(db, avor, { nummer: "ARR-1", bezeichnung: "Arretierung", einheit: "Stk" }));
       const arr = ok(await auswahlSpeichern(db, admin, { kategorie: "arretierung", bezeichnung: "Arretierung Standard", artikelNummer: "ARR-1", reihenfolge: 0, aktiv: true, standard: false })).id;
       const s1 = eingabe.seiten[1]!;
