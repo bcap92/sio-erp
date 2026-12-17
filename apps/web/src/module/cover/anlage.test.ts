@@ -1,9 +1,11 @@
+import { COVER_VORGABEN } from "@sio/cover";
 import { user, type Db } from "@sio/db";
 import { testDatenbank } from "@sio/db/test";
 import { beforeEach, describe, expect, it } from "vitest";
 import { kontaktAnlegen } from "../kontakte/kontakte";
 import { artikelAnlegen } from "../material/artikel";
 import { projektAnlegen } from "../projekte/projekte";
+import { vorgabenEinspielen } from "../material/vorgaben";
 import { anlageLesen, anlageLoeschen, anlageSpeichern, anlagenZuProjekt, systemeFuerAnlage } from "./anlage";
 import { coverTeilSetzen, systemSpeichern } from "./produktstamm";
 
@@ -12,12 +14,12 @@ function ok<T>(e: { ok: true; wert: T } | { ok: false; fehler: string }): T {
   return e.wert;
 }
 
-const paneel = (bewegung: "fest" | "links" | "rechts") => ({ bewegung, fluegel: false, oeffnet: null });
+const paneel = (bewegung: "fest" | "links" | "rechts") => ({ bewegung, fixBreite: null, fluegel: false, oeffnet: null });
 const eingabe = {
   hoehe: 22000,
   seiten: [
-    { laenge: 30000, winkelNaechste: 900, wandLinks: 900, wandRechts: null, wandabstand: null, paneele: [paneel("fest"), paneel("links")] },
-    { laenge: 40000, winkelNaechste: null, wandLinks: null, wandRechts: null, wandabstand: null, paneele: [paneel("rechts"), { bewegung: "rechts", fluegel: true, oeffnet: "innen" }] },
+    { laenge: 15000, winkelNaechste: 900, wandLinks: 900, wandRechts: null, wandabstand: null, aufteilung: "anzahl", paneele: [paneel("fest"), paneel("links")] },
+    { laenge: 16000, winkelNaechste: null, wandLinks: null, wandRechts: null, wandabstand: null, aufteilung: "anzahl", paneele: [paneel("rechts"), { bewegung: "rechts", fixBreite: null, fluegel: true, oeffnet: "innen" }] },
   ],
 };
 
@@ -32,7 +34,8 @@ describe("COVER-Anlage", () => {
 
   beforeEach(async () => {
     db = await testDatenbank();
-    for (const id of ["avor", "ws"]) await db.insert(user).values({ id, name: `Person ${id}`, email: `${id}@beispiel.ch` });
+    for (const id of ["avor", "ws", "admin"]) await db.insert(user).values({ id, name: `Person ${id}`, email: `${id}@beispiel.ch` });
+    ok(await vorgabenEinspielen(db, { id: "admin", rollen: ["administrator"] }, COVER_VORGABEN, "2026-01-01"));
     const ek = ok(await kontaktAnlegen(db, avor, { art: "firma", name: "Kunde AG", rollen: ["endkunde"] }));
     const fp = ok(await kontaktAnlegen(db, avor, { art: "firma", name: "Partner AG", rollen: ["fachpartner"] }));
     projektId = ok(await projektAnlegen(db, avor, { bezeichnung: "Wintergarten", kontakte: { endkunde: ek.id, besteller: fp.id } })).id;
@@ -67,6 +70,11 @@ describe("COVER-Anlage", () => {
     expect(await anlageSpeichern(db, avor, { ...basis(), bezeichnung: " " })).toMatchObject({ ok: false });
     const r = await anlageSpeichern(db, avor, { ...basis(), eingabe: { ...eingabe, hoehe: 0 } });
     expect(r).toEqual({ ok: false, fehler: "Höhe fehlt oder ist ungültig (mm, höchstens eine Nachkommastelle)." });
+    const breit = { ...eingabe, seiten: [{ ...eingabe.seiten[1]!, laenge: 30000 }] };
+    expect(await anlageSpeichern(db, avor, { ...basis(), eingabe: breit })).toEqual({
+      ok: false,
+      fehler: "Seite 1: Paneele wären 1500 mm breit, höchstens 800 mm. Mehr Paneele eingeben oder automatisch aufteilen.",
+    });
     expect(await anlageSpeichern(db, avor, { ...basis(), eingabe: "kaputt" })).toEqual({ ok: false, fehler: "Eingabe der Seiten ist unvollständig." });
   });
 

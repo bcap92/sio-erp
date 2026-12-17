@@ -1,9 +1,10 @@
-import { anlageAusJson, anlageKurztext, anlagePruefen, type AnlageEingabe } from "@sio/cover";
+import { PANEEL_MAX_BREITE, anlageAusJson, anlageKurztext, anlagePruefen, type AnlageEingabe } from "@sio/cover";
 import { coverAnlage, coverSystem, coverSystemGlas, coverTeil, protokoll, type Db } from "@sio/db";
 import { darf } from "@sio/rechte";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import type { Ausfuehrend, Ergebnis } from "../../lib/typen";
 import { artikelKurz } from "../material/artikel";
+import { vorgabeMassLesen } from "../material/vorgaben";
 import { projektLesen } from "../projekte/projekte";
 import { systeme } from "./produktstamm";
 
@@ -20,6 +21,15 @@ export function darfAnlageBearbeiten(rollen: Ausfuehrend["rollen"]): boolean {
 }
 export function darfAnlageLesen(rollen: Ausfuehrend["rollen"]): boolean {
   return darf(rollen, "belege", "lesen");
+}
+
+/** Höchste Paneelbreite (Zehntelmillimeter) aus dem Vorgabestamm; null, wenn die Vorgabe fehlt. */
+export async function paneelMaxBreite(db: Db): Promise<number | null> {
+  try {
+    return await vorgabeMassLesen(db, PANEEL_MAX_BREITE);
+  } catch {
+    return null;
+  }
 }
 
 export interface AnlageSpeichernEingabe {
@@ -87,7 +97,9 @@ export async function anlageSpeichern(db: Db, wer: Ausfuehrend, e: AnlageSpeiche
 
   const eingabe = anlageAusJson(e.eingabe);
   if (!eingabe) return { ok: false, fehler: "Eingabe der Seiten ist unvollständig." };
-  const fehler = anlagePruefen(eingabe);
+  const max = await paneelMaxBreite(db);
+  if (max === null || max <= 0) return { ok: false, fehler: "Vorgabewert «Paneelbreite höchstens» fehlt. Der Administrator spielt ihn unter Vorgabewerte ein." };
+  const fehler = anlagePruefen(eingabe, { paneelMaxBreite: max });
   if (fehler.length) return { ok: false, fehler: fehler.join(" ") };
 
   const werte = {

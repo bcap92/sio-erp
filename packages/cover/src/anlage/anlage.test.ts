@@ -1,31 +1,35 @@
 import { describe, expect, it } from "vitest";
-import { anlageAusJson, anlageKurztext, anlagePruefen, anlageSkizze, type AnlageEingabe, type PaneelEingabe } from "./index";
+import { anlageAusJson, anlageKurztext, anlagePruefen, anlageSkizze, paneelAnzahlAutomatisch, paneelBreiten, type AnlageEingabe, type PaneelEingabe } from "./index";
 
-const fest: PaneelEingabe = { bewegung: "fest", fluegel: false, oeffnet: null };
-const links: PaneelEingabe = { bewegung: "links", fluegel: false, oeffnet: null };
-const fluegel: PaneelEingabe = { bewegung: "links", fluegel: true, oeffnet: "innen" };
+/** Höchstbreite 800 mm (Vorgabe cover.paneel_max_breite, Burak 17.12.2026) */
+const R = { paneelMaxBreite: 8000 };
+const pruefen = (a: AnlageEingabe) => anlagePruefen(a, R);
+
+const fest: PaneelEingabe = { bewegung: "fest", fixBreite: null, fluegel: false, oeffnet: null };
+const links: PaneelEingabe = { bewegung: "links", fixBreite: null, fluegel: false, oeffnet: null };
+const fluegel: PaneelEingabe = { bewegung: "links", fixBreite: null, fluegel: true, oeffnet: "innen" };
 
 /** U-förmige Anlage: 3 Seiten, rechtwinklig, Wand links und rechts (Beispiel, keine Referenzanlage). */
 const u: AnlageEingabe = {
   hoehe: 22000,
   seiten: [
-    { laenge: 30000, winkelNaechste: 900, wandLinks: 900, wandRechts: null, wandabstand: 50, paneele: [fest, links, links] },
-    { laenge: 40000, winkelNaechste: 900, wandLinks: null, wandRechts: null, wandabstand: null, paneele: [links, links, fluegel, fest] },
-    { laenge: 30000, winkelNaechste: null, wandLinks: null, wandRechts: 900, wandabstand: null, paneele: [links, fest] },
+    { laenge: 30000, winkelNaechste: 900, wandLinks: 900, wandRechts: null, wandabstand: 50, aufteilung: "anzahl", paneele: [fest, links, links] },
+    { laenge: 40000, winkelNaechste: 900, wandLinks: null, wandRechts: null, wandabstand: null, aufteilung: "anzahl", paneele: [links, links, fluegel, fest] },
+    { laenge: 30000, winkelNaechste: null, wandLinks: null, wandRechts: 900, wandabstand: null, aufteilung: "anzahl", paneele: [links, fest] },
   ],
 };
 
 describe("anlagePruefen", () => {
   it("nimmt eine vollständige Anlage an", () => {
-    expect(anlagePruefen(u)).toEqual([]);
+    expect(anlagePruefen(u, { paneelMaxBreite: 20000 })).toEqual([]);
   });
 
   it("meldet fehlende Werte mit Seite und Paneel", () => {
-    const f = anlagePruefen({
+    const f = pruefen({
       hoehe: 0,
       seiten: [
-        { laenge: 0, winkelNaechste: null, wandLinks: null, wandRechts: 900, wandabstand: null, paneele: [{ bewegung: "fest", fluegel: true, oeffnet: null }] },
-        { laenge: 1000, winkelNaechste: 900, wandLinks: 900, wandRechts: null, wandabstand: 10, paneele: [] },
+        { laenge: 0, winkelNaechste: null, wandLinks: null, wandRechts: 900, wandabstand: null, aufteilung: "anzahl", paneele: [{ bewegung: "fest", fixBreite: null, fluegel: true, oeffnet: null }] },
+        { laenge: 1000, winkelNaechste: 900, wandLinks: 900, wandRechts: null, wandabstand: 10, aufteilung: "anzahl", paneele: [] },
       ],
     });
     expect(f).toEqual([
@@ -41,19 +45,19 @@ describe("anlagePruefen", () => {
   });
 
   it("Knick nur echt zwischen −180 und +180 Grad, 0 erlaubt", () => {
-    const seite = (w: number | null) => ({ laenge: 1000, winkelNaechste: w, wandLinks: null, wandRechts: null, wandabstand: null, paneele: [fest] });
+    const seite = (w: number | null) => ({ laenge: 1000, winkelNaechste: w, wandLinks: null, wandRechts: null, wandabstand: null, aufteilung: "anzahl" as const, paneele: [fest] });
     const letzte = seite(null);
-    expect(anlagePruefen({ hoehe: 1000, seiten: [seite(0), letzte] })).toEqual([]);
-    expect(anlagePruefen({ hoehe: 1000, seiten: [seite(-450), letzte] })).toEqual([]);
-    expect(anlagePruefen({ hoehe: 1000, seiten: [seite(1800), letzte] })).toHaveLength(1);
+    expect(pruefen({ hoehe: 1000, seiten: [seite(0), letzte] })).toEqual([]);
+    expect(pruefen({ hoehe: 1000, seiten: [seite(-450), letzte] })).toEqual([]);
+    expect(pruefen({ hoehe: 1000, seiten: [seite(1800), letzte] })).toHaveLength(1);
   });
 
   it("verlangt mindestens eine Seite", () => {
-    expect(anlagePruefen({ hoehe: 1000, seiten: [] })).toEqual(["Mindestens eine Seite erfassen."]);
+    expect(pruefen({ hoehe: 1000, seiten: [] })).toEqual(["Mindestens eine Seite erfassen."]);
   });
 
   it("Wandabstand nur mit Wandanschluss", () => {
-    const f = anlagePruefen({ hoehe: 1000, seiten: [{ laenge: 1000, winkelNaechste: null, wandLinks: null, wandRechts: null, wandabstand: 5, paneele: [fest] }] });
+    const f = pruefen({ hoehe: 1000, seiten: [{ laenge: 1000, winkelNaechste: null, wandLinks: null, wandRechts: null, wandabstand: 5, aufteilung: "anzahl", paneele: [fest] }] });
     expect(f).toEqual(["Seite 1: Wandabstand nur mit Wandanschluss."]);
   });
 });
@@ -68,7 +72,7 @@ describe("anlageAusJson", () => {
   });
   it("macht Kommazahlen ungültig statt sie zu runden", () => {
     const a = anlageAusJson({ hoehe: 10.5, seiten: [{ laenge: 1000, winkelNaechste: null, paneele: [fest] }] });
-    expect(a && anlagePruefen(a)).toEqual(["Höhe fehlt oder ist ungültig (mm, höchstens eine Nachkommastelle)."]);
+    expect(a && anlagePruefen(a, R)).toEqual(["Höhe fehlt oder ist ungültig (mm, höchstens eine Nachkommastelle)."]);
   });
 });
 
@@ -99,11 +103,48 @@ describe("anlageKurztext und Skizze", () => {
     const s = anlageSkizze({
       hoehe: 1000,
       seiten: [
-        { laenge: 1000, winkelNaechste: 0, wandLinks: null, wandRechts: null, wandabstand: null, paneele: [fest] },
-        { laenge: 2000, winkelNaechste: null, wandLinks: null, wandRechts: null, wandabstand: null, paneele: [fest] },
+        { laenge: 1000, winkelNaechste: 0, wandLinks: null, wandRechts: null, wandabstand: null, aufteilung: "anzahl", paneele: [fest] },
+        { laenge: 2000, winkelNaechste: null, wandLinks: null, wandRechts: null, wandabstand: null, aufteilung: "anzahl", paneele: [fest] },
       ],
     });
     expect(Math.round(s.seiten[1]?.bis.x ?? 0)).toBe(3000);
     expect(Math.round(s.seiten[1]?.bis.y ?? 0)).toBe(0);
+  });
+});
+
+describe("Paneelaufteilung", () => {
+  it("automatisch: so viele Paneele, dass keines über 800 mm breit wird", () => {
+    expect(paneelAnzahlAutomatisch(30000, [], 8000)).toBe(4); // 3000 mm -> 4 x 750
+    expect(paneelAnzahlAutomatisch(32000, [], 8000)).toBe(4); // genau 800
+    expect(paneelAnzahlAutomatisch(32001, [], 8000)).toBe(5);
+    expect(paneelAnzahlAutomatisch(30000, [10000], 8000)).toBe(4); // 1 fix + 2000 mm Rest -> 3 frei
+    expect(paneelAnzahlAutomatisch(5000, [5000], 8000)).toBe(1);
+  });
+
+  it("Fixmass bleibt, der Rest teilt sich gleichmässig; Zehntel gehen an die ersten freien", () => {
+    const f = (fixBreite: number | null) => ({ fixBreite });
+    expect(paneelBreiten(30000, [f(null), f(null), f(null), f(null)])).toEqual([7500, 7500, 7500, 7500]);
+    expect(paneelBreiten(30000, [f(null), f(10000), f(null), f(null)])).toEqual([6667, 10000, 6667, 6666]);
+    expect(paneelBreiten(30000, [f(15000), f(15000)])).toEqual([15000, 15000]);
+    expect(paneelBreiten(30000, [f(15000), f(14000)])).toBeNull();
+    expect(paneelBreiten(30000, [f(30000), f(null)])).toBeNull();
+  });
+
+  it("prüft Anzahl bei automatischer Aufteilung und die Höchstbreite bei Anzahl", () => {
+    const seite = (aufteilung: "automatisch" | "anzahl", n: number, fix: number | null = null) => ({
+      laenge: 30000,
+      winkelNaechste: null,
+      wandLinks: null,
+      wandRechts: null,
+      wandabstand: null,
+      aufteilung,
+      paneele: Array.from({ length: n }, (_, i) => ({ ...fest, fixBreite: i === 0 ? fix : null })),
+    });
+    expect(pruefen({ hoehe: 1000, seiten: [seite("automatisch", 4)] })).toEqual([]);
+    expect(pruefen({ hoehe: 1000, seiten: [seite("automatisch", 3)] })).toEqual(["Seite 1: bei automatischer Aufteilung gehören 4 Paneele dazu, erfasst sind 3."]);
+    expect(pruefen({ hoehe: 1000, seiten: [seite("anzahl", 3)] })).toEqual(["Seite 1: Paneele wären 1000 mm breit, höchstens 800 mm. Mehr Paneele eingeben oder automatisch aufteilen."]);
+    // Fixmass darf breiter sein (Flügel), der Rest muss passen
+    expect(pruefen({ hoehe: 1000, seiten: [seite("anzahl", 3, 15000)] })).toEqual([]);
+    expect(pruefen({ hoehe: 1000, seiten: [seite("anzahl", 2, 30000)] })).toEqual(["Seite 1: die Fixmasse lassen für die übrigen Paneele keinen Platz."]);
   });
 });

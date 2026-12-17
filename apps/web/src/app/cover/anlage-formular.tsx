@@ -1,11 +1,19 @@
 "use client";
 
-import { eigenschaftLesen, eigenschaftText, type AnlageEingabe, type FluegelRichtung, type PaneelBewegung, type PaneelEingabe } from "@sio/cover";
+import {
+  eigenschaftLesen,
+  eigenschaftText,
+  paneelAnzahlAutomatisch,
+  paneelBreiten,
+  type AnlageEingabe,
+  type Aufteilung,
+  type FluegelRichtung,
+  type PaneelBewegung,
+} from "@sio/cover";
 import { useActionState, useMemo, useState } from "react";
 import { Status } from "@/components/status";
 import { anlageEntfernen, anlageSichern, type CoverStatus } from "@/module/cover/aktionen";
-import { Anlage3d } from "./anlage-3d";
-import { AnlageSkizze } from "./skizze";
+import { Anlage3d, type Auswahl } from "./anlage-3d";
 
 const leer: CoverStatus = {};
 
@@ -29,16 +37,26 @@ export interface AnlageStart {
   eingabe: AnlageEingabe;
 }
 
+interface PaneelText {
+  bewegung: PaneelBewegung;
+  fluegel: boolean;
+  oeffnet: FluegelRichtung | null;
+  /** Fixmass als Text; leer = Breite wird aufgeteilt */
+  fix: string;
+}
+
 interface SeiteText {
   laenge: string;
   winkel: string;
   wandLinks: string;
   wandRechts: string;
   wandabstand: string;
-  paneele: PaneelEingabe[];
+  aufteilung: Aufteilung;
+  paneele: PaneelText[];
 }
 
 const BEWEGUNG_TEXT: Record<PaneelBewegung, string> = { fest: "fest", links: "schiebt nach links", rechts: "schiebt nach rechts" };
+const BEWEGUNG_KURZ: Record<PaneelBewegung, string> = { fest: "fest", links: "← links", rechts: "→ rechts" };
 
 const zuText = (v: number | null, einheit: "mm" | "grad") => (v === null ? "" : eigenschaftText(einheit, v));
 /**
@@ -47,9 +65,34 @@ const zuText = (v: number | null, einheit: "mm" | "grad") => (v === null ? "" : 
  */
 const zuZahl = (t: string, einheit: "mm" | "grad", ungueltig = -1): number | null => (t.trim() ? (eigenschaftLesen(einheit, t) ?? ungueltig) : null);
 const UNGUELTIGER_KNICK = 99999;
+const mmText = (zehntel: number) => `${eigenschaftText("mm", zehntel)} mm`;
 
-const neuesPaneel = (): PaneelEingabe => ({ bewegung: "fest", fluegel: false, oeffnet: null });
-const neueSeite = (): SeiteText => ({ laenge: "", winkel: "90", wandLinks: "", wandRechts: "", wandabstand: "", paneele: [neuesPaneel(), neuesPaneel()] });
+const neuesPaneel = (): PaneelText => ({ bewegung: "fest", fluegel: false, oeffnet: null, fix: "" });
+const neueSeite = (): SeiteText => ({ laenge: "", winkel: "90", wandLinks: "", wandRechts: "", wandabstand: "", aufteilung: "automatisch", paneele: [neuesPaneel()] });
+
+/** Fixmass eines Paneels in Zehntelmillimetern, null wenn frei oder ungültig. */
+const fixWert = (p: PaneelText) => {
+  const z = zuZahl(p.fix, "mm");
+  return z !== null && z > 0 ? z : null;
+};
+
+/** Passt die Anzahl Paneele an: hinten anhängen oder hinten freie Paneele wegnehmen (Fixmass-Paneele bleiben). */
+function aufAnzahl(paneele: PaneelText[], n: number): PaneelText[] {
+  const neu = [...paneele];
+  while (neu.length < n) neu.push(neuesPaneel());
+  for (let i = neu.length - 1; neu.length > n && i >= 0; i--) if (!neu[i]!.fix.trim()) neu.splice(i, 1);
+  while (neu.length > n) neu.pop();
+  return neu;
+}
+
+/** Bei automatischer Aufteilung die Anzahl nach Länge und Fixmassen nachführen. */
+function abgleichen(s: SeiteText, maxBreite: number): SeiteText {
+  if (s.aufteilung !== "automatisch") return s;
+  const laenge = zuZahl(s.laenge, "mm");
+  if (laenge === null || laenge <= 0) return s;
+  const fix = s.paneele.map(fixWert).filter((x): x is number => x !== null);
+  return { ...s, paneele: aufAnzahl(s.paneele, paneelAnzahlAutomatisch(laenge, fix, maxBreite)) };
+}
 
 function eingabeAus(hoehe: string, seiten: SeiteText[]): AnlageEingabe {
   return {
@@ -63,22 +106,28 @@ function eingabeAus(hoehe: string, seiten: SeiteText[]): AnlageEingabe {
         wandLinks: erste ? zuZahl(s.wandLinks, "grad") : null,
         wandRechts: letzte ? zuZahl(s.wandRechts, "grad") : null,
         wandabstand: erste || letzte ? zuZahl(s.wandabstand, "mm") : null,
-        paneele: s.paneele,
+        aufteilung: s.aufteilung,
+        paneele: s.paneele.map((p) => ({ bewegung: p.bewegung, fixBreite: zuZahl(p.fix, "mm"), fluegel: p.fluegel, oeffnet: p.fluegel ? (p.oeffnet ?? "innen") : null })),
       };
     }),
   };
 }
 
-function Feld({ titel, wert, setzen, einheit, breit = "w-24", hilfe }: { titel: string; wert: string; setzen: (v: string) => void; einheit: string; breit?: string; hilfe?: string }) {
+/** Einträge der Struktur: flach wie ein Baum, nicht als Knopf-Pille. */
+const baum = (aktiv: boolean, extra = "") =>
+  `w-full justify-start rounded-md border-0 px-2 py-1 text-left shadow-none ${aktiv ? "bg-blue-100 hover:bg-blue-100" : "bg-transparent"} ${extra}`;
+
+function Feld({ titel, wert, setzen, einheit, hilfe, breit = "w-28" }: { titel: string; wert: string; setzen: (v: string) => void; einheit: string; hilfe?: string; breit?: string }) {
   return (
     <label className="flex flex-col gap-1 text-sm" title={hilfe}>
       {`${titel} (${einheit})`}
       <input inputMode="decimal" value={wert} onChange={(e) => setzen(e.target.value)} className={breit} />
+      {hilfe && <span className="text-xs text-neutral-500">{hilfe}</span>}
     </label>
   );
 }
 
-export function AnlageFormular({ projektId, systeme, start }: { projektId: string; systeme: SystemOption[]; start: AnlageStart | null }) {
+export function AnlageFormular({ projektId, systeme, start, maxBreite }: { projektId: string; systeme: SystemOption[]; start: AnlageStart | null; maxBreite: number }) {
   const [status, aktion, laeuft] = useActionState(anlageSichern, leer);
   const [loeschStatus, loeschen, loeschLaeuft] = useActionState(anlageEntfernen, leer);
   const [systemId, setSystemId] = useState(start?.systemId ?? (systeme.length === 1 ? systeme[0]!.id : ""));
@@ -96,10 +145,13 @@ export function AnlageFormular({ projektId, systeme, start }: { projektId: strin
           wandLinks: zuText(s.wandLinks, "grad"),
           wandRechts: zuText(s.wandRechts, "grad"),
           wandabstand: zuText(s.wandabstand, "mm"),
-          paneele: s.paneele,
+          aufteilung: s.aufteilung,
+          paneele: s.paneele.map((p) => ({ bewegung: p.bewegung, fluegel: p.fluegel, oeffnet: p.oeffnet, fix: zuText(p.fixBreite, "mm") })),
         }))
       : [neueSeite()],
   );
+  const [auswahl, setAuswahl] = useState<Auswahl>(start ? null : { seite: 1 });
+
   const system = systeme.find((s) => s.id === systemId);
   const eingabe = useMemo(() => eingabeAus(hoehe, seiten), [hoehe, seiten]);
   const masse = useMemo(
@@ -113,135 +165,260 @@ export function AnlageFormular({ projektId, systeme, start }: { projektId: strin
     [system, glastypId],
   );
 
-  const seiteAendern = (i: number, f: (s: SeiteText) => SeiteText) => setSeiten((alt) => alt.map((s, j) => (j === i ? f(s) : s)));
-  const paneelAendern = (i: number, k: number, f: (p: PaneelEingabe) => PaneelEingabe) =>
+  const seiteAendern = (i: number, f: (s: SeiteText) => SeiteText) => setSeiten((alt) => alt.map((s, j) => (j === i ? abgleichen(f(s), maxBreite) : s)));
+  const paneelAendern = (i: number, k: number, f: (p: PaneelText) => PaneelText) =>
     seiteAendern(i, (s) => ({ ...s, paneele: s.paneele.map((p, j) => (j === k ? f(p) : p)) }));
+  const breitenVon = (i: number) => {
+    const s = eingabe.seiten[i];
+    return s ? paneelBreiten(s.laenge, s.paneele) : null;
+  };
+
+  const si = auswahl ? auswahl.seite - 1 : -1;
+  const seite = si >= 0 ? seiten[si] : undefined;
+  const pk = auswahl?.paneel !== undefined ? auswahl.paneel - 1 : -1;
+  const paneel = seite && pk >= 0 ? seite.paneele[pk] : undefined;
 
   return (
-    <div className="grid gap-6 xl:grid-cols-2">
-      <form action={aktion} className="flex flex-col gap-6">
-        {start && <input type="hidden" name="id" value={start.id} />}
-        <input type="hidden" name="projektId" value={projektId} />
-        <input type="hidden" name="eingabe" value={JSON.stringify(eingabe)} />
+    <form action={aktion} className="flex flex-col gap-6">
+      {start && <input type="hidden" name="id" value={start.id} />}
+      <input type="hidden" name="projektId" value={projektId} />
+      <input type="hidden" name="eingabe" value={JSON.stringify(eingabe)} />
 
-        <div className="flex flex-wrap items-end gap-3">
-          <label className="flex flex-col gap-1 text-sm">
-            Bezeichnung
-            <input name="bezeichnung" required value={bezeichnung} onChange={(e) => setBezeichnung(e.target.value)} placeholder="z. B. Wintergarten Süd" className="w-64" />
-          </label>
-          <label className="flex flex-col gap-1 text-sm">
-            System
-            <select name="systemId" value={systemId} onChange={(e) => { setSystemId(e.target.value); setGlastypId(""); }} required className="w-48">
-              <option value="">wählen</option>
-              {systeme.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </select>
-          </label>
-          <label className="flex flex-col gap-1 text-sm">
-            Glastyp
-            <select name="glastypId" value={glastypId} onChange={(e) => setGlastypId(e.target.value)} required className="w-64" disabled={!system}>
-              <option value="">wählen</option>
-              {system?.glastypen.map((g) => <option key={g.id} value={g.id}>{g.text}</option>)}
-            </select>
-          </label>
-          <Feld titel="Höhe" einheit="mm" wert={hoehe} setzen={setHoehe} hilfe="Lichte Höhe zwischen den Laufprofilen" />
-          <label className="flex flex-col gap-1 text-sm">
-            Oberfläche
-            <input name="oberflaeche" value={oberflaeche} onChange={(e) => setOberflaeche(e.target.value)} placeholder="z. B. RAL 7016" className="w-40" />
-          </label>
-        </div>
+      <div className="karte flex flex-wrap items-end gap-3">
+        <label className="flex flex-col gap-1 text-sm">
+          Bezeichnung
+          <input name="bezeichnung" required value={bezeichnung} onChange={(e) => setBezeichnung(e.target.value)} placeholder="z. B. Wintergarten Süd" className="w-64" />
+        </label>
+        <label className="flex flex-col gap-1 text-sm">
+          System
+          <select name="systemId" value={systemId} onChange={(e) => { setSystemId(e.target.value); setGlastypId(""); }} required className="w-48">
+            <option value="">wählen</option>
+            {systeme.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 text-sm">
+          Glastyp
+          <select name="glastypId" value={glastypId} onChange={(e) => setGlastypId(e.target.value)} required className="w-64" disabled={!system}>
+            <option value="">wählen</option>
+            {system?.glastypen.map((g) => <option key={g.id} value={g.id}>{g.text}</option>)}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 text-sm" title="Lichte Höhe zwischen den Laufprofilen">
+          Höhe (mm)
+          <input inputMode="decimal" value={hoehe} onChange={(e) => setHoehe(e.target.value)} className="w-28" />
+        </label>
+        <label className="flex flex-col gap-1 text-sm">
+          Oberfläche
+          <input name="oberflaeche" value={oberflaeche} onChange={(e) => setOberflaeche(e.target.value)} placeholder="z. B. RAL 7016" className="w-40" />
+        </label>
+      </div>
 
-        <div className="flex flex-col gap-4">
+      <div className="grid gap-4 xl:grid-cols-[13rem_minmax(0,1fr)_21rem]">
+        {/* Struktur wie in Ci40: Anlage > Seiten > Paneele */}
+        <nav className="karte flex flex-col gap-1 self-start p-3 text-sm" aria-label="Struktur" data-struktur>
+          <span className="mb-1 text-xs font-semibold tracking-wide text-neutral-500 uppercase">Struktur</span>
+          <button type="button" data-neutral data-wahl="anlage" onClick={() => setAuswahl(null)} className={baum(auswahl === null, "font-semibold")}>
+            {bezeichnung || "Anlage"}
+          </button>
           {seiten.map((s, i) => {
-            const erste = i === 0;
-            const letzte = i === seiten.length - 1;
+            const b = breitenVon(i);
             return (
-              <fieldset key={i} className="rounded-xl border border-neutral-200 p-4" data-seite={i + 1}>
-                <legend className="px-1 text-sm font-semibold">Seite {i + 1}</legend>
-                <div className="flex flex-wrap items-end gap-3">
-                  <Feld titel="Länge" einheit="mm" hilfe="Aussenmass der Anlage (Aussenkante Laufprofile)" wert={s.laenge} setzen={(v) => seiteAendern(i, (x) => ({ ...x, laenge: v }))} />
-                  {!letzte && <Feld titel="Knick zur nächsten Seite" einheit="°" wert={s.winkel} setzen={(v) => seiteAendern(i, (x) => ({ ...x, winkel: v }))} hilfe="0° = gerade weiter, 90° = rechtwinklige Ecke, negativ = Knick nach aussen" />}
-                  {erste && <Feld titel="Wand links" einheit="°" wert={s.wandLinks} setzen={(v) => seiteAendern(i, (x) => ({ ...x, wandLinks: v }))} hilfe="leer = kein Wandanschluss" />}
-                  {letzte && <Feld titel="Wand rechts" einheit="°" wert={s.wandRechts} setzen={(v) => seiteAendern(i, (x) => ({ ...x, wandRechts: v }))} hilfe="leer = kein Wandanschluss" />}
-                  {(erste || letzte) && <Feld titel="Wandabstand" einheit="mm" wert={s.wandabstand} setzen={(v) => seiteAendern(i, (x) => ({ ...x, wandabstand: v }))} hilfe="zusätzlicher Abstand zur Wand" />}
-                  {seiten.length > 1 && (
-                    <button type="button" data-neutral className="ml-auto text-sm" onClick={() => setSeiten((alt) => alt.filter((_, j) => j !== i))}>
-                      Seite entfernen
-                    </button>
-                  )}
-                </div>
-                <div className="mt-4 flex flex-col gap-2">
-                  <span className="text-sm text-neutral-600">Paneele (von links nach rechts, Blick von innen)</span>
-                  {s.paneele.map((p, k) => (
-                    <div key={k} className="flex flex-wrap items-center gap-3 text-sm" data-paneel={k + 1}>
-                      <span className="w-6 text-right text-neutral-500">{k + 1}</span>
-                      <select aria-label={`Seite ${i + 1}, Paneel ${k + 1}: Bewegung`} value={p.bewegung} onChange={(e) => paneelAendern(i, k, (x) => ({ ...x, bewegung: e.target.value as PaneelBewegung }))}>
-                        {(Object.keys(BEWEGUNG_TEXT) as PaneelBewegung[]).map((b) => <option key={b} value={b}>{BEWEGUNG_TEXT[b]}</option>)}
-                      </select>
-                      <label className="flex items-center gap-2">
-                        <input type="checkbox" checked={p.fluegel} onChange={(e) => paneelAendern(i, k, (x) => ({ ...x, fluegel: e.target.checked, oeffnet: e.target.checked ? (x.oeffnet ?? "innen") : null }))} />
-                        Öffnungsflügel
-                      </label>
-                      {p.fluegel && (
-                        <select aria-label={`Seite ${i + 1}, Paneel ${k + 1}: öffnet`} value={p.oeffnet ?? "innen"} onChange={(e) => paneelAendern(i, k, (x) => ({ ...x, oeffnet: e.target.value as FluegelRichtung }))}>
-                          <option value="innen">öffnet nach innen</option>
-                          <option value="aussen">öffnet nach aussen</option>
-                        </select>
-                      )}
-                      {s.paneele.length > 1 && (
-                        <button type="button" data-neutral className="text-neutral-500" aria-label={`Paneel ${k + 1} entfernen`} onClick={() => seiteAendern(i, (x) => ({ ...x, paneele: x.paneele.filter((_, j) => j !== k) }))}>
-                          ×
-                        </button>
-                      )}
-                    </div>
-                  ))}
-                  <div>
-                    <button type="button" data-neutral className="text-sm" onClick={() => seiteAendern(i, (x) => ({ ...x, paneele: [...x.paneele, neuesPaneel()] }))}>
-                      + Paneel
-                    </button>
-                  </div>
-                </div>
-              </fieldset>
+              <div key={i} className="flex flex-col pl-2">
+                <button
+                  type="button"
+                  data-neutral
+                  data-wahl={`s${i + 1}`}
+                  onClick={() => setAuswahl({ seite: i + 1 })}
+                  className={baum(auswahl?.seite === i + 1 && auswahl.paneel === undefined)}
+                >
+                  {`Seite ${i + 1}`}
+                  <span className="ml-1 text-neutral-500">{s.laenge ? `${s.laenge} mm` : ""}</span>
+                </button>
+                {s.paneele.map((p, k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    data-neutral
+                    data-wahl={`s${i + 1}p${k + 1}`}
+                    onClick={() => setAuswahl({ seite: i + 1, paneel: k + 1 })}
+                    className={baum(auswahl?.seite === i + 1 && auswahl.paneel === k + 1, "ml-3 w-[calc(100%-0.75rem)] py-0.5 text-xs")}
+                  >
+                    <span className={p.fluegel ? "text-marke-700" : ""}>{`${k + 1} ${BEWEGUNG_KURZ[p.bewegung]}`}</span>
+                    <span className="ml-1 text-neutral-500">
+                      {b ? `${eigenschaftText("mm", b[k]!)}` : ""}
+                      {p.fix.trim() ? " fix" : ""}
+                    </span>
+                  </button>
+                ))}
+              </div>
             );
           })}
-          <div>
-            <button type="button" data-neutral className="text-sm" onClick={() => setSeiten((alt) => [...alt, neueSeite()])}>
-              + Seite
-            </button>
-          </div>
+          <button type="button" data-neutral className="mt-2 text-sm" onClick={() => { setSeiten((alt) => [...alt, neueSeite()]); setAuswahl({ seite: seiten.length + 1 }); }}>
+            + Seite
+          </button>
+        </nav>
+
+        <div className="karte p-3">
+          <Anlage3d eingabe={eingabe} masse={masse} auswahl={auswahl} onWahl={setAuswahl} hoehe="h-[34rem]" />
         </div>
 
-        <label className="flex flex-col gap-1 text-sm">
-          Bemerkung
-          <textarea name="bemerkung" rows={2} value={bemerkung} onChange={(e) => setBemerkung(e.target.value)} />
-        </label>
+        {/* Eigenschaften des gewählten Elements */}
+        <div className="karte flex flex-col gap-4 self-start" data-eigenschaften>
+          {!seite && (
+            <>
+              <h3 className="text-base font-semibold tracking-tight">Anlage</h3>
+              <p className="text-sm text-neutral-600">
+                {`${seiten.length} ${seiten.length === 1 ? "Seite" : "Seiten"}, ${seiten.reduce((n, s) => n + s.paneele.length, 0)} Paneele. Seite oder Paneel in der Struktur oder im 3D anklicken, um es zu bearbeiten.`}
+              </p>
+              <p className="text-xs text-neutral-500">{`Automatische Aufteilung: Paneele höchstens ${mmText(maxBreite)} breit (Vorgabewert).`}</p>
+            </>
+          )}
 
-        <div className="flex items-center gap-3">
-          <button type="submit" disabled={laeuft}>{start ? "Speichern" : "Anlage anlegen"}</button>
-          <Status s={status} />
-        </div>
-        <p className="text-xs text-neutral-500">
-          Eingaben wie in Ci40, Bedeutung noch durch SIO zu bestätigen. Gerechnet wird noch nichts: Paneelbreiten, Glasmasse und Profile folgen, sobald die Regeln bestätigt sind.
-        </p>
-      </form>
+          {seite && !paneel && (
+            <>
+              <h3 className="text-base font-semibold tracking-tight">{`Seite ${si + 1}`}</h3>
+              <div className="flex flex-wrap gap-3">
+                <Feld titel="Länge" einheit="mm" hilfe="Aussenmass der Anlage" wert={seite.laenge} setzen={(v) => seiteAendern(si, (x) => ({ ...x, laenge: v }))} />
+                {si < seiten.length - 1 && (
+                  <Feld titel="Knick zur nächsten Seite" einheit="°" hilfe="0 = gerade, 90 = Ecke nach innen, negativ = nach aussen" wert={seite.winkel} setzen={(v) => seiteAendern(si, (x) => ({ ...x, winkel: v }))} />
+                )}
+                {si === 0 && <Feld titel="Wand links" einheit="°" hilfe="leer = kein Wandanschluss" wert={seite.wandLinks} setzen={(v) => seiteAendern(si, (x) => ({ ...x, wandLinks: v }))} />}
+                {si === seiten.length - 1 && <Feld titel="Wand rechts" einheit="°" hilfe="leer = kein Wandanschluss" wert={seite.wandRechts} setzen={(v) => seiteAendern(si, (x) => ({ ...x, wandRechts: v }))} />}
+                {(si === 0 || si === seiten.length - 1) && (
+                  <Feld titel="Wandabstand" einheit="mm" wert={seite.wandabstand} setzen={(v) => seiteAendern(si, (x) => ({ ...x, wandabstand: v }))} />
+                )}
+              </div>
+              <div className="flex flex-wrap items-end gap-3">
+                <label className="flex flex-col gap-1 text-sm">
+                  Aufteilung
+                  <select value={seite.aufteilung} onChange={(e) => seiteAendern(si, (x) => ({ ...x, aufteilung: e.target.value as Aufteilung }))}>
+                    <option value="automatisch">{`automatisch (max. ${eigenschaftText("mm", maxBreite)} mm)`}</option>
+                    <option value="anzahl">Anzahl eingeben</option>
+                  </select>
+                </label>
+                <label className="flex flex-col gap-1 text-sm">
+                  Anzahl Paneele
+                  <input
+                    type="number"
+                    min={1}
+                    max={30}
+                    value={seite.paneele.length}
+                    disabled={seite.aufteilung === "automatisch"}
+                    onChange={(e) => {
+                      const n = Math.min(30, Math.max(1, Number(e.target.value) || 1));
+                      seiteAendern(si, (x) => ({ ...x, paneele: aufAnzahl(x.paneele, n) }));
+                    }}
+                    className="w-20"
+                  />
+                </label>
+              </div>
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-left">
+                    <th className="pr-2">Nr.</th>
+                    <th className="pr-2">Bewegung</th>
+                    <th className="text-right">Breite</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {seite.paneele.map((p, k) => {
+                    const b = breitenVon(si);
+                    return (
+                      <tr key={k} className="cursor-pointer hover:bg-neutral-50" onClick={() => setAuswahl({ seite: si + 1, paneel: k + 1 })}>
+                        <td className="pr-2">{k + 1}</td>
+                        <td className={`pr-2 ${p.fluegel ? "text-marke-700" : ""}`}>{`${BEWEGUNG_KURZ[p.bewegung]}${p.fluegel ? ", Flügel" : ""}`}</td>
+                        <td className="text-right">{b ? `${mmText(b[k]!)}${p.fix.trim() ? " fix" : ""}` : "–"}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+              {seiten.length > 1 && (
+                <button
+                  type="button"
+                  data-neutral
+                  className="self-start text-sm"
+                  onClick={() => {
+                    setSeiten((alt) => alt.filter((_, j) => j !== si));
+                    setAuswahl(null);
+                  }}
+                >
+                  Seite entfernen
+                </button>
+              )}
+            </>
+          )}
 
-      <div className="flex flex-col gap-4 self-start xl:sticky xl:top-6">
-        <div className="karte">
-          <h3 className="mb-3 text-base font-semibold tracking-tight">3D-Ansicht</h3>
-          <Anlage3d eingabe={eingabe} masse={masse} />
+          {seite && paneel && (
+            <>
+              <div className="flex items-center justify-between">
+                <h3 className="text-base font-semibold tracking-tight">{`Seite ${si + 1}, Paneel ${pk + 1}`}</h3>
+                <span className="flex gap-1">
+                  <button type="button" data-neutral aria-label="voriges Paneel" disabled={pk === 0} onClick={() => setAuswahl({ seite: si + 1, paneel: pk })}>‹</button>
+                  <button type="button" data-neutral aria-label="nächstes Paneel" disabled={pk === seite.paneele.length - 1} onClick={() => setAuswahl({ seite: si + 1, paneel: pk + 2 })}>›</button>
+                </span>
+              </div>
+              <label className="flex flex-col gap-1 text-sm">
+                Bewegung
+                <select aria-label="Bewegung" value={paneel.bewegung} onChange={(e) => paneelAendern(si, pk, (x) => ({ ...x, bewegung: e.target.value as PaneelBewegung }))}>
+                  {(Object.keys(BEWEGUNG_TEXT) as PaneelBewegung[]).map((b) => <option key={b} value={b}>{BEWEGUNG_TEXT[b]}</option>)}
+                </select>
+              </label>
+              <div className="flex flex-wrap items-center gap-3 text-sm">
+                <label className="flex items-center gap-2">
+                  <input type="checkbox" checked={paneel.fluegel} onChange={(e) => paneelAendern(si, pk, (x) => ({ ...x, fluegel: e.target.checked, oeffnet: e.target.checked ? (x.oeffnet ?? "innen") : null }))} />
+                  Öffnungsflügel
+                </label>
+                {paneel.fluegel && (
+                  <select aria-label="öffnet" value={paneel.oeffnet ?? "innen"} onChange={(e) => paneelAendern(si, pk, (x) => ({ ...x, oeffnet: e.target.value as FluegelRichtung }))}>
+                    <option value="innen">öffnet nach innen</option>
+                    <option value="aussen">öffnet nach aussen</option>
+                  </select>
+                )}
+              </div>
+              <div className="flex flex-col gap-2 text-sm">
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={paneel.fix.trim() !== ""}
+                    onChange={(e) => {
+                      const jetzt = breitenVon(si)?.[pk];
+                      paneelAendern(si, pk, (x) => ({ ...x, fix: e.target.checked ? (jetzt ? eigenschaftText("mm", jetzt) : "800") : "" }));
+                    }}
+                  />
+                  Breite fix
+                </label>
+                {paneel.fix.trim() !== "" && (
+                  <Feld titel="Fixmass" einheit="mm" hilfe="Die übrigen Paneele teilen sich den Rest." wert={paneel.fix} setzen={(v) => paneelAendern(si, pk, (x) => ({ ...x, fix: v }))} />
+                )}
+                <span className="text-neutral-600">{`Breite: ${(() => { const b = breitenVon(si); return b ? mmText(b[pk]!) : "–"; })()} (ohne Abzüge)`}</span>
+              </div>
+              <button type="button" data-neutral className="self-start text-sm" onClick={() => setAuswahl({ seite: si + 1 })}>
+                ‹ zur Seite
+              </button>
+            </>
+          )}
         </div>
-        <div className="karte">
-          <h3 className="mb-3 text-base font-semibold tracking-tight">Skizze von oben</h3>
-          <AnlageSkizze eingabe={eingabe} />
-          <p className="mt-3 text-xs text-neutral-500">Paneele gleichmässig geteilt, nur zur Kontrolle. Rot = Öffnungsflügel, grau gestrichelt = Wand.</p>
-        </div>
-        {start && (
-          <form action={loeschen} className="flex items-center gap-3">
-            <input type="hidden" name="id" value={start.id} />
-            <button type="submit" data-neutral disabled={loeschLaeuft} className="text-sm">Anlage löschen</button>
-            <Status s={loeschStatus} />
-          </form>
-        )}
       </div>
-    </div>
+
+      <label className="flex flex-col gap-1 text-sm">
+        Bemerkung
+        <textarea name="bemerkung" rows={2} value={bemerkung} onChange={(e) => setBemerkung(e.target.value)} />
+      </label>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="submit" disabled={laeuft}>{start ? "Speichern" : "Anlage anlegen"}</button>
+        <Status s={status} />
+        {start && (
+          <button type="submit" formAction={loeschen} formNoValidate data-neutral disabled={loeschLaeuft} className="ml-auto text-sm">
+            Anlage löschen
+          </button>
+        )}
+        <Status s={loeschStatus} />
+      </div>
+      <p className="text-xs text-neutral-500">
+        Eingaben nach Ci40, Bedeutung teils noch zu bestätigen (offene Frage 35). Breiten ohne Abzüge für Profile, Fugen und Ecken: die folgen mit der Massberechnung (C3).
+      </p>
+    </form>
   );
 }

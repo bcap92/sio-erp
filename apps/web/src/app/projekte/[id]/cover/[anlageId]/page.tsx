@@ -1,4 +1,4 @@
-import { eigenschaftText } from "@sio/cover";
+import { eigenschaftText, paneelBreiten } from "@sio/cover";
 import type { Db } from "@sio/db";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -6,7 +6,7 @@ import { Rahmen } from "@/components/rahmen";
 import { Felder, Karte, Seitenkopf } from "@/components/ui";
 import { db } from "@/lib/db";
 import { aktuelleSitzung } from "@/lib/sitzung";
-import { anlageLesen, darfAnlageBearbeiten, darfAnlageLesen, systemeFuerAnlage } from "@/module/cover/anlage";
+import { anlageLesen, darfAnlageBearbeiten, darfAnlageLesen, paneelMaxBreite, systemeFuerAnlage } from "@/module/cover/anlage";
 import { projektLesen } from "@/module/projekte/projekte";
 import { AnlageFormular } from "../../../../cover/anlage-formular";
 import { Anlage3d } from "../../../../cover/anlage-3d";
@@ -30,12 +30,16 @@ export default async function Anlage({ params }: { params: Promise<{ id: string;
   let inhalt: React.ReactNode;
   if (bearbeiten) {
     // Ein inzwischen inaktives System bleibt für diese Anlage wählbar.
-    const systeme = (await systemeFuerAnlage(db as unknown as Db, true)).filter((s) => s.aktiv || s.id === a.systemId);
-    inhalt = (
+    const [alle, maxBreite] = await Promise.all([systemeFuerAnlage(db as unknown as Db, true), paneelMaxBreite(db as unknown as Db)]);
+    const systeme = alle.filter((s) => s.aktiv || s.id === a.systemId);
+    inhalt = maxBreite === null ? (
+      <p className="text-sm text-neutral-600">Vorgabewert «Paneelbreite höchstens» fehlt. Der Administrator spielt ihn unter Vorgabewerte ein.</p>
+    ) : (
       <AnlageFormular
         projektId={p.id}
         systeme={systeme}
         start={{ id: a.id, bezeichnung: a.bezeichnung, systemId: a.systemId, glastypId: a.glastypId, oberflaeche: a.oberflaeche ?? "", bemerkung: a.bemerkung ?? "", eingabe: a.eingabe }}
+        maxBreite={maxBreite}
       />
     );
   } else {
@@ -67,7 +71,14 @@ export default async function Anlage({ params }: { params: Promise<{ id: string;
                     <td className="pr-4">{mm(s.laenge)}</td>
                     <td className="pr-4">{grad(s.winkelNaechste)}</td>
                     <td className="pr-4">{[s.wandLinks !== null && `links ${grad(s.wandLinks)}`, s.wandRechts !== null && `rechts ${grad(s.wandRechts)}`, s.wandabstand !== null && `Abstand ${mm(s.wandabstand)}`].filter(Boolean).join(", ") || "–"}</td>
-                    <td>{s.paneele.map((q) => `${BEWEGUNG[q.bewegung]}${q.fluegel ? ` (Flügel ${q.oeffnet === "aussen" ? "aussen" : "innen"})` : ""}`).join(" · ")}</td>
+                    <td>
+                      {(() => {
+                        const b = paneelBreiten(s.laenge, s.paneele);
+                        return s.paneele
+                          .map((q, k) => `${BEWEGUNG[q.bewegung]}${b ? ` ${eigenschaftText("mm", b[k]!)}` : ""}${q.fixBreite !== null ? " fix" : ""}${q.fluegel ? ` (Flügel ${q.oeffnet === "aussen" ? "aussen" : "innen"})` : ""}`)
+                          .join(" · ");
+                      })()}
+                    </td>
                   </tr>
                 ))}
               </tbody>

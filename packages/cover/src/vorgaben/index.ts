@@ -15,3 +15,21 @@ export interface Ci40Vorgabewert {
  * Nur Startwerte für den Vorgabestamm: ungeprüft, im neuen System verwaltbar (ADR 0007).
  */
 export const CI40_VORGABEWERTE = liste as Ci40Vorgabewert[];
+
+/**
+ * COVER-Vorgaben, die SIO für das neue System festgelegt hat (nicht aus Ci40). Werden wie die Ci40-Werte
+ * eingespielt und sind danach im Vorgabestamm verwaltbar.
+ */
+export const COVER_VORGABEN: Ci40Vorgabewert[] = [
+  {
+    schluessel: "cover.paneel_max_breite",
+    bereich: "cover_technik",
+    bezeichnung: "Paneelbreite höchstens (automatische Aufteilung)",
+    einheit: "mm",
+    herkunft: "Burak 17.12.2026",
+    wert: "800",
+  },
+];
+
+/** Schlüssel der Vorgabe für die automatische Paneelaufteilung. */
+export const PANEEL_MAX_BREITE = "cover.paneel_max_breite";

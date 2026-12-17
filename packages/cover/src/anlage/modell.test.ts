@@ -5,8 +5,8 @@ import { anlageModell } from "./modell";
 const a: AnlageEingabe = {
   hoehe: 22000,
   seiten: [
-    { laenge: 30000, winkelNaechste: 900, wandLinks: 900, wandRechts: null, wandabstand: null, paneele: [{ bewegung: "fest", fluegel: false, oeffnet: null }, { bewegung: "links", fluegel: false, oeffnet: null }] },
-    { laenge: 20000, winkelNaechste: null, wandLinks: null, wandRechts: null, wandabstand: null, paneele: [{ bewegung: "rechts", fluegel: true, oeffnet: "innen" }] },
+    { laenge: 30000, winkelNaechste: 900, wandLinks: 900, wandRechts: null, wandabstand: null, aufteilung: "anzahl", paneele: [{ bewegung: "fest", fixBreite: null, fluegel: false, oeffnet: null }, { bewegung: "links", fixBreite: null, fluegel: false, oeffnet: null }] },
+    { laenge: 20000, winkelNaechste: null, wandLinks: null, wandRechts: null, wandabstand: null, aufteilung: "anzahl", paneele: [{ bewegung: "rechts", fixBreite: null, fluegel: true, oeffnet: "innen" }] },
   ],
 };
 

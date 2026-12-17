@@ -11,8 +11,17 @@ export type PaneelBewegung = "fest" | "links" | "rechts";
 /** Ci40 «ClosingDirection» beim Öffnungsflügel (zu bestätigen). */
 export type FluegelRichtung = "innen" | "aussen";
 
+/**
+ * Aufteilung einer Seite in Paneele (Burak 17.12.2026): automatisch auf höchstens die Paneelbreite aus dem
+ * Vorgabestamm (cover.paneel_max_breite, 800 mm) oder nach Anzahl, die AVOR eingibt. Einzelne Paneele können ein
+ * Fixmass haben, der Rest teilt sich gleichmässig auf.
+ */
+export type Aufteilung = "automatisch" | "anzahl";
+
 export interface PaneelEingabe {
   bewegung: PaneelBewegung;
+  /** Fixmass in Zehntelmillimetern; null = Breite wird aufgeteilt */
+  fixBreite: number | null;
   /** Öffnungsflügel (Ci40 «IsOpenPanel»): Paneel lässt sich drehen */
   fluegel: boolean;
   /** nur bei Öffnungsflügel */
@@ -32,7 +41,47 @@ export interface SeiteEingabe {
   wandRechts: number | null;
   /** zusätzlicher Abstand zur Wand in Zehntelmillimetern (nur mit Wandanschluss) */
   wandabstand: number | null;
+  aufteilung: Aufteilung;
   paneele: PaneelEingabe[];
+}
+
+/** Regeln aus dem Vorgabestamm, die die Prüfung braucht. */
+export interface AnlageRegeln {
+  /** höchste Paneelbreite in Zehntelmillimetern (Vorgabe cover.paneel_max_breite) */
+  paneelMaxBreite: number;
+}
+
+/**
+ * Anzahl Paneele bei automatischer Aufteilung: Fixmass-Paneele plus so viele weitere, dass keines breiter als die
+ * Höchstbreite wird. Gerechnet auf der eingegebenen Seitenlänge (Aussenmass); Abzüge für Profile, Fugen und Ecken
+ * kommen mit C3.
+ */
+export function paneelAnzahlAutomatisch(laenge: number, fixBreiten: number[], maxBreite: number): number {
+  const rest = laenge - fixBreiten.reduce((a, b) => a + b, 0);
+  const frei = rest > 0 && maxBreite > 0 ? Math.ceil(rest / maxBreite) : 0;
+  return Math.max(1, fixBreiten.length + frei);
+}
+
+/**
+ * Breiten der Paneele einer Seite in Zehntelmillimetern: Fixmasse bleiben, der Rest teilt sich gleichmässig;
+ * nicht teilbare Zehntel gehen an die ersten freien Paneele (Rundung vorläufig, mit C3 zu bestätigen).
+ * Gibt null zurück, wenn die Aufteilung nicht aufgeht.
+ */
+export function paneelBreiten(laenge: number, paneele: Pick<PaneelEingabe, "fixBreite">[]): number[] | null {
+  if (!(laenge > 0) || paneele.length === 0) return null;
+  const fix = paneele.reduce((a, p) => a + (p.fixBreite ?? 0), 0);
+  const frei = paneele.filter((p) => p.fixBreite === null).length;
+  const rest = laenge - fix;
+  if (frei === 0) return rest === 0 ? paneele.map((p) => p.fixBreite!) : null;
+  if (rest < frei) return null;
+  const basis = Math.floor(rest / frei);
+  let uebrig = rest - basis * frei;
+  return paneele.map((p) => {
+    if (p.fixBreite !== null) return p.fixBreite;
+    const b = basis + (uebrig > 0 ? 1 : 0);
+    if (uebrig > 0) uebrig--;
+    return b;
+  });
 }
 
 export interface AnlageEingabe {
@@ -56,7 +105,7 @@ const knickOk = (v: number) => v > -1800 && v < 1800;
  * (Mindest-/Höchstmasse, Paneelbreiten) – die kommen mit C3 aus dem Vorgabestamm.
  * Gibt die Fehler in Klartext zurück (leer = in Ordnung).
  */
-export function anlagePruefen(a: AnlageEingabe): string[] {
+export function anlagePruefen(a: AnlageEingabe, regeln: AnlageRegeln): string[] {
   const f: string[] = [];
   if (!ganz(a.hoehe) || a.hoehe <= 0) f.push("Höhe fehlt oder ist ungültig (mm, höchstens eine Nachkommastelle).");
   if (!Array.isArray(a.seiten) || a.seiten.length === 0) {
@@ -83,15 +132,47 @@ export function anlagePruefen(a: AnlageEingabe): string[] {
     }
     if (!Array.isArray(s.paneele) || s.paneele.length === 0) f.push(`${n}: mindestens ein Paneel.`);
     else if (s.paneele.length > ANLAGE_GRENZEN.paneeleJeSeite) f.push(`${n}: höchstens ${ANLAGE_GRENZEN.paneeleJeSeite} Paneele.`);
-    else
+    else {
       s.paneele.forEach((p, j) => {
         const pn = `${n}, Paneel ${j + 1}`;
+        if (p.fixBreite !== null && (!ganz(p.fixBreite) || p.fixBreite <= 0)) f.push(`${pn}: Fixmass ist ungültig.`);
         if (!BEWEGUNGEN.includes(p.bewegung)) f.push(`${pn}: Bewegung ungültig.`);
         if (p.fluegel && (p.oeffnet === null || !RICHTUNGEN.includes(p.oeffnet))) f.push(`${pn}: Öffnungsrichtung des Flügels fehlt.`);
         if (!p.fluegel && p.oeffnet !== null) f.push(`${pn}: Öffnungsrichtung nur bei einem Öffnungsflügel.`);
       });
+      const fixOk = s.paneele.every((p) => p.fixBreite === null || (ganz(p.fixBreite) && p.fixBreite > 0));
+      if (fixOk && ganz(s.laenge) && s.laenge > 0) aufteilungPruefen(s, n, regeln, f);
+    }
   });
   return f;
+}
+
+function aufteilungPruefen(s: SeiteEingabe, n: string, regeln: AnlageRegeln, f: string[]) {
+  const fix = s.paneele.filter((p) => p.fixBreite !== null).map((p) => p.fixBreite!);
+  if (s.aufteilung !== "automatisch" && s.aufteilung !== "anzahl") {
+    f.push(`${n}: Aufteilung ungültig.`);
+    return;
+  }
+  if (s.aufteilung === "automatisch") {
+    const soll = paneelAnzahlAutomatisch(s.laenge, fix, regeln.paneelMaxBreite);
+    if (s.paneele.length !== soll) {
+      f.push(`${n}: bei automatischer Aufteilung gehören ${soll} Paneele dazu, erfasst sind ${s.paneele.length}.`);
+      return;
+    }
+  }
+  const b = paneelBreiten(s.laenge, s.paneele);
+  if (!b) {
+    f.push(
+      fix.length === s.paneele.length
+        ? `${n}: die Fixmasse ergeben zusammen nicht die Seitenlänge.`
+        : `${n}: die Fixmasse lassen für die übrigen Paneele keinen Platz.`,
+    );
+    return;
+  }
+  const breitestes = Math.max(...b.filter((_, i) => s.paneele[i]!.fixBreite === null), 0);
+  if (breitestes > regeln.paneelMaxBreite) {
+    f.push(`${n}: Paneele wären ${breitestes / 10} mm breit, höchstens ${regeln.paneelMaxBreite / 10} mm. Mehr Paneele eingeben oder automatisch aufteilen.`);
+  }
 }
 
 /** Liest eine Anlage aus unbekannten Daten (JSON aus dem Formular oder der Datenbank); null bei falscher Form. */
@@ -109,7 +190,12 @@ export function anlageAusJson(roh: unknown): AnlageEingabe | null {
     for (const p of x.paneele) {
       if (!p || typeof p !== "object") return null;
       const q = p as Record<string, unknown>;
-      paneele.push({ bewegung: q.bewegung as PaneelBewegung, fluegel: q.fluegel === true, oeffnet: (q.oeffnet ?? null) as FluegelRichtung | null });
+      paneele.push({
+        bewegung: q.bewegung as PaneelBewegung,
+        fixBreite: zahlOderNull(q.fixBreite),
+        fluegel: q.fluegel === true,
+        oeffnet: (q.oeffnet ?? null) as FluegelRichtung | null,
+      });
     }
     seiten.push({
       laenge: ganz(x.laenge) ? x.laenge : Number.NaN,
@@ -117,6 +203,8 @@ export function anlageAusJson(roh: unknown): AnlageEingabe | null {
       wandLinks: zahlOderNull(x.wandLinks),
       wandRechts: zahlOderNull(x.wandRechts),
       wandabstand: zahlOderNull(x.wandabstand),
+      // Anlagen aus der ersten Fassung (vor 17.12.2026) hatten nur eine Anzahl
+      aufteilung: (x.aufteilung ?? "anzahl") as Aufteilung,
       paneele,
     });
   }
@@ -140,7 +228,7 @@ export interface Punkt {
 export interface SkizzeSeite {
   von: Punkt;
   bis: Punkt;
-  /** Teilungspunkte zwischen den Paneelen (gleichmässig, nur zur Darstellung) */
+  /** Teilungspunkte zwischen den Paneelen (nach paneelBreiten, ohne Abzüge) */
   teilungen: Punkt[];
   /** Mitte je Paneel mit Art für die Beschriftung */
   paneele: { mitte: Punkt; bewegung: PaneelBewegung; fluegel: boolean }[];
@@ -156,7 +244,7 @@ export interface Skizze {
 
 /**
  * Skizze von oben: Seiten aneinandergehängt, Start nach rechts, an jeder Ecke um den Knickwinkel gedreht.
- * Paneele werden gleichmässig geteilt – nur Darstellung, keine Berechnung. Einheit: Zehntelmillimeter.
+ * Paneele nach paneelBreiten (Fixmasse, Rest gleichmässig), ohne Abzüge. Einheit: Zehntelmillimeter.
  */
 export function anlageSkizze(a: AnlageEingabe): Skizze {
   let richtung = 0;
@@ -167,13 +255,14 @@ export function anlageSkizze(a: AnlageEingabe): Skizze {
     const dx = Math.cos(richtung);
     const dy = Math.sin(richtung);
     const bis = { x: p.x + dx * s.laenge, y: p.y + dy * s.laenge };
-    const n = Math.max(1, s.paneele.length);
-    const auf = (t: number) => ({ x: p.x + dx * s.laenge * t, y: p.y + dy * s.laenge * t });
+    const auf = (t: number) => ({ x: p.x + dx * t, y: p.y + dy * t });
+    const breiten = paneelBreiten(s.laenge, s.paneele) ?? s.paneele.map(() => s.laenge / Math.max(1, s.paneele.length));
+    const starts = breiten.map((_, i) => breiten.slice(0, i).reduce((a, b) => a + b, 0));
     seiten.push({
       von: p,
       bis,
-      teilungen: Array.from({ length: n - 1 }, (_, i) => auf((i + 1) / n)),
-      paneele: s.paneele.map((q, i) => ({ mitte: auf((i + 0.5) / n), bewegung: q.bewegung, fluegel: q.fluegel })),
+      teilungen: starts.slice(1).map((t) => auf(t)),
+      paneele: s.paneele.map((q, i) => ({ mitte: auf(starts[i]! + breiten[i]! / 2), bewegung: q.bewegung, fluegel: q.fluegel })),
     });
     alle.push(bis);
     if (s.winkelNaechste !== null) richtung += (s.winkelNaechste / 1800) * Math.PI;

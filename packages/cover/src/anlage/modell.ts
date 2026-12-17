@@ -1,9 +1,9 @@
-import { anlageSkizze, type AnlageEingabe, type PaneelBewegung } from "./index";
+import { anlageSkizze, paneelBreiten, type AnlageEingabe, type PaneelBewegung } from "./index";
 
 /**
  * 3D-Darstellung einer COVER-Anlage aus den Eingaben (vorgezogen aus C7, Wunsch Burak 17.12.2026).
  *
- * NUR DARSTELLUNG: Profile laufen über die ganze Seitenlänge, Paneele sind gleichmässig geteilt, Ecken werden
+ * NUR DARSTELLUNG: Profile laufen über die ganze Seitenlänge, Paneele nach paneelBreiten (ohne Abzüge), Ecken werden
  * nicht korrigiert. Die echten Masse (Teillängen, Paneelbreiten, Glasmasse) rechnet erst C3 nach bestätigten
  * Regeln. Fehlen Profil- oder Glasmasse im Produktstamm, nimmt die Darstellung die Werte aus DARSTELLUNG_ERSATZ
  * und meldet das in `ersatz` – diese Werte fliessen nie in eine Berechnung.
@@ -92,9 +92,12 @@ export function anlageModell(a: AnlageEingabe, m: DarstellungsMasse): AnlageMode
     const paneele = a.seiten[i]?.paneele ?? [];
     const n = paneele.length;
     if (n === 0) return;
-    const breite = L / n;
+    const breiten = (paneelBreiten(a.seiten[i]!.laenge, paneele) ?? paneele.map(() => (L * 10) / n)).map((b) => b / 10);
+    let start = 0;
     paneele.forEach((p, j) => {
-      const c = auf(breite * (j + 0.5));
+      const breite = breiten[j]!;
+      const c = auf(start + breite / 2);
+      start += breite;
       const w = Math.max(breite - E.fuge, breite * 0.5);
       koerper.push({ art: p.fluegel ? "fluegel" : "glas", seite: i + 1, paneel: j + 1, mitte: { ...c, z: uh + H / 2 }, laenge: w, tiefe: gs, hoehe: H, drehung: d });
       if (p.bewegung !== "fest") {
