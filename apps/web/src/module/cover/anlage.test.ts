@@ -7,7 +7,7 @@ import { artikelAnlegen } from "../material/artikel";
 import { projektAnlegen } from "../projekte/projekte";
 import { vorgabenEinspielen } from "../material/vorgaben";
 import { anlageLesen, anlageLoeschen, anlageSpeichern, anlagenZuProjekt, systemeFuerAnlage } from "./anlage";
-import { auswahlFuerAnlage, auswahlListe, auswahlSpeichern, auswahlTexte } from "./auswahl";
+import { auswahlFuerAnlage, auswahlListe, auswahlSpeichern, auswahlTexte, ci40VerschluesseUebernehmen } from "./auswahl";
 import { coverTeilSetzen, systemSpeichern } from "./produktstamm";
 
 function ok<T>(e: { ok: true; wert: T } | { ok: false; fehler: string }): T {
@@ -152,6 +152,24 @@ describe("COVER-Anlage", () => {
       expect(await auswahlSpeichern(db, admin, w("alt", true, false))).toEqual({ ok: false, fehler: "Ein inaktiver Eintrag kann nicht Standard sein." });
       ok(await auswahlSpeichern(db, admin, { id: ohne, ...w("ohne", true) }));
       expect((await auswahlListe(db)).filter((e) => e.standard).map((e) => e.bezeichnung)).toEqual(["ohne"]);
+    });
+
+    it("Paneel-Details: Verschluss aus Ci40, Arretierung als Artikel, Prüfung je Paneel", async () => {
+      const admin = { id: "admin", rollen: ["administrator"] as const };
+      expect(await ci40VerschluesseUebernehmen(db, ws)).toMatchObject({ ok: false });
+      expect(ok(await ci40VerschluesseUebernehmen(db, admin))).toEqual({ angelegt: 13, vorhanden: 0 });
+      expect(ok(await ci40VerschluesseUebernehmen(db, admin))).toEqual({ angelegt: 0, vorhanden: 13 });
+      const liste = await auswahlListe(db);
+      const typB = liste.find((e) => e.bezeichnung === "Typ b – Bed m INOX Seil")!.id;
+      ok(await artikelAnlegen(db, avor, { nummer: "ARR-1", bezeichnung: "Arretierung", einheit: "Stk" }));
+      const arr = ok(await auswahlSpeichern(db, admin, { kategorie: "arretierung", bezeichnung: "Arretierung Standard", artikelNummer: "ARR-1", reihenfolge: 0, aktiv: true, standard: false })).id;
+      const s1 = eingabe.seiten[1]!;
+      const mit = (p: Record<string, unknown>) => ({ ...eingabe, seiten: [eingabe.seiten[0]!, { ...s1, paneele: [s1.paneele[0]!, { ...s1.paneele[1]!, ...p }] }] });
+      expect(await anlageSpeichern(db, avor, { ...basis(), eingabe: mit({ verschluss: arr }) })).toEqual({ ok: false, fehler: "Seite 2, Paneel 2, Verschluss: Auswahl gibt es nicht." });
+      const { id } = ok(await anlageSpeichern(db, avor, { ...basis(), eingabe: mit({ verschluss: typB, arretierungUnten: arr, griffX: 750, drehpunktX: 1000 }) }));
+      const a = await anlageLesen(db, id);
+      expect(a?.eingabe.seiten[1]?.paneele[1]).toMatchObject({ verschluss: typB, arretierungUnten: arr, griffX: 750, drehpunktX: 1000 });
+      expect([...(await auswahlTexte(db, a!.eingabe)).values()].sort()).toEqual(["Arretierung Standard", "Typ b – Bed m INOX Seil"]);
     });
 
     it("Kategorien in Datenbank und Fachlogik stimmen überein", () => {

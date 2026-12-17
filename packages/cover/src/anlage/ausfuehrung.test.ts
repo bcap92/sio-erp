@@ -68,3 +68,29 @@ describe("Abweichung je Seite", () => {
     expect(anlageAusJson(JSON.parse(JSON.stringify({ ...a, seiten: [{ ...a.seiten[0]!, anordnungUnten: null }] })))?.seiten[0]).toMatchObject({ anordnungUnten: null, entwaesserung: ID });
   });
 });
+
+describe("Paneel-Details", () => {
+  it("prüft Auswahlen und Masse je Paneel, Drehpunkt nur beim Flügel", async () => {
+    const { anlageAuswahlIds, anlagePruefen } = await import("./index");
+    const R = { paneelMaxBreite: 8000, korrekturJeStoss: 0 };
+    const seite = (paneele: unknown[]) => ({
+      hoehe: 1000,
+      ausfuehrung: leereAusfuehrung(),
+      seiten: [{ laenge: 5000, winkelNaechste: null, wandLinks: null, wandRechts: null, wandabstand: null, korrekturJeStoss: null, aufteilung: "anzahl" as const, paneele: paneele as never }],
+    });
+    const fest = { bewegung: "fest", fixBreite: null, fluegel: false, oeffnet: null };
+    const ok = seite([{ ...fest, verschluss: ID, arretierungUnten: ID, griffX: 750, griffZ: 10000, ausschnitt2X: 0 }]);
+    expect(anlagePruefen(ok, R)).toEqual([]);
+    expect(anlageAuswahlIds(ok).map((x) => x.titel)).toEqual(["Seite 1, Paneel 1, Verschluss", "Seite 1, Paneel 1, Arretierung unten"]);
+    const falsch = seite([{ ...fest, einlaufwinkel: "x", griffX: -1, drehpunktX: 100 }]);
+    expect(anlagePruefen(falsch, R)).toEqual([
+      "Seite 1, Paneel 1: Einlaufwinkel: Auswahl ungültig.",
+      "Seite 1, Paneel 1: Griff ab Kante ist ungültig (mm, ab 0, höchstens eine Nachkommastelle).",
+      "Seite 1, Paneel 1: Drehpunkt ab Kante nur bei einem Öffnungsflügel.",
+    ]);
+    expect(anlagePruefen(seite([{ ...fest, fluegel: true, oeffnet: "innen", drehpunktX: 100 }]), R)).toEqual([]);
+    // Rundlauf über JSON; fehlende Felder bleiben weg
+    expect(anlageAusJson(JSON.parse(JSON.stringify(ok)))?.seiten[0]?.paneele[0]).toEqual(ok.seiten[0]!.paneele[0]);
+    expect(anlageAusJson(JSON.parse(JSON.stringify(seite([fest]))))?.seiten[0]?.paneele[0]).toEqual(fest);
+  });
+});

@@ -1,4 +1,4 @@
-import { AUSWAHL_KATEGORIEN } from "@sio/cover";
+import { AUSWAHL_KATEGORIEN, CI40_VERSCHLUESSE } from "@sio/cover";
 import type { Db } from "@sio/db";
 import { darf } from "@sio/rechte";
 import { redirect } from "next/navigation";
@@ -8,7 +8,7 @@ import { db } from "@/lib/db";
 import { aktuelleSitzung } from "@/lib/sitzung";
 import { auswahlListe } from "@/module/cover/auswahl";
 import { darfProduktstammBearbeiten } from "@/module/cover/produktstamm";
-import { Eintrag, NeuerEintrag } from "./formular";
+import { Ci40Verschluesse, Eintrag, NeuerEintrag } from "./formular";
 
 export const dynamic = "force-dynamic";
 
@@ -40,6 +40,7 @@ export default async function CoverAuswahl() {
                 </ul>
               )}
               {bearbeiten && <NeuerEintrag kategorie={k.kategorie} mitArtikel={k.artikel} />}
+              {bearbeiten && k.kategorie === "verschluss" && <Ci40Verschluesse anzahl={CI40_VERSCHLUESSE.length} />}
             </div>
           </Karte>
         );

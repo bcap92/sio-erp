@@ -9,6 +9,8 @@ import {
   paneelBreiten,
   AUSFUEHRUNG_AUSWAHL,
   AUSFUEHRUNG_SCHALTER,
+  PANEEL_AUSWAHL,
+  PANEEL_MASSE,
   leereAusfuehrung,
   type AnlageAusfuehrung,
   type AusfuehrungAuswahlFeld,
@@ -105,6 +107,9 @@ interface PaneelText {
   oeffnet: FluegelRichtung | null;
   /** Fixmass als Text; leer = Breite wird aufgeteilt */
   fix: string;
+  /** Paneel-Details: Auswahl-Ids (leer = keine) und Masse als Text (leer = nicht angegeben) */
+  wahl: Partial<Record<(typeof PANEEL_AUSWAHL)[number]["feld"], string>>;
+  masse: Partial<Record<(typeof PANEEL_MASSE)[number]["feld"], string>>;
 }
 
 interface SeiteText {
@@ -134,7 +139,7 @@ const zuZahl = (t: string, einheit: "mm" | "grad", ungueltig = -1): number | nul
 const UNGUELTIGER_KNICK = 99999;
 const mmText = (zehntel: number) => `${eigenschaftText("mm", zehntel)} mm`;
 
-const neuesPaneel = (): PaneelText => ({ bewegung: "fest", fluegel: false, oeffnet: null, fix: "" });
+const neuesPaneel = (): PaneelText => ({ bewegung: "fest", fluegel: false, oeffnet: null, fix: "", wahl: {}, masse: {} });
 const neueSeite = (): SeiteText => ({ laenge: "", winkel: "90", wandLinks: "", wandRechts: "", wandabstand: "", korrektur: "", aufteilung: "automatisch", paneele: [neuesPaneel()], anordnung: "", entwaesserung: "" });
 
 /** Fixmass eines Paneels in Zehntelmillimetern, null wenn frei oder ungültig. */
@@ -182,6 +187,10 @@ function eingabeAus(hoehe: string, seiten: SeiteText[], ausfuehrung: Ausfuehrung
           fixBreite: zuZahl(p.fix, "mm"),
           fluegel: p.fluegel,
           oeffnet: p.fluegel ? (p.oeffnet ?? "innen") : null,
+          ...Object.fromEntries(PANEEL_AUSWAHL.filter((d) => p.wahl[d.feld]).map((d) => [d.feld, p.wahl[d.feld]!])),
+          ...Object.fromEntries(
+            PANEEL_MASSE.filter((d) => p.masse[d.feld]?.trim() && (p.fluegel || !d.nurFluegel)).map((d) => [d.feld, zuZahl(p.masse[d.feld]!, "mm")]),
+          ),
         })),
         anordnungUnten: s.anordnung || null,
         entwaesserung: s.entwaesserung || null,
@@ -238,7 +247,14 @@ export function AnlageFormular({
           wandabstand: zuText(s.wandabstand, "mm"),
           korrektur: zuText(s.korrekturJeStoss, "mm"),
           aufteilung: s.aufteilung,
-          paneele: s.paneele.map((p) => ({ bewegung: p.bewegung, fluegel: p.fluegel, oeffnet: p.oeffnet, fix: zuText(p.fixBreite, "mm") })),
+          paneele: s.paneele.map((p) => ({
+            bewegung: p.bewegung,
+            fluegel: p.fluegel,
+            oeffnet: p.oeffnet,
+            fix: zuText(p.fixBreite, "mm"),
+            wahl: Object.fromEntries(PANEEL_AUSWAHL.map((d) => [d.feld, p[d.feld] ?? ""])),
+            masse: Object.fromEntries(PANEEL_MASSE.map((d) => [d.feld, zuText(p[d.feld] ?? null, "mm")])),
+          })),
           anordnung: s.anordnungUnten ?? "",
           entwaesserung: s.entwaesserung ?? "",
         }))
@@ -510,6 +526,34 @@ export function AnlageFormular({
                   <Feld titel="Fixmass" einheit="mm" hilfe="Die übrigen Paneele teilen sich den Rest." wert={paneel.fix} setzen={(v) => paneelAendern(si, pk, (x) => ({ ...x, fix: v }))} />
                 )}
                 <span className="text-neutral-600">{`Breite: ${(() => { const b = breitenVon(si); return b ? mmText(b[pk]!) : "–"; })()} (ohne Abzüge)`}</span>
+              </div>
+              <div className="flex flex-col gap-3 border-t border-neutral-200 pt-3" data-paneel-details>
+                <h4 className="text-sm font-semibold">Details</h4>
+                {PANEEL_AUSWAHL.map((d) => {
+                  const wert = paneel.wahl[d.feld] ?? "";
+                  const liste = optionen.filter((o) => o.kategorie === d.kategorie && (o.aktiv || o.id === wert));
+                  return (
+                    <label key={d.feld} className="flex flex-col gap-1 text-sm">
+                      {d.titel}
+                      <select aria-label={d.titel} value={wert} onChange={(e) => paneelAendern(si, pk, (x) => ({ ...x, wahl: { ...x.wahl, [d.feld]: e.target.value } }))}>
+                        <option value="">{liste.length ? "–" : "– (Liste leer)"}</option>
+                        {liste.map((o) => <option key={o.id} value={o.id}>{o.aktiv ? o.bezeichnung : `${o.bezeichnung} (inaktiv)`}</option>)}
+                      </select>
+                    </label>
+                  );
+                })}
+                <div className="flex flex-wrap gap-3">
+                  {PANEEL_MASSE.filter((d) => paneel.fluegel || !d.nurFluegel).map((d) => (
+                    <Feld
+                      key={d.feld}
+                      titel={d.titel}
+                      einheit="mm"
+                      hilfe={d.hilfe}
+                      wert={paneel.masse[d.feld] ?? ""}
+                      setzen={(v) => paneelAendern(si, pk, (x) => ({ ...x, masse: { ...x.masse, [d.feld]: v } }))}
+                    />
+                  ))}
+                </div>
               </div>
               <button type="button" data-neutral className="self-start text-sm" onClick={() => setAuswahl({ seite: si + 1 })}>
                 ‹ zur Seite

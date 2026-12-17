@@ -1,4 +1,4 @@
-import { anlageAuswahlIds, auswahlKategorie, type AnlageEingabe, type AuswahlKategorie } from "@sio/cover";
+import { CI40_VERSCHLUESSE, anlageAuswahlIds, auswahlKategorie, type AnlageEingabe, type AuswahlKategorie } from "@sio/cover";
 import { coverAuswahl, protokoll, type Db } from "@sio/db";
 import { and, asc, eq, inArray, ne } from "drizzle-orm";
 import type { Ausfuehrend, Ergebnis } from "../../lib/typen";
@@ -135,4 +135,21 @@ export async function auswahlTexte(db: Db, a: AnlageEingabe): Promise<Map<string
 export async function auswahlFuerAnlage(db: Db, a: AnlageEingabe | null): Promise<AuswahlEintrag[]> {
   const gewaehlt = new Set(a ? anlageAuswahlIds(a).map((x) => x.id) : []);
   return (await auswahlListe(db)).filter((e) => e.aktiv || gewaehlt.has(e.id));
+}
+
+/** Aktive Ci40-Verschlusstypen als Einträge der Liste «Verschluss» anlegen; bestehende (gleiche Bezeichnung) bleiben. */
+export async function ci40VerschluesseUebernehmen(db: Db, wer: Ausfuehrend): Promise<Ergebnis<{ angelegt: number; vorhanden: number }>> {
+  if (!darfProduktstammBearbeiten(wer.rollen)) return KEIN_RECHT;
+  const da = new Set((await db.select({ b: coverAuswahl.bezeichnung }).from(coverAuswahl).where(eq(coverAuswahl.kategorie, "verschluss"))).map((x) => x.b));
+  const neu = CI40_VERSCHLUESSE.filter((v) => !da.has(v.bezeichnung));
+  if (neu.length) {
+    await db.transaction(async (tx) => {
+      const ids = await tx
+        .insert(coverAuswahl)
+        .values(neu.map((v) => ({ kategorie: "verschluss" as const, bezeichnung: v.bezeichnung, reihenfolge: v.reihenfolge, geaendertVon: wer.id })))
+        .returning({ id: coverAuswahl.id });
+      await tx.insert(protokoll).values({ benutzerId: wer.id, aktion: "cover_auswahl_ci40", objektTyp: "cover_auswahl", objektId: ids[0]!.id, details: { kategorie: "verschluss", angelegt: neu.map((v) => v.bezeichnung) } });
+    });
+  }
+  return { ok: true, wert: { angelegt: neu.length, vorhanden: CI40_VERSCHLUESSE.length - neu.length } };
 }

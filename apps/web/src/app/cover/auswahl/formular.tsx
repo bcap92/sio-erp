@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useState } from "react";
 import { Status } from "@/components/status";
-import { auswahlSichern, type CoverStatus } from "@/module/cover/aktionen";
+import { auswahlSichern, ci40VerschluesseEinspielen, type CoverStatus } from "@/module/cover/aktionen";
 
 const leer: CoverStatus = {};
 
@@ -80,6 +80,17 @@ export function Eintrag({
         Standard
       </label>
       <button type="submit" data-neutral disabled={laeuft} className="text-sm">Speichern</button>
+      <Status s={status} />
+    </form>
+  );
+}
+
+/** Knopf: aktive Verschlusstypen aus Ci40 übernehmen. */
+export function Ci40Verschluesse({ anzahl }: { anzahl: number }) {
+  const [status, aktion, laeuft] = useActionState(ci40VerschluesseEinspielen, leer);
+  return (
+    <form action={aktion} className="flex flex-wrap items-center gap-2">
+      <button type="submit" data-neutral disabled={laeuft} className="text-sm">{`${anzahl} Verschlusstypen aus Ci40 übernehmen`}</button>
       <Status s={status} />
     </form>
   );

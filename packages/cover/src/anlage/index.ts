@@ -26,7 +26,38 @@ export interface PaneelEingabe {
   fluegel: boolean;
   /** nur bei Öffnungsflügel */
   oeffnet: FluegelRichtung | null;
+  /**
+   * Paneel-Details wie Ci40-Reiter «Allgemein» und «Ausschnitt» (Tabelle Panels); fehlt/null = nicht angegeben.
+   * Auswahlen sind Einträge der Auswahllisten Verschluss, Arretierung, Einlaufwinkel.
+   */
+  verschluss?: string | null;
+  arretierungOben?: string | null;
+  arretierungUnten?: string | null;
+  einlaufwinkel?: string | null;
+  /** Griffposition: Abstand ab Paneelkante (Ci40 LocationXHandlingunit) und Höhe (LocationZHandlingunit), Zehntelmillimeter */
+  griffX?: number | null;
+  griffZ?: number | null;
+  /** Lage des Drehpunkts beim Öffnungsflügel, Abstand ab Paneelkante (Ci40 LocationXRotPntUser), Zehntelmillimeter */
+  drehpunktX?: number | null;
+  /** zweiter Ausschnitt: Lage ab Paneelkante (Ci40 HasCutout2nd/LocationXCutout2nd); null = keiner */
+  ausschnitt2X?: number | null;
 }
+
+/** Auswahlfelder eines Paneels mit Liste und Titel, in Anzeigereihenfolge. */
+export const PANEEL_AUSWAHL: readonly { feld: "verschluss" | "arretierungOben" | "arretierungUnten" | "einlaufwinkel"; kategorie: AuswahlKategorie; titel: string }[] = [
+  { feld: "verschluss", kategorie: "verschluss", titel: "Verschluss" },
+  { feld: "arretierungOben", kategorie: "arretierung", titel: "Arretierung oben" },
+  { feld: "arretierungUnten", kategorie: "arretierung", titel: "Arretierung unten" },
+  { feld: "einlaufwinkel", kategorie: "einlaufwinkel", titel: "Einlaufwinkel" },
+];
+
+/** Massfelder eines Paneels (Zehntelmillimeter, ab 0); Drehpunkt nur beim Öffnungsflügel. */
+export const PANEEL_MASSE: readonly { feld: "griffX" | "griffZ" | "drehpunktX" | "ausschnitt2X"; titel: string; hilfe: string; nurFluegel: boolean }[] = [
+  { feld: "griffX", titel: "Griff ab Kante", hilfe: "Abstand des Griffs ab Paneelkante; leer = nicht angegeben", nurFluegel: false },
+  { feld: "griffZ", titel: "Griffhöhe", hilfe: "Höhe des Griffs; leer = nicht angegeben", nurFluegel: false },
+  { feld: "drehpunktX", titel: "Drehpunkt ab Kante", hilfe: "Lage des Drehpunkts; leer = nicht angegeben", nurFluegel: true },
+  { feld: "ausschnitt2X", titel: "2. Ausschnitt ab Kante", hilfe: "leer = kein zweiter Ausschnitt", nurFluegel: false },
+];
 
 export interface SeiteEingabe {
   /** Seitenlänge in Zehntelmillimetern: Aussenmass der Anlage, fertige Aussenkante der Laufprofile (Burak 17.12.2026) */
@@ -133,7 +164,7 @@ export const SEITE_AUSWAHL = AUSFUEHRUNG_AUSWAHL.filter((d) => d.feld === "anord
 }[];
 
 /**
- * Alle gewählten Einträge der Auswahllisten einer Anlage (Ausführung und Seiten) mit Kategorie und Titel
+ * Alle gewählten Einträge der Auswahllisten einer Anlage (Ausführung, Seiten, Paneele) mit Kategorie und Titel
  * für Meldungen, zur Prüfung gegen die Datenbank.
  */
 export function anlageAuswahlIds(a: AnlageEingabe): { kategorie: AuswahlKategorie; titel: string; id: string }[] {
@@ -143,6 +174,12 @@ export function anlageAuswahlIds(a: AnlageEingabe): { kategorie: AuswahlKategori
       const v = s[d.feld];
       if (typeof v === "string" && v) r.push({ kategorie: d.kategorie, titel: `Seite ${i + 1}, ${d.titel}`, id: v });
     }
+    s.paneele.forEach((p, j) => {
+      for (const d of PANEEL_AUSWAHL) {
+        const v = p[d.feld];
+        if (typeof v === "string" && v) r.push({ kategorie: d.kategorie, titel: `Seite ${i + 1}, Paneel ${j + 1}, ${d.titel}`, id: v });
+      }
+    });
   });
   return r;
 }
@@ -203,6 +240,13 @@ export function anlagePruefen(a: AnlageEingabe, regeln: AnlageRegeln): string[] 
         if (!BEWEGUNGEN.includes(p.bewegung)) f.push(`${pn}: Bewegung ungültig.`);
         if (p.fluegel && (p.oeffnet === null || !RICHTUNGEN.includes(p.oeffnet))) f.push(`${pn}: Öffnungsrichtung des Flügels fehlt.`);
         if (!p.fluegel && p.oeffnet !== null) f.push(`${pn}: Öffnungsrichtung nur bei einem Öffnungsflügel.`);
+        for (const d of PANEEL_AUSWAHL) if (!auswahlOk(p[d.feld])) f.push(`${pn}: ${d.titel}: Auswahl ungültig.`);
+        for (const d of PANEEL_MASSE) {
+          const v = p[d.feld];
+          if (v === undefined || v === null) continue;
+          if (!ganz(v) || v < 0) f.push(`${pn}: ${d.titel} ist ungültig (mm, ab 0, höchstens eine Nachkommastelle).`);
+          else if (d.nurFluegel && !p.fluegel) f.push(`${pn}: ${d.titel} nur bei einem Öffnungsflügel.`);
+        }
       });
       const fixOk = s.paneele.every((p) => p.fixBreite === null || (ganz(p.fixBreite) && p.fixBreite > 0));
       if (fixOk && korrekturOk && ganz(s.laenge) && s.laenge > 0) aufteilungPruefen(s, n, regeln, f);
@@ -260,6 +304,8 @@ export function anlageAusJson(roh: unknown): AnlageEingabe | null {
         fixBreite: zahlOderNull(q.fixBreite),
         fluegel: q.fluegel === true,
         oeffnet: (q.oeffnet ?? null) as FluegelRichtung | null,
+        ...Object.fromEntries(PANEEL_AUSWAHL.filter((d) => q[d.feld] !== undefined).map((d) => [d.feld, textOderNull(q[d.feld])])),
+        ...Object.fromEntries(PANEEL_MASSE.filter((d) => q[d.feld] !== undefined).map((d) => [d.feld, zahlOderNull(q[d.feld])])),
       });
     }
     seiten.push({
@@ -363,3 +409,4 @@ export function anlageSkizze(a: AnlageEingabe): Skizze {
 }
 export * from "./modell";
 export * from "./ausfuehrung";
+export * from "./ci40-verschluesse";
