@@ -1,6 +1,6 @@
 import { beleg, belegPosition, protokoll, type Db } from "@sio/db";
 import { darf } from "@sio/rechte";
-import { and, asc, desc, eq, max } from "drizzle-orm";
+import { and, asc, desc, eq, max, ne } from "drizzle-orm";
 import type { Ausfuehrend, Ergebnis } from "../../lib/typen";
 import { kontaktNamen, kontaktRabatt } from "../kontakte/kontakte";
 import { aktuellerPreis, artikelLesen, heute } from "../material/artikel";
@@ -156,6 +156,79 @@ export async function belegKopfAendern(
   return { ok: true, wert: null };
 }
 
+/** Welche Belege aus einem abgeschlossenen Beleg entstehen dürfen (Soll-Konzept: Offerte → AB → …). */
+export const FOLGEBELEGE: Partial<Record<keyof typeof BELEG_ART_NAMEN, readonly (keyof typeof BELEG_ART_NAMEN)[]>> = {
+  offerte: ["offerte", "auftragsbestaetigung"],
+};
+
+/**
+ * Neuer Beleg aus einem abgeschlossenen: Kopf, Rabatt und Positionen (mit den vereinbarten Preisen) werden übernommen,
+ * Datum und MWST-Satz gelten neu ab heute. Offerte → Offerte ergibt eine neue Variante, Offerte → AB die Auftragsbestätigung.
+ */
+export async function folgebelegAnlegen(
+  db: Db,
+  wer: Ausfuehrend,
+  quelleId: string,
+  art: keyof typeof BELEG_ART_NAMEN,
+): Promise<Ergebnis<{ id: string; nummer: number }>> {
+  if (!darf(wer.rollen, "belege", "bearbeiten")) return KEINE_BERECHTIGUNG;
+  const [q] = await db.select().from(beleg).where(eq(beleg.id, quelleId)).limit(1);
+  if (!q) return { ok: false, fehler: "Beleg nicht gefunden." };
+  if (q.status !== "abgeschlossen") return { ok: false, fehler: "Nur aus einem abgeschlossenen Beleg kann ein Folgebeleg entstehen." };
+  if (!FOLGEBELEGE[q.art]?.includes(art)) return { ok: false, fehler: `Aus einer ${BELEG_ART_NAMEN[q.art]} kann keine ${BELEG_ART_NAMEN[art]} entstehen.` };
+  // Doppelklick und Doppelerfassung verhindern: je Quelle höchstens ein gültiger Folgebeleg derselben Art
+  const [schon] = await db
+    .select({ nummer: beleg.nummer })
+    .from(beleg)
+    .where(and(eq(beleg.vorgaengerId, q.id), eq(beleg.art, art), ne(beleg.status, "storniert")))
+    .limit(1);
+  if (schon) return { ok: false, fehler: `Aus diesem Beleg gibt es bereits die ${BELEG_ART_NAMEN[art]} ${schon.nummer}.` };
+  const datum = heute();
+  const satz = await mwstSatzBp(db, datum);
+  if (typeof satz === "object") return { ok: false, fehler: satz.fehler };
+  const positionen = await db.select().from(belegPosition).where(eq(belegPosition.belegId, q.id)).orderBy(asc(belegPosition.pos));
+  return db.transaction(async (tx) => {
+    const [b] = await tx
+      .insert(beleg)
+      .values({
+        art,
+        projektId: q.projektId,
+        empfaengerId: q.empfaengerId,
+        vorgaengerId: q.id,
+        datum,
+        titel: q.titel,
+        einleitung: q.einleitung,
+        schluss: q.schluss,
+        rabattBp: q.rabattBp,
+        mwstSatzBp: satz,
+        erstelltVon: wer.id,
+      })
+      .returning({ id: beleg.id, nummer: beleg.nummer });
+    if (positionen.length > 0) {
+      await tx.insert(belegPosition).values(
+        positionen.map((p) => ({
+          belegId: b!.id,
+          pos: p.pos,
+          artikelId: p.artikelId,
+          text: p.text,
+          mengeTausendstel: p.mengeTausendstel,
+          einheit: p.einheit,
+          einzelpreisRappen: p.einzelpreisRappen,
+          rabattBp: p.rabattBp,
+        })),
+      );
+    }
+    await tx.insert(protokoll).values({
+      benutzerId: wer.id,
+      aktion: "beleg_angelegt",
+      objektTyp: "beleg",
+      objektId: b!.id,
+      details: { art, nummer: b!.nummer, projektId: q.projektId, aus: { id: q.id, nummer: q.nummer, art: q.art } },
+    });
+    return { ok: true, wert: b! } as const;
+  });
+}
+
 /** Abschliessen: danach unveränderlich (für Änderungen wird eine neue Variante angelegt). */
 export async function belegAbschliessen(db: Db, wer: Ausfuehrend, belegId: string): Promise<Ergebnis<null>> {
   if (!darf(wer.rollen, "belege", "bearbeiten")) return KEINE_BERECHTIGUNG;
@@ -167,6 +240,11 @@ export async function belegAbschliessen(db: Db, wer: Ausfuehrend, belegId: strin
     await tx.update(beleg).set({ status: "abgeschlossen", geaendertAm: new Date() }).where(eq(beleg.id, belegId));
     await tx.insert(protokoll).values({ benutzerId: wer.id, aktion: "beleg_abgeschlossen", objektTyp: "beleg", objektId: belegId, details: { nummer: g.beleg.nummer } });
   });
+  // Die abgeschlossene AB bestätigt den Auftrag: Projekt von Anfrage/Offerte auf «Auftrag»
+  if (g.beleg.art === "auftragsbestaetigung" && darf(wer.rollen, "kontakte_projekte", "bearbeiten")) {
+    const p = await projektLesen(db, g.beleg.projektId);
+    if (p && (p.status === "anfrage" || p.status === "offerte")) await projektStatusSetzen(db, wer, p.id, "auftrag");
+  }
   return { ok: true, wert: null };
 }
 
@@ -178,11 +256,20 @@ export async function belegLesen(db: Db, id: string, mitPreisen = false) {
   const positionen = await db.select().from(belegPosition).where(eq(belegPosition.belegId, id)).orderBy(asc(belegPosition.pos));
   const empfaenger = (await kontaktNamen(db, [b.empfaengerId])).get(b.empfaengerId) ?? null;
   const projekt = await projektLesen(db, b.projektId);
+  const verwandt = await db
+    .select({ id: beleg.id, nummer: beleg.nummer, art: beleg.art, status: beleg.status, vorgaengerId: beleg.vorgaengerId })
+    .from(beleg)
+    .where(eq(beleg.projektId, b.projektId));
+  const vorgaenger = verwandt.find((v) => v.id === b.vorgaengerId) ?? null;
+  const nachfolger = verwandt.filter((v) => v.vorgaengerId === b.id).sort((x, y) => x.nummer - y.nummer);
   const total: Belegtotal | null = mitPreisen ? belegtotal(positionen, b.rabattBp, b.mwstSatzBp) : null;
   return {
     ...b,
     rabattBp: mitPreisen ? b.rabattBp : null,
     empfaenger,
+    vorgaenger: vorgaenger ? { id: vorgaenger.id, nummer: vorgaenger.nummer, art: vorgaenger.art } : null,
+    nachfolger: nachfolger.map((v) => ({ id: v.id, nummer: v.nummer, art: v.art, status: v.status })),
+    folgearten: b.status === "abgeschlossen" ? [...(FOLGEBELEGE[b.art] ?? [])] : [],
     projekt: projekt ? { id: projekt.id, nummer: projekt.nummer, bezeichnung: projekt.bezeichnung } : null,
     positionen: positionen.map((p) => ({
       id: p.id,

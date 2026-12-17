@@ -6,7 +6,7 @@ import { kontaktAnlegen } from "../kontakte/kontakte";
 import { artikelAnlegen, preisSetzen } from "../material/artikel";
 import { vorgabeSetzen } from "../material/vorgaben";
 import { projektAnlegen, projektLesen } from "../projekte/projekte";
-import { belegAbschliessen, belegeZuProjekt, belegKopfAendern, belegLesen, MWST_SCHLUESSEL, offerteAnlegen, positionEntfernen, positionHinzufuegen } from "./belege";
+import { belegAbschliessen, belegeZuProjekt, folgebelegAnlegen, belegKopfAendern, belegLesen, MWST_SCHLUESSEL, offerteAnlegen, positionEntfernen, positionHinzufuegen } from "./belege";
 
 let db: Db;
 const avor = { id: "avor", rollen: ["auftragsabwicklung"] as const };
@@ -98,5 +98,61 @@ describe("Offerte", () => {
     if (!a.ok || !e.ok) throw new Error();
     const r = await positionHinzufuegen(db, avor, e.wert.id, { artikelId: a.wert.id, mengeTausendstel: 1000 });
     expect(r.ok).toBe(false);
+  });
+});
+
+describe("Folgebelege", () => {
+  async function abgeschlosseneOfferte() {
+    await mitMwst();
+    const o = await offerteAnlegen(db, avor, projektId);
+    if (!o.ok) throw new Error(o.fehler);
+    await positionHinzufuegen(db, avor, o.wert.id, { artikelId, mengeTausendstel: 2000 });
+    await positionHinzufuegen(db, avor, o.wert.id, { text: "Montage", einheit: "Stk", mengeTausendstel: 1000, einzelpreisRappen: 50000, rabattBp: 500 });
+    return o.wert;
+  }
+
+  it("AB nur aus abgeschlossener Offerte, übernimmt Kopf, Rabatt und vereinbarte Preise", async () => {
+    const o = await abgeschlosseneOfferte();
+    expect(await folgebelegAnlegen(db, avor, o.id, "auftragsbestaetigung")).toMatchObject({ ok: false });
+    await belegAbschliessen(db, avor, o.id);
+    // Preisänderung nach der Offerte darf die AB nicht verändern
+    await preisSetzen(db, avor, artikelId, "kalkulation", 9999, "2021-01-01");
+    const ab = await folgebelegAnlegen(db, avor, o.id, "auftragsbestaetigung");
+    if (!ab.ok) throw new Error(ab.fehler);
+    expect(ab.wert.nummer).toBe(o.nummer + 1);
+    expect(await folgebelegAnlegen(db, avor, o.id, "auftragsbestaetigung")).toEqual({ ok: false, fehler: `Aus diesem Beleg gibt es bereits die Auftragsbestätigung ${ab.wert.nummer}.` });
+    const offerte = await belegLesen(db, o.id, true);
+    const b = await belegLesen(db, ab.wert.id, true);
+    expect(b).toMatchObject({ art: "auftragsbestaetigung", status: "entwurf", rabattBp: 1250, vorgaenger: { id: o.id, art: "offerte" } });
+    expect(b!.positionen.map((p) => [p.pos, p.text, p.einzelpreisRappen, p.rabattBp])).toEqual([
+      [10, "Profil unten", 1850, 0],
+      [20, "Montage", 50000, 500],
+    ]);
+    expect(b!.total).toEqual(offerte!.total);
+    expect(offerte!.nachfolger).toMatchObject([{ id: ab.wert.id, art: "auftragsbestaetigung" }]);
+    expect(offerte!.folgearten).toEqual(["offerte", "auftragsbestaetigung"]);
+  });
+
+  it("abgeschlossene AB setzt das Projekt auf «Auftrag»", async () => {
+    const o = await abgeschlosseneOfferte();
+    await belegAbschliessen(db, avor, o.id);
+    const ab = await folgebelegAnlegen(db, avor, o.id, "auftragsbestaetigung");
+    if (!ab.ok) throw new Error(ab.fehler);
+    expect((await projektLesen(db, projektId))!.status).toBe("offerte");
+    expect(await belegAbschliessen(db, avor, ab.wert.id)).toEqual({ ok: true, wert: null });
+    expect((await projektLesen(db, projektId))!.status).toBe("auftrag");
+  });
+
+  it("Offerte als neue Variante; keine AB aus AB; Montage darf nicht", async () => {
+    const o = await abgeschlosseneOfferte();
+    await belegAbschliessen(db, avor, o.id);
+    const v = await folgebelegAnlegen(db, avor, o.id, "offerte");
+    if (!v.ok) throw new Error(v.fehler);
+    expect(await belegLesen(db, v.wert.id)).toMatchObject({ art: "offerte", status: "entwurf" });
+    expect(await folgebelegAnlegen(db, montage, o.id, "auftragsbestaetigung")).toMatchObject({ ok: false });
+    const ab = await folgebelegAnlegen(db, avor, o.id, "auftragsbestaetigung");
+    if (!ab.ok) throw new Error(ab.fehler);
+    await belegAbschliessen(db, avor, ab.wert.id);
+    expect(await folgebelegAnlegen(db, avor, ab.wert.id, "auftragsbestaetigung")).toMatchObject({ ok: false });
   });
 });

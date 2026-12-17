@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { Status } from "@/components/status";
-import { abschliessen, kopfSpeichern, offerteNeu, positionNeu, positionWeg, type BelegStatusMeldung } from "@/module/belege/aktionen";
+import { abschliessen, folgebelegNeu, kopfSpeichern, offerteNeu, positionNeu, positionWeg, type BelegStatusMeldung } from "@/module/belege/aktionen";
 
 const leer: BelegStatusMeldung = {};
 const feld = "rounded-md border px-2 py-1 text-sm";
@@ -80,6 +80,19 @@ export function AbschliessenFormular({ belegId }: { belegId: string }) {
     <form action={aktion} className="flex items-center gap-3">
       <input type="hidden" name="belegId" value={belegId} />
       <button type="submit" disabled={laeuft} className="rounded-md border border-neutral-800 px-4 py-1.5 text-sm">Abschliessen (danach nicht mehr änderbar)</button>
+      <Status s={status} />
+    </form>
+  );
+}
+
+/** Folgebeleg aus einem abgeschlossenen Beleg, z. B. «AB erstellen» oder «Neue Variante». */
+export function FolgebelegFormular({ quelleId, art, titel }: { quelleId: string; art: string; titel: string }) {
+  const [status, aktion, laeuft] = useActionState(folgebelegNeu, leer);
+  return (
+    <form action={aktion} className="flex items-center gap-3">
+      <input type="hidden" name="quelleId" value={quelleId} />
+      <input type="hidden" name="art" value={art} />
+      <button type="submit" disabled={laeuft} className="rounded-md border px-3 py-1 text-sm">{titel}</button>
       <Status s={status} />
     </form>
   );
