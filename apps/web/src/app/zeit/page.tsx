@@ -12,6 +12,8 @@ import { MonatStatus } from "./abschluss-anzeige";
 import { saldobuchungenVon } from "@/module/zeit/ueberstunden";
 import { SaldobuchungListe } from "./ueberstunden-anzeige";
 import { AuszahlungFormular } from "./ueberstunden-formulare";
+import { badgeStatus } from "@/module/zeit/terminal";
+import { PinFormular } from "./badge-formulare";
 import { Bestaetigen } from "./abschluss-formulare";
 import { StempelKnoepfe } from "./formulare";
 import { MonatNavigation, MonatTabelle, monatBereich } from "./monat";
@@ -35,6 +37,7 @@ export default async function MeineZeit({ searchParams }: { searchParams: Promis
     modelleVon(d, sitzung.benutzerId),
   ]);
   const abschluss = await abschlussVon(d, sitzung.benutzerId, b.monat);
+  const badgeInfo = await badgeStatus(d, sitzung.benutzerId, jetzt);
   const buchungen = await saldobuchungenVon(d, sitzung.benutzerId, Number(b.monat.slice(0, 4)));
   const vorbei = b.monat < heute.slice(0, 7);
   const heuteZeile = (await zeitraumAuswerten(d, sitzung.benutzerId, heute, heute, jetzt))[0];
@@ -72,6 +75,11 @@ export default async function MeineZeit({ searchParams }: { searchParams: Promis
         </div>
       </Karte>
       <p className="mt-3 text-sm text-neutral-500">Vergessene oder falsche Stempelungen korrigiert die Personalabteilung. Fehlt die gesetzliche Mindestpause, wird der Rest automatisch abgezogen.</p>
+      {badgeInfo && (
+        <Karte titel="PIN für Terminal und Tablet" className="mt-6">
+          <PinFormular />
+        </Karte>
+      )}
     </Rahmen>
   );
 }

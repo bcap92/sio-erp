@@ -226,3 +226,37 @@ export const zeitkorrektur = pgTable(
     check("zeitkorrektur_minuten", sql`${t.minuten} <> 0 and abs(${t.minuten}) <= 60000 and (${t.art} <> 'auszahlung' or ${t.minuten} < 0)`),
   ],
 );
+
+export const terminalArtEnum = pgEnum("terminal_art", ["terminal", "tablet"]);
+
+/**
+ * Stempelgeräte (ADR 0005): Badge-Terminal am Eingang, Tablets an den Arbeitsplätzen. Der Administrator richtet ein
+ * Gerät im Browser des Geräts ein; das Gerät bekommt einen zufälligen Schlüssel als Cookie, gespeichert wird nur der
+ * Hash. Gesperrte Geräte können nicht mehr stempeln.
+ */
+export const terminal = pgTable("terminal", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  bezeichnung: text("bezeichnung").notNull(),
+  art: terminalArtEnum("art").notNull(),
+  schluesselHash: text("schluessel_hash").notNull().unique(),
+  aktiv: boolean("aktiv").notNull().default(true),
+  angelegtVon: text("angelegt_von").references(() => user.id, { onDelete: "set null" }),
+  angelegtAm: timestamp("angelegt_am", { withTimezone: true }).notNull().defaultNow(),
+  zuletztGesehen: timestamp("zuletzt_gesehen", { withTimezone: true }),
+});
+
+/**
+ * RFID-Badge + PIN je Person für Terminal und Tablets (ADR 0005). Badge-Nummer und PIN nur als Hash.
+ * Nach 5 falschen PINs ist der Badge 15 Minuten gesperrt.
+ */
+export const badge = pgTable("badge", {
+  benutzerId: text("benutzer_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  badgeHash: text("badge_hash").notNull().unique(),
+  pinHash: text("pin_hash").notNull(),
+  fehlversuche: integer("fehlversuche").notNull().default(0),
+  gesperrtBis: timestamp("gesperrt_bis", { withTimezone: true }),
+  gesetztVon: text("gesetzt_von").references(() => user.id, { onDelete: "set null" }),
+  gesetztAm: timestamp("gesetzt_am", { withTimezone: true }).notNull().defaultNow(),
+});
