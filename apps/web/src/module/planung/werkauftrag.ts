@@ -1,6 +1,6 @@
 import { arbeitsgang, arbeitsplan, arbeitsplatz, protokoll, werkauftrag, werkauftragGang, type Db } from "@sio/db";
 import { darf } from "@sio/rechte";
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNull, lt } from "drizzle-orm";
 import type { Ausfuehrend, Ergebnis } from "../../lib/typen";
 import { vorgabezeitSekunden } from "./stammdaten";
 
@@ -92,8 +92,7 @@ export interface WerkauftragGangZeile {
   arbeitsplatzId: string;
   arbeitsplatz: string;
   vorgabeSekunden: number;
-  start: string | null;
-  ende: string | null;
+  planWoche: string | null;
 }
 
 export async function werkauftragLesen(db: Db, id: string) {
@@ -111,8 +110,7 @@ export async function werkauftragLesen(db: Db, id: string) {
       arbeitsplatzId: werkauftragGang.arbeitsplatzId,
       arbeitsplatz: arbeitsplatz.kuerzel,
       vorgabeSekunden: werkauftragGang.vorgabeSekunden,
-      start: werkauftragGang.start,
-      ende: werkauftragGang.ende,
+      planWoche: werkauftragGang.planWoche,
     })
     .from(werkauftragGang)
     .innerJoin(arbeitsplatz, eq(arbeitsplatz.id, werkauftragGang.arbeitsplatzId))
@@ -132,4 +130,114 @@ export async function werkauftraegeListe(db: Db) {
 /** Sekunden als Stunden-Text mit einer Nachkommastelle, z. B. 5400 -> «1.5 h». */
 export function stundenText(sekunden: number): string {
   return `${(Math.round(sekunden / 360) / 10).toFixed(1)} h`;
+}
+
+// ---------- Einplanen von Hand und Wochenbelastung ----------
+// Entscheid Burak 17.12.2026: die AVOR setzt die Woche je Arbeitsgang selbst; das System schlägt nichts vor
+// und zeigt nur die Belastung je Arbeitsplatz und Woche (Überlast wird markiert, nicht verschoben).
+
+const TAG = 86_400_000;
+
+function isoDatum(d: Date): string {
+  return d.toISOString().slice(0, 10);
+}
+
+/** Montag der Woche eines Datums (JJJJ-MM-TT), gerechnet in UTC ohne Zeitzonenfehler. */
+export function montagDerWoche(datum: string): string {
+  const d = new Date(`${datum}T00:00:00Z`);
+  if (Number.isNaN(d.getTime()) || !/^\d{4}-\d{2}-\d{2}$/.test(datum)) throw new Error("Datum ungültig");
+  const wochentag = (d.getUTCDay() + 6) % 7; // Montag = 0
+  return isoDatum(new Date(d.getTime() - wochentag * TAG));
+}
+
+export function wochePlus(montag: string, wochen: number): string {
+  return isoDatum(new Date(new Date(`${montag}T00:00:00Z`).getTime() + wochen * 7 * TAG));
+}
+
+/** ISO-Kalenderwoche, z. B. «KW 12/2027». */
+export function kalenderwoche(montag: string): string {
+  const d = new Date(`${montag}T00:00:00Z`);
+  const donnerstag = new Date(d.getTime() + 3 * TAG);
+  const jahr = donnerstag.getUTCFullYear();
+  const ersterDonnerstag = new Date(Date.UTC(jahr, 0, 4));
+  const kw = 1 + Math.round(((donnerstag.getTime() - ersterDonnerstag.getTime()) / TAG - 3 + ((ersterDonnerstag.getUTCDay() + 6) % 7)) / 7);
+  return `KW ${kw}/${jahr}`;
+}
+
+export async function gangWocheSetzen(db: Db, wer: Ausfuehrend, werkauftragId: string, gangId: string, woche: string | null): Promise<Ergebnis<null>> {
+  if (!darf(wer.rollen, "werkauftrag_planung", "bearbeiten")) return { ok: false, fehler: "Keine Berechtigung für Werkauftrag/Planung." };
+  if (!UUID.test(werkauftragId) || !UUID.test(gangId)) return { ok: false, fehler: "Arbeitsgang nicht gefunden." };
+  let montag: string | null = null;
+  if (woche) {
+    try {
+      montag = montagDerWoche(woche);
+    } catch {
+      return { ok: false, fehler: "Woche ungültig." };
+    }
+  }
+  return db.transaction(async (tx) => {
+    const r = await tx
+      .update(werkauftragGang)
+      .set({ planWoche: montag })
+      .where(and(eq(werkauftragGang.id, gangId), eq(werkauftragGang.werkauftragId, werkauftragId)))
+      .returning({ pos: werkauftragGang.position, abPos: werkauftragGang.abPos });
+    if (!r[0]) return { ok: false, fehler: "Arbeitsgang nicht gefunden." } as const;
+    await tx.insert(protokoll).values({
+      benutzerId: wer.id,
+      aktion: "werkauftrag_gang_eingeplant",
+      objektTyp: "werkauftrag",
+      objektId: werkauftragId,
+      details: { abPos: r[0].abPos, position: r[0].pos, woche: montag },
+    });
+    return { ok: true, wert: null } as const;
+  });
+}
+
+export interface Belastung {
+  wochen: string[];
+  plaetze: {
+    id: string;
+    kuerzel: string;
+    bezeichnung: string;
+    kapazitaetSekunden: number;
+    /** Vorgabezeit je Woche in Sekunden, gleiche Reihenfolge wie wochen */
+    jeWoche: number[];
+    /** Vorgabezeit aller noch nicht eingeplanten Arbeitsgänge */
+    ungeplant: number;
+  }[];
+}
+
+/** Belastung je Arbeitsplatz für anzahl Wochen ab der Woche von «ab». */
+export async function belastung(db: Db, ab: string, anzahl: number): Promise<Belastung> {
+  const start = montagDerWoche(ab);
+  const wochen = Array.from({ length: anzahl }, (_, i) => wochePlus(start, i));
+  const ende = wochePlus(start, anzahl);
+  const plaetze = await db.select().from(arbeitsplatz).orderBy(asc(arbeitsplatz.kuerzel));
+  const geplant = await db
+    .select({ platz: werkauftragGang.arbeitsplatzId, woche: werkauftragGang.planWoche, s: werkauftragGang.vorgabeSekunden })
+    .from(werkauftragGang)
+    .where(and(gte(werkauftragGang.planWoche, start), lt(werkauftragGang.planWoche, ende)));
+  const offen = await db.select({ platz: werkauftragGang.arbeitsplatzId, s: werkauftragGang.vorgabeSekunden }).from(werkauftragGang).where(isNull(werkauftragGang.planWoche));
+  const zeilen = plaetze.map((p) => ({
+    id: p.id,
+    kuerzel: p.kuerzel,
+    bezeichnung: p.bezeichnung,
+    aktiv: p.aktiv,
+    kapazitaetSekunden: p.kapazitaetMinutenWoche * 60,
+    jeWoche: wochen.map(() => 0),
+    ungeplant: 0,
+  }));
+  const index = new Map(zeilen.map((z, i) => [z.id, i]));
+  for (const g of geplant) {
+    const z = zeilen[index.get(g.platz)!]!;
+    const i = wochen.indexOf(g.woche!);
+    z.jeWoche[i] = (z.jeWoche[i] ?? 0) + g.s;
+  }
+  for (const g of offen) zeilen[index.get(g.platz)!]!.ungeplant += g.s;
+  return {
+    wochen,
+    plaetze: zeilen
+      .filter((z) => z.aktiv || z.ungeplant > 0 || z.jeWoche.some((x) => x > 0))
+      .map(({ aktiv: _a, ...rest }) => rest),
+  };
 }

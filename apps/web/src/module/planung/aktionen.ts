@@ -13,7 +13,7 @@ import {
   arbeitsplatzSpeichern,
   minutenZuSekunden,
 } from "./stammdaten";
-import { werkauftragAnlegen } from "./werkauftrag";
+import { gangWocheSetzen, werkauftragAnlegen } from "./werkauftrag";
 import { abDaten } from "../belege/belege";
 
 /** Status eines Formulars; werte und versuch halten die Eingaben nach einem Fehler (Formular wird neu aufgebaut). */
@@ -136,4 +136,15 @@ export async function werkauftragAusAb(_v: FormStatus, form: FormData): Promise<
   if (!e.ok) return { fehler: e.fehler };
   revalidatePath(`/belege/${abId}`);
   redirect(`/planung/werkauftraege/${e.wert.id}`);
+}
+
+export async function gangWoche(_v: FormStatus, form: FormData): Promise<FormStatus> {
+  const w = await wer();
+  if (!w) return NICHT_ANGEMELDET;
+  const waId = text(form, "werkauftragId");
+  const woche = text(form, "woche");
+  const e = await gangWocheSetzen(db as unknown as Db, w, waId, text(form, "gangId"), woche || null);
+  revalidatePath(`/planung/werkauftraege/${waId}`);
+  revalidatePath("/planung/belastung");
+  return e.ok ? {} : { fehler: e.fehler };
 }

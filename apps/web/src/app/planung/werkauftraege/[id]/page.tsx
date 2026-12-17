@@ -7,7 +7,8 @@ import { Etikett, Kennzahl, Seitenkopf } from "@/components/ui";
 import { db } from "@/lib/db";
 import { aktuelleSitzung } from "@/lib/sitzung";
 import { mengeText } from "@/module/belege/berechnung";
-import { stundenText, werkauftragLesen } from "@/module/planung/werkauftrag";
+import { kalenderwoche, montagDerWoche, stundenText, werkauftragLesen, wochePlus } from "@/module/planung/werkauftrag";
+import { WocheFormular } from "../formulare";
 import { projektLesen } from "@/module/projekte/projekte";
 
 export const dynamic = "force-dynamic";
@@ -22,6 +23,13 @@ export default async function Werkauftrag({ params }: { params: Promise<{ id: st
   if (!w) notFound();
   const p = await projektLesen(db as unknown as Db, w.projektId);
   const belegeSehen = darf(sitzung.rollen, "belege", "lesen");
+  const pflegen = darf(sitzung.rollen, "werkauftrag_planung", "bearbeiten");
+  // Auswahl: diese Woche bis 39 Wochen voraus, dazu bereits gesetzte Wochen ausserhalb
+  const dieseWoche = montagDerWoche(new Date().toISOString().slice(0, 10));
+  const wochen = new Set(Array.from({ length: 40 }, (_, i) => wochePlus(dieseWoche, i)));
+  for (const g of w.gaenge) if (g.planWoche) wochen.add(g.planWoche);
+  const optionen = [...wochen].sort().map((m) => ({ wert: m, text: `${kalenderwoche(m)} (ab ${datumCh(m)})` }));
+  const liefer = w.liefertermin ? montagDerWoche(w.liefertermin) : null;
   const produkte = [...new Map(w.gaenge.map((g) => [g.abPos, g])).values()];
   const jePlatz = new Map<string, number>();
   for (const g of w.gaenge) jePlatz.set(g.arbeitsplatz, (jePlatz.get(g.arbeitsplatz) ?? 0) + g.vorgabeSekunden);
@@ -51,12 +59,12 @@ export default async function Werkauftrag({ params }: { params: Promise<{ id: st
               <th className="pr-3">Arbeitsgang</th>
               <th className="pr-3">Arbeitsplatz</th>
               <th className="pr-3 text-right">Vorgabe</th>
-              <th className="pr-5">Termin</th>
+              <th className="pr-5">Geplante Woche</th>
             </tr>
           </thead>
           <tbody>
             {produkte.map((prod) => (
-              <ProduktZeilen key={prod.abPos} abPos={prod.abPos} produkt={prod.produkt} menge={mengeText(prod.mengeTausendstel)} gaenge={w.gaenge.filter((g) => g.abPos === prod.abPos)} />
+              <ProduktZeilen key={prod.abPos} werkauftragId={w.id} pflegen={pflegen} optionen={optionen} liefer={liefer} abPos={prod.abPos} produkt={prod.produkt} menge={mengeText(prod.mengeTausendstel)} gaenge={w.gaenge.filter((g) => g.abPos === prod.abPos)} />
             ))}
             {w.gaenge.length === 0 && (
               <tr>
@@ -70,7 +78,25 @@ export default async function Werkauftrag({ params }: { params: Promise<{ id: st
   );
 }
 
-function ProduktZeilen({ abPos, produkt, menge, gaenge }: { abPos: number; produkt: string; menge: string; gaenge: { id: string; position: number; bezeichnung: string; arbeitsplatz: string; vorgabeSekunden: number; start: string | null; ende: string | null }[] }) {
+function ProduktZeilen({
+  werkauftragId,
+  pflegen,
+  optionen,
+  liefer,
+  abPos,
+  produkt,
+  menge,
+  gaenge,
+}: {
+  werkauftragId: string;
+  pflegen: boolean;
+  optionen: { wert: string; text: string }[];
+  liefer: string | null;
+  abPos: number;
+  produkt: string;
+  menge: string;
+  gaenge: { id: string; position: number; bezeichnung: string; arbeitsplatz: string; vorgabeSekunden: number; planWoche: string | null }[];
+}) {
   return (
     <>
       <tr className="bg-neutral-50">
@@ -84,7 +110,18 @@ function ProduktZeilen({ abPos, produkt, menge, gaenge }: { abPos: number; produ
           <td className="pr-3">{g.bezeichnung}</td>
           <td className="pr-3 font-mono">{g.arbeitsplatz}</td>
           <td className="pr-3 text-right tabular-nums">{stundenText(g.vorgabeSekunden)}</td>
-          <td className="pr-5">{g.start && g.ende ? `${datumCh(g.start)} – ${datumCh(g.ende)}` : <Etikett ton="grau">nicht terminiert</Etikett>}</td>
+          <td className="py-1.5 pr-5">
+            <div className="flex items-center gap-2">
+              {pflegen ? (
+                <WocheFormular werkauftragId={werkauftragId} gangId={g.id} woche={g.planWoche} optionen={optionen} />
+              ) : g.planWoche ? (
+                kalenderwoche(g.planWoche)
+              ) : (
+                <Etikett ton="grau">nicht eingeplant</Etikett>
+              )}
+              {g.planWoche && liefer && g.planWoche > liefer && <Etikett ton="rot">nach Liefertermin</Etikett>}
+            </div>
+          </td>
         </tr>
       ))}
     </>

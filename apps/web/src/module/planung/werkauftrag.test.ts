@@ -7,7 +7,7 @@ import { artikelAnlegen } from "../material/artikel";
 import { vorgabeSetzen } from "../material/vorgaben";
 import { projektAnlegen } from "../projekte/projekte";
 import { arbeitsgangSpeichern, arbeitsplanSpeichern, arbeitsplatzSpeichern } from "./stammdaten";
-import { stundenText, werkauftraegeListe, werkauftragAnlegen, werkauftragLesen, werkauftragZuAb } from "./werkauftrag";
+import { belastung, gangWocheSetzen, kalenderwoche, montagDerWoche, stundenText, wochePlus, werkauftraegeListe, werkauftragAnlegen, werkauftragLesen, werkauftragZuAb } from "./werkauftrag";
 
 let db: Db;
 const avor = { id: "avor", rollen: ["auftragsabwicklung"] as const };
@@ -71,7 +71,7 @@ describe("Werkauftrag aus der AB", () => {
     const w = await werkauftragLesen(db, wa!.id);
     expect(w).toMatchObject({ abNummer: ab.nummer, liefertermin: "2027-03-19", projektId });
     // 2 Stück: Sägen 900 + 2×600 = 2100 s, Zusammenbauen 2×3600 = 7200 s
-    expect(w?.gaenge.map((g) => [g.abPos, g.position, g.arbeitsplatz, g.vorgabeSekunden, g.start])).toEqual([
+    expect(w?.gaenge.map((g) => [g.abPos, g.position, g.arbeitsplatz, g.vorgabeSekunden, g.planWoche])).toEqual([
       [10, 10, "ZUS", 2100, null],
       [10, 20, "MON", 7200, null],
     ]);
@@ -91,5 +91,41 @@ describe("Werkauftrag aus der AB", () => {
     const daten = await abDaten(db, ab.id);
     expect((await werkauftragAnlegen(db, buchhaltung, daten!)).ok).toBe(false);
     expect(await abDaten(db, projektId)).toBeNull();
+  });
+});
+
+describe("Einplanen von Hand und Belastung", () => {
+  it("Wochen und Kalenderwochen", () => {
+    expect(montagDerWoche("2027-03-19")).toBe("2027-03-15");
+    expect(montagDerWoche("2027-03-15")).toBe("2027-03-15");
+    expect(montagDerWoche("2027-01-03")).toBe("2026-12-28");
+    expect(kalenderwoche("2027-03-15")).toBe("KW 11/2027");
+    expect(kalenderwoche("2026-12-28")).toBe("KW 53/2026");
+    expect(kalenderwoche("2027-01-04")).toBe("KW 1/2027");
+    expect(wochePlus("2026-12-28", 1)).toBe("2027-01-04");
+  });
+
+  it("AVOR setzt die Woche, Belastung je Arbeitsplatz und Woche", async () => {
+    const ab = await abMitPositionen();
+    const wa = (await werkauftragZuAb(db, ab.id))!;
+    const [saegen, bauen] = (await werkauftragLesen(db, wa.id))!.gaenge;
+    expect((await belastung(db, "2027-03-01", 3)).plaetze.map((p) => [p.kuerzel, p.jeWoche, p.ungeplant])).toEqual([
+      ["MON", [0, 0, 0], 7200],
+      ["ZUS", [0, 0, 0], 2100],
+    ]);
+    ok(await gangWocheSetzen(db, avor, wa.id, saegen!.id, "2027-03-03"));
+    ok(await gangWocheSetzen(db, avor, wa.id, bauen!.id, "2027-03-11"));
+    expect((await werkauftragLesen(db, wa.id))!.gaenge.map((g) => g.planWoche)).toEqual(["2027-03-01", "2027-03-08"]);
+    const b = await belastung(db, "2027-03-01", 3);
+    expect(b.wochen).toEqual(["2027-03-01", "2027-03-08", "2027-03-15"]);
+    expect(b.plaetze.map((p) => [p.kuerzel, p.kapazitaetSekunden, p.jeWoche, p.ungeplant])).toEqual([
+      ["MON", 288000, [0, 7200, 0], 0],
+      ["ZUS", 144000, [2100, 0, 0], 0],
+    ]);
+    // zurücknehmen
+    ok(await gangWocheSetzen(db, avor, wa.id, bauen!.id, null));
+    expect((await belastung(db, "2027-03-01", 3)).plaetze[0]!.ungeplant).toBe(7200);
+    expect(await gangWocheSetzen(db, avor, wa.id, bauen!.id, "kein Datum")).toEqual({ ok: false, fehler: "Woche ungültig." });
+    expect((await gangWocheSetzen(db, buchhaltung, wa.id, bauen!.id, "2027-03-01")).ok).toBe(false);
   });
 });

@@ -111,13 +111,16 @@ export const werkauftragGang = pgTable(
       .notNull()
       .references(() => arbeitsplatz.id, { onDelete: "restrict" }),
     vorgabeSekunden: integer("vorgabe_sekunden").notNull(),
-    /** Geplanter Beginn und Ende (Arbeitstage), leer = noch nicht terminiert */
-    start: date("start"),
-    ende: date("ende"),
+    /**
+     * Geplante Woche (Montag der Woche), von der AVOR von Hand gesetzt (Entscheid Burak 17.12.2026);
+     * leer = noch nicht eingeplant. Das System schlägt keinen Termin vor.
+     */
+    planWoche: date("plan_woche"),
   },
   (t) => [
     unique("werkauftrag_gang_unique").on(t.werkauftragId, t.abPos, t.position),
-    index("werkauftrag_gang_platz_idx").on(t.arbeitsplatzId),
+    index("werkauftrag_gang_platz_idx").on(t.arbeitsplatzId, t.planWoche),
+    check("werkauftrag_gang_montag_check", sql`${t.planWoche} is null or extract(isodow from ${t.planWoche}) = 1`),
     check("werkauftrag_gang_vorgabe_check", sql`${t.vorgabeSekunden} >= 0`),
   ],
 );
