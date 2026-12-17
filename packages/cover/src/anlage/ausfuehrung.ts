@@ -12,7 +12,17 @@
  */
 
 /** Kategorien der Auswahllisten, mit dem Ci40-Namen zur Nachverfolgung. */
-export type AuswahlKategorie = "anordnung" | "entwaesserung" | "waermebehandlung" | "dichtung_lp" | "rundschnur_grp" | "buerste_grp" | "oberflaeche";
+export type AuswahlKategorie =
+  | "anordnung"
+  | "entwaesserung"
+  | "waermebehandlung"
+  | "dichtung_lp"
+  | "rundschnur_grp"
+  | "buerste_grp"
+  | "oberflaeche"
+  | "verschluss"
+  | "arretierung"
+  | "einlaufwinkel";
 
 export interface AuswahlKategorieDefinition {
   kategorie: AuswahlKategorie;
@@ -31,6 +41,9 @@ export const AUSWAHL_KATEGORIEN: readonly AuswahlKategorieDefinition[] = [
   { kategorie: "rundschnur_grp", name: "Rundschnur Glasrahmenprofil", beschreibung: "Rundschnur im Glasrahmenprofil (GRP)", ci40: "SealingRoundcordGrp", artikel: true },
   { kategorie: "buerste_grp", name: "Bürstendichtung Glasrahmenprofil", beschreibung: "Bürste am GRP unten oder oben", ci40: "SealingBrush", artikel: true },
   { kategorie: "oberflaeche", name: "Oberfläche", beschreibung: "Farbe oder Beschichtung der Profile, z. B. RAL 7016 matt", ci40: "Colors", artikel: false },
+  { kategorie: "verschluss", name: "Verschluss", beschreibung: "Verschlusstyp je Paneel, z. B. Typ b mit INOX-Seil", ci40: "LockSfs", artikel: true },
+  { kategorie: "arretierung", name: "Arretierung", beschreibung: "Arretierung oben oder unten am Paneel", ci40: "ArrestTop/ArrestBottom", artikel: true },
+  { kategorie: "einlaufwinkel", name: "Einlaufwinkel", beschreibung: "Einlaufwinkel am Paneel", ci40: "EntryBracket", artikel: true },
 ];
 
 export function auswahlKategorie(k: string): AuswahlKategorieDefinition | undefined {

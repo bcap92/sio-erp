@@ -190,6 +190,13 @@
       "when": 1797527018815,
       "tag": "0026_cover_auswahl",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1797527311271,
+      "tag": "0027_cover_paneel",
+      "breakpoints": true
     }
   ]
 }

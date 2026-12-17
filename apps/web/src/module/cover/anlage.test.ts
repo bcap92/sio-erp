@@ -154,6 +154,24 @@ describe("COVER-Anlage", () => {
       expect((await auswahlListe(db)).filter((e) => e.standard).map((e) => e.bezeichnung)).toEqual(["ohne"]);
     });
 
+    it("Paneel-Details: Verschluss und Arretierung als Artikel, Prüfung je Paneel", async () => {
+      const admin = { id: "admin", rollen: ["administrator"] as const };
+      // Verschluss ist ein Artikel (Burak 17.12.2026)
+      const v = { kategorie: "verschluss", bezeichnung: "Typ b – Bed m INOX Seil", reihenfolge: 0, aktiv: true, standard: false };
+      expect(await auswahlSpeichern(db, admin, { ...v, artikelNummer: "" })).toMatchObject({ ok: false });
+      ok(await artikelAnlegen(db, avor, { nummer: "VS-B", bezeichnung: "Verschluss Typ b", einheit: "Stk" }));
+      const typB = ok(await auswahlSpeichern(db, admin, { ...v, artikelNummer: "VS-B" })).id;
+      ok(await artikelAnlegen(db, avor, { nummer: "ARR-1", bezeichnung: "Arretierung", einheit: "Stk" }));
+      const arr = ok(await auswahlSpeichern(db, admin, { kategorie: "arretierung", bezeichnung: "Arretierung Standard", artikelNummer: "ARR-1", reihenfolge: 0, aktiv: true, standard: false })).id;
+      const s1 = eingabe.seiten[1]!;
+      const mit = (p: Record<string, unknown>) => ({ ...eingabe, seiten: [eingabe.seiten[0]!, { ...s1, paneele: [s1.paneele[0]!, { ...s1.paneele[1]!, ...p }] }] });
+      expect(await anlageSpeichern(db, avor, { ...basis(), eingabe: mit({ verschluss: arr }) })).toEqual({ ok: false, fehler: "Seite 2, Paneel 2, Verschluss: Auswahl gibt es nicht." });
+      const { id } = ok(await anlageSpeichern(db, avor, { ...basis(), eingabe: mit({ verschluss: typB, arretierungUnten: arr, griffX: 750, drehpunktX: 1000 }) }));
+      const a = await anlageLesen(db, id);
+      expect(a?.eingabe.seiten[1]?.paneele[1]).toMatchObject({ verschluss: typB, arretierungUnten: arr, griffX: 750, drehpunktX: 1000 });
+      expect([...(await auswahlTexte(db, a!.eingabe)).values()].sort()).toEqual(["Arretierung Standard", "Typ b – Bed m INOX Seil"]);
+    });
+
     it("Kategorien in Datenbank und Fachlogik stimmen überein", () => {
       expect([...coverAuswahlKategorieEnum.enumValues]).toEqual(AUSWAHL_KATEGORIEN.map((k) => k.kategorie));
     });

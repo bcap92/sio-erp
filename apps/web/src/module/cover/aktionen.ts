@@ -143,3 +143,4 @@ export async function auswahlSichern(v: CoverStatus, form: FormData): Promise<Co
   if (!r.ok) return { fehler: r.fehler, werte: werteAus(form), versuch };
   return { meldung: id ? "Gespeichert." : "Hinzugefügt.", versuch };
 }
+

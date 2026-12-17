@@ -136,3 +136,4 @@ export async function auswahlFuerAnlage(db: Db, a: AnlageEingabe | null): Promis
   const gewaehlt = new Set(a ? anlageAuswahlIds(a).map((x) => x.id) : []);
   return (await auswahlListe(db)).filter((e) => e.aktiv || gewaehlt.has(e.id));
 }
+

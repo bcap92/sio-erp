@@ -96,6 +96,9 @@ export const coverAuswahlKategorieEnum = pgEnum("cover_auswahl_kategorie", [
   "rundschnur_grp",
   "buerste_grp",
   "oberflaeche",
+  "verschluss",
+  "arretierung",
+  "einlaufwinkel",
 ]);
 
 export const coverAuswahl = pgTable(
