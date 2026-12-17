@@ -277,3 +277,11 @@ export async function meineProjekte(db: Db, benutzerId: string, limit = 8): Prom
     .limit(limit);
   return zeilenAufbereiten(db, zeilen);
 }
+
+/** Projektnummer und Bezeichnung zu ids (für andere Module, z. B. Auftragszeit). */
+export async function projekteKurz(db: Db, ids: string[]): Promise<Map<string, { nummer: string; bezeichnung: string }>> {
+  const g = [...new Set(ids)].filter((i) => /^[0-9a-f-]{36}$/i.test(i));
+  if (g.length === 0) return new Map();
+  const zeilen = await db.select().from(projekt).where(inArray(projekt.id, g));
+  return new Map(zeilen.map((z) => [z.id, { nummer: projektnummerText(z), bezeichnung: z.bezeichnung }]));
+}

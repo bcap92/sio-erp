@@ -141,6 +141,13 @@
       "when": 1797502146942,
       "tag": "0019_monatsabschluss",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797503136074,
+      "tag": "0020_auftragszeit",
+      "breakpoints": true
     }
   ]
 }

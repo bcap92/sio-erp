@@ -1,4 +1,4 @@
-import { absenz, arbeitszeitmodell, feiertag, monatsabschluss, protokoll, stempelung, type Db } from "@sio/db";
+import { absenz, arbeitszeitmodell, auftragszeit, feiertag, monatsabschluss, protokoll, stempelung, type Db } from "@sio/db";
 import { darf, RECHTE_MATRIX, type Rolle } from "@sio/rechte";
 import { and, asc, eq, gte, lt, lte, sql } from "drizzle-orm";
 import type { Ausfuehrend, Ergebnis } from "../../lib/typen";
@@ -153,6 +153,13 @@ export async function stempeln(db: Db, wer: Ausfuehrend, art: string, quelle: St
     const neu = naechsterZustand(z, art as StempelArt);
     if (neu === null) return { ok: false, fehler: z === "aus" ? "Zuerst «Kommen» stempeln." : z === "pause" ? "Sie sind in der Pause: zuerst «Pause Ende» oder «Gehen»." : "Sie sind schon angemeldet." } as const;
     await tx.insert(stempelung).values({ benutzerId: wer.id, zeitpunkt: jetzt, art: art as StempelArt, quelle, erfasstVon: wer.id });
+    // Pause und Gehen stoppen einen laufenden Arbeitsgang (Auftragszeit)
+    if (art === "pause_beginn" || art === "gehen") {
+      await tx
+        .update(auftragszeit)
+        .set({ ende: jetzt, minuten: sql`greatest(0, round(extract(epoch from (${jetzt.toISOString()}::timestamptz - ${auftragszeit.start})) / 60))::int` })
+        .where(and(eq(auftragszeit.benutzerId, wer.id), sql`${auftragszeit.ende} is null`, sql`${auftragszeit.start} is not null`, eq(auftragszeit.storniert, false)));
+    }
     return { ok: true, wert: { zustand: neu } } as const;
   });
 }

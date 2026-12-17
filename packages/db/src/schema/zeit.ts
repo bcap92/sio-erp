@@ -1,6 +1,8 @@
 import { boolean, check, date, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { user } from "./auth";
+import { werkauftragGang } from "./planung";
+import { projekt } from "./projekte";
 
 /**
  * Zeiterfassung (Soll-Konzept «Zeiterfassung und Personal»): Arbeitszeitmodell je Person, Feiertage,
@@ -150,4 +152,42 @@ export const monatsabschluss = pgTable(
     freigegebenAm: timestamp("freigegeben_am", { withTimezone: true }),
   },
   (t) => [primaryKey({ columns: [t.benutzerId, t.monat] }), check("monatsabschluss_monat", sql`${t.monat} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`)],
+);
+
+/**
+ * Auftragszeit (Soll-Konzept): Produktion startet und stoppt die Zeit je Arbeitsgang des Werkauftrags
+ * (später per Barcode am Tablet); Büro und Montage tragen Stunden je Projekt nach. Unabhängig von der
+ * Präsenzzeit (Stempeln); Pause und Gehen stoppen einen laufenden Arbeitsgang. Nichts wird gelöscht.
+ */
+export const auftragszeit = pgTable(
+  "auftragszeit",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    benutzerId: text("benutzer_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** Projekt (immer gesetzt; bei Arbeitsgängen das Projekt des Werkauftrags) */
+    projektId: uuid("projekt_id")
+      .notNull()
+      .references(() => projekt.id, { onDelete: "restrict" }),
+    /** Arbeitsgang des Werkauftrags, nur bei Start/Stopp */
+    werkauftragGangId: uuid("werkauftrag_gang_id").references(() => werkauftragGang.id, { onDelete: "restrict" }),
+    tag: date("tag").notNull(),
+    start: timestamp("start", { withTimezone: true }),
+    ende: timestamp("ende", { withTimezone: true }),
+    /** Dauer in Minuten; bei Start/Stopp beim Stoppen berechnet, bei Nachtrag eingegeben */
+    minuten: integer("minuten"),
+    bemerkung: text("bemerkung"),
+    storniert: boolean("storniert").notNull().default(false),
+    grund: text("grund"),
+    erfasstVon: text("erfasst_von").references(() => user.id, { onDelete: "set null" }),
+    erfasstAm: timestamp("erfasst_am", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("auftragszeit_benutzer_idx").on(t.benutzerId, t.tag),
+    index("auftragszeit_gang_idx").on(t.werkauftragGangId),
+    index("auftragszeit_projekt_idx").on(t.projektId),
+    check("auftragszeit_art", sql`(${t.start} is not null) or (${t.minuten} is not null and ${t.minuten} > 0)`),
+    check("auftragszeit_minuten", sql`${t.minuten} is null or ${t.minuten} between 0 and 1440`),
+  ],
 );
