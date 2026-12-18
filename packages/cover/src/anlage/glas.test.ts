@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { anlageGlas, anlageHoehen, glasBestellt, type GlasRegeln } from "./glas";
+import { anlageGlas, anlageHoehen, glasBestellt, grpAussenLaenge, type GlasRegeln } from "./glas";
 import { leereAusfuehrung } from "./ausfuehrung";
 import type { AnlageEingabe, PaneelEingabe } from "./index";
 
-const R: GlasRegeln = { paneelMaxBreite: 8000, korrekturJeStoss: 3, grpUeberstand: 10, luftWandende: 15, abzugEcke90: 275, glasRundung: 7, abzugElementHoehe: 80, abzugGlasHoehe: 350, grpFluegelWinkel: 950, grpFluegelUeberstand: 17, grpFluegelNachbarUeberstand: 3, grpEcke90Ueberstand: -15 };
+const R: GlasRegeln = { paneelMaxBreite: 8000, korrekturJeStoss: 3, grpUeberstand: 10, luftWandende: 15, abzugEcke90: 275, glasRundung: 7, abzugElementHoehe: 80, abzugGlasHoehe: 350, grpFluegelWinkel: 950, grpFluegelUeberstand: 17, grpFluegelNachbarUeberstand: 3, grpEcke90Ueberstand: -15, grpSchnittTiefe: 221 };
 const fest: PaneelEingabe = { bewegung: "fest", fixBreite: null, fluegel: false, oeffnet: null };
 const fluegel: PaneelEingabe = { bewegung: "links", fixBreite: null, fluegel: true, oeffnet: "innen" };
 const seite = (laenge: number, paneele: PaneelEingabe[], winkelNaechste: number | null) => ({
@@ -58,5 +58,18 @@ describe("anlageGlas", () => {
     expect(fr!.paneele![0]).toMatchObject({ grpLinks: { winkel: 450 } });
     expect(anlageGlas({ ...a, seiten: [{ ...a.seiten[0]!, winkelNaechste: 650 }, a.seiten[1]!] }, R)[0]!.paneele![2]!.grp).toBeNull();
     expect(fr!.paneele![3]!.grp).toBe(fr!.paneele![3]!.breite + 20); // Glas-XML: 685.96 = 683.96 + 2.0
+    // aussen: gerade Enden gleich wie innen (Ci40 GRP 2: innen = aussen 685.96), Ecke + 22.1
+    expect(fr!.paneele![3]!.grpAussen).toBe(fr!.paneele![3]!.grp);
+    expect(st!.paneele![2]!.grpAussen).toBe(st!.paneele![2]!.grp! + 221);
+  });
+
+  it("GRP aussen: Ecke 45° = Glas + 22.1 (Burak: −1.5 innen, +20.6 aussen), schräge Fuge gleicht sich aus", () => {
+    const g = 5000;
+    // Normalende + 1.0, Ecke −1.5: innen 4995, aussen 4995 + 221 → Glas + 1.0 + 20.6
+    expect(grpAussenLaenge(g + 10 - 15, { winkel: 900, ueberstand: 10 }, { winkel: 450, ueberstand: -15 }, 221)).toBe(g + 10 + 206);
+    const fl = grpAussenLaenge(g, { winkel: 900, ueberstand: 0 }, { winkel: 950, ueberstand: 0 }, 221);
+    const na = grpAussenLaenge(g, { winkel: 850, ueberstand: 0 }, { winkel: 900, ueberstand: 0 }, 221);
+    expect(fl).toBe(g - 19); // 22.1 / tan 95° = −1.93
+    expect(na).toBe(g + 19);
   });
 });

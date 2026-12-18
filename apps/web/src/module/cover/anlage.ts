@@ -1,4 +1,4 @@
-import { GRP_ECKE_90_UEBERSTAND, GRP_FLUEGEL_NACHBAR_UEBERSTAND, GRP_FLUEGEL_UEBERSTAND, GRP_FLUEGEL_WINKEL, ABZUG_ECKE_90, ABZUG_ELEMENT_HOEHE, ABZUG_GLAS_HOEHE, GLAS_RUNDUNG, type GlasRegeln, GRP_UEBERSTAND, LUFT_WANDENDE, KORREKTUR_JE_STOSS, PANEEL_MAX_BREITE, anlageAusJson, leereAusfuehrung, zusatzArtikelIds, anlageKurztext, anlagePruefen, type AnlageEingabe, type AnlageRegeln } from "@sio/cover";
+import { GRP_SCHNITT_TIEFE, GRP_ECKE_90_UEBERSTAND, GRP_FLUEGEL_NACHBAR_UEBERSTAND, GRP_FLUEGEL_UEBERSTAND, GRP_FLUEGEL_WINKEL, ABZUG_ECKE_90, ABZUG_ELEMENT_HOEHE, ABZUG_GLAS_HOEHE, GLAS_RUNDUNG, type GlasRegeln, GRP_UEBERSTAND, LUFT_WANDENDE, KORREKTUR_JE_STOSS, PANEEL_MAX_BREITE, anlageAusJson, leereAusfuehrung, zusatzArtikelIds, anlageKurztext, anlagePruefen, type AnlageEingabe, type AnlageRegeln } from "@sio/cover";
 import { coverAnlage, coverSystem, coverSystemGlas, coverTeil, protokoll, type Db } from "@sio/db";
 import { darf } from "@sio/rechte";
 import { and, asc, eq, inArray } from "drizzle-orm";
@@ -112,9 +112,11 @@ export async function glasRegeln(db: Db): Promise<{ ok: true; regeln: GlasRegeln
     winkel = null;
   }
   if (winkel === null || winkel <= 0 || winkel >= 1800) return { ok: false, fehlt: "GRP-Schnitt am Flügel" };
+  const tiefe = await lesen(GRP_SCHNITT_TIEFE);
+  if (tiefe === null) return { ok: false, fehlt: "GRP: Tiefe am Gehrungsschnitt" };
   return {
     ok: true,
-    regeln: { ...r.regeln, glasRundung: rundung, abzugElementHoehe: element, abzugGlasHoehe: glas, grpFluegelWinkel: winkel, grpFluegelUeberstand: fluegel, grpFluegelNachbarUeberstand: nachbar, grpEcke90Ueberstand: ecke90 },
+    regeln: { ...r.regeln, glasRundung: rundung, abzugElementHoehe: element, abzugGlasHoehe: glas, grpFluegelWinkel: winkel, grpFluegelUeberstand: fluegel, grpFluegelNachbarUeberstand: nachbar, grpEcke90Ueberstand: ecke90, grpSchnittTiefe: tiefe },
   };
 }
 

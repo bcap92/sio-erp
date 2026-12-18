@@ -21,6 +21,8 @@ export interface GlasRegeln extends AnlageRegeln {
   grpFluegelNachbarUeberstand: number;
   /** GRP-Ende an der 90°-Ecke innen gegenüber der Glaskante, Zehntelmillimeter (Vorgabe cover.grp_ecke90_ueberstand, −15) */
   grpEcke90Ueberstand: number;
+  /** Tiefe des GRP am Gehrungsschnitt, Zehntelmillimeter (Vorgabe cover.grp_schnitt_tiefe, 221) */
+  grpSchnittTiefe: number;
 }
 
 export interface GrpEnde {
@@ -43,6 +45,8 @@ export interface PaneelGlas {
   bestellt: number;
   /** GRP-Länge innen in Zehntelmillimetern; null = Schnitt noch ohne Regel */
   grp: number | null;
+  /** GRP-Länge aussen in Zehntelmillimetern (innen + Tiefe / tan Schnittwinkel je Ende); null = Schnitt ohne Regel */
+  grpAussen: number | null;
   /** Schnitt links und rechts; null = noch ohne Regel */
   grpLinks: GrpEnde | null;
   grpRechts: GrpEnde | null;
@@ -57,6 +61,16 @@ export interface SeiteGlas {
 export function glasBestellt(breite: number, rundung: number): number {
   const rest = breite % 10;
   return breite - rest + (rest >= rundung ? 10 : 0);
+}
+
+/**
+ * GRP-Länge aussen aus der Länge innen: je Ende + Tiefe / tan(Schnittwinkel), auf 0.1 mm gerundet.
+ * 90° = gleich lang (Ci40: innen = aussen), 45° = + Tiefe (90°-Ecke: −1.5 innen, +20.6 aussen),
+ * über 90° wird es aussen kürzer, unter 90° länger.
+ */
+export function grpAussenLaenge(innen: number, links: GrpEnde, rechts: GrpEnde, tiefe: number): number {
+  const zu = (w: number) => (w === 900 ? 0 : tiefe / Math.tan((w / 10) * (Math.PI / 180)));
+  return Math.round(innen + zu(links.winkel) + zu(rechts.winkel));
 }
 
 export function anlageGlas(a: AnlageEingabe, regeln: GlasRegeln): SeiteGlas[] {
@@ -93,10 +107,12 @@ export function anlageGlas(a: AnlageEingabe, regeln: GlasRegeln): SeiteGlas[] {
       const grpLinks = ende("links");
       const grpRechts = ende("rechts");
       if (!grpLinks || !grpRechts) offen.push(`Paneel ${k + 1}: GRP-Schnitt an einer Ecke, die nicht 90° hat, noch ohne Regel.`);
+      const grp = grpLinks && grpRechts ? breite + grpLinks.ueberstand + grpRechts.ueberstand : null;
       return {
         breite,
         bestellt: glasBestellt(breite, regeln.glasRundung),
-        grp: grpLinks && grpRechts ? breite + grpLinks.ueberstand + grpRechts.ueberstand : null,
+        grp,
+        grpAussen: grp !== null && grpLinks && grpRechts ? grpAussenLaenge(grp, grpLinks, grpRechts, regeln.grpSchnittTiefe) : null,
         grpLinks,
         grpRechts,
       };

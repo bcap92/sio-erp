@@ -22,15 +22,20 @@ export interface DarstellungsMasse {
 }
 
 /** Ersatzwerte nur fürs Bild (mm), wenn der Produktstamm nichts hat. */
-export const DARSTELLUNG_ERSATZ = { profilBreite: 60, profilHoehe: 50, glasstaerke: 10, fuge: 4 } as const;
+export const DARSTELLUNG_ERSATZ = { profilBreite: 60, profilHoehe: 50, glasstaerke: 10, fuge: 4, grpHoehe: 60, grpTiefe: 16 } as const;
 
-export type KoerperArt = "laufprofil_unten" | "laufprofil_oben" | "glas" | "fluegel" | "wand";
+export type KoerperArt = "laufprofil_unten" | "laufprofil_oben" | "glas" | "fluegel" | "grp" | "wand";
+
+/** Glasrahmenprofil (GRP) oben oder unten am Paneel */
+export type GrpLage = "oben" | "unten";
 
 export interface Koerper {
   art: KoerperArt;
   /** Seite (1-basiert), bei Glas auch Paneel */
   seite: number;
   paneel?: number;
+  /** nur GRP: oben oder unten am Paneel */
+  lage?: GrpLage;
   /** Mittelpunkt in mm */
   mitte: { x: number; y: number; z: number };
   /** Länge entlang der Seite, Tiefe quer dazu, Höhe – in mm */
@@ -100,6 +105,12 @@ export function anlageModell(a: AnlageEingabe, m: DarstellungsMasse): AnlageMode
       start += breite;
       const w = Math.max(breite - E.fuge, breite * 0.5);
       koerper.push({ art: p.fluegel ? "fluegel" : "glas", seite: i + 1, paneel: j + 1, mitte: { ...c, z: uh + H / 2 }, laenge: w, tiefe: gs, hoehe: H, drehung: d });
+      // GRP oben und unten am Paneel, nur zum Anwählen (Masse dazu aus anlageGlas)
+      const gh = Math.min(E.grpHoehe, H / 4);
+      for (const lage of ["unten", "oben"] as const) {
+        const z = lage === "unten" ? uh + gh / 2 : uh + H - gh / 2;
+        koerper.push({ art: "grp", seite: i + 1, paneel: j + 1, lage, mitte: { ...c, z }, laenge: w, tiefe: gs + E.grpTiefe, hoehe: gh, drehung: d });
+      }
       if (p.bewegung !== "fest") {
         const richtung = p.bewegung === ("links" as PaneelBewegung) ? -1 : 1;
         const halb = w * 0.35 * richtung;

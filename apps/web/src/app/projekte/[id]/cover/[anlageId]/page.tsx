@@ -54,6 +54,7 @@ export default async function Anlage({ params }: { params: Promise<{ id: string;
       auswahlFuerAnlage(db as unknown as Db, a.eingabe),
       zusatzArtikelTexte(db as unknown as Db, a.eingabe),
     ]);
+    const gr = await glasRegeln(db as unknown as Db);
     const systeme = alle.filter((s) => s.aktiv || s.id === a.systemId);
     inhalt = !r.ok ? (
       <p className="text-sm text-neutral-600">{`Vorgabewert «${r.fehlt}» fehlt. Der Administrator spielt ihn unter Vorgabewerte ein.`}</p>
@@ -65,6 +66,7 @@ export default async function Anlage({ params }: { params: Promise<{ id: string;
         regeln={r.regeln}
         auswahl={auswahl}
         artikel={artikel}
+        glasRegeln={gr.ok ? gr.regeln : null}
       />
     );
   } else {

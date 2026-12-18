@@ -118,6 +118,14 @@ export const COVER_VORGABEN: Ci40Vorgabewert[] = [
     herkunft: "Burak 18.12.2026 (R2: −1.5 innen; Zeichnung: aussen +20.6, Glas 22.1 kürzer als GRP aussen)",
     wert: "-1.5",
   },
+  {
+    schluessel: "cover.grp_schnitt_tiefe",
+    bezeichnung: "GRP: Tiefe am Gehrungsschnitt (Länge aussen = innen + Tiefe / tan Schnittwinkel)",
+    bereich: "cover_technik",
+    einheit: "mm",
+    herkunft: "Burak 18.12.2026 (90°-Ecke: innen −1.5, aussen +20.6 → 22.1)",
+    wert: "22.1",
+  },
 ];
 
 /** Schlüssel der Vorgaben für die Höhen: Element = Höhe − Abzug Element, Glas = Element − Abzug Glas. */
@@ -131,6 +139,9 @@ export const GRP_FLUEGEL_NACHBAR_UEBERSTAND = "cover.grp_fluegel_nachbar_ueberst
 
 /** Schlüssel der Vorgabe «GRP an der 90°-Ecke»: Ende innen gegenüber der Glaskante (negativ = kürzer). */
 export const GRP_ECKE_90_UEBERSTAND = "cover.grp_ecke90_ueberstand";
+
+/** Schlüssel der Vorgabe «GRP: Tiefe am Gehrungsschnitt» (Differenz aussen–innen bei 45°). */
+export const GRP_SCHNITT_TIEFE = "cover.grp_schnitt_tiefe";
 
 /** Schlüssel der Vorgabe «Rundungswert Glas bestellt». */
 export const GLAS_RUNDUNG = "cover.glas_rundung";
