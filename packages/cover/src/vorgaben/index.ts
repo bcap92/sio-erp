@@ -55,12 +55,12 @@ export const COVER_VORGABEN: Ci40Vorgabewert[] = [
     wert: "1.5",
   },
   {
-    schluessel: "cover.abzug_ecke_90",
-    bezeichnung: "Abzug Glaslänge je Seite an einer 90°-Ecke (Knick nach innen)",
+    schluessel: "cover.abzug_ecke_mass",
+    bezeichnung: "Eckmass Glasabzug an einer Ecke nach innen (Abzug je Seite = Wert / tan Gehrung + Glasabstand / sin Gehrung − Glasabstand)",
     bereich: "cover_technik",
     einheit: "mm",
-    herkunft: "Burak 18.12.2026 (Referenzanlage R2: alle 8 Seiten mit Ecke 27.46–27.51)",
-    wert: "27.5",
+    herkunft: "Ci40-Regel (Abstand Systemlinie + GRP-Mitte bis Innenseite Glas − Fase), Burak 18.12.2026; R2 90°-Ecke: Abzug 27.5",
+    wert: "26.7",
   },
   {
     schluessel: "cover.glas_rundung",
@@ -111,12 +111,20 @@ export const COVER_VORGABEN: Ci40Vorgabewert[] = [
     wert: "0.3",
   },
   {
-    schluessel: "cover.grp_ecke90_ueberstand",
-    bezeichnung: "GRP an der 90°-Ecke (Gehrung 45°): Ende innen gegenüber der Glaskante, negativ = kürzer",
+    schluessel: "cover.ecke_glasabstand",
+    bezeichnung: "Glasabstand an der Ecke (Ci40 «Glasabstand Ecke»): für Glasabzug und GRP-Ende an Ecken nach innen",
     bereich: "cover_technik",
     einheit: "mm",
-    herkunft: "Burak 18.12.2026 (R2: −1.5 innen; Zeichnung: aussen +20.6, Glas 22.1 kürzer als GRP aussen)",
-    wert: "-1.5",
+    herkunft: "Ci40-Regel (Ecke), nachgerechnet R2 L1 45° und R1 57.5° (Burak 18.12.2026)",
+    wert: "2.0",
+  },
+  {
+    schluessel: "cover.grp_ecke_rueckmass",
+    bezeichnung: "GRP an der Ecke: Rückmass (Abstand hinten GRP 3.1 + Fase Glas 1.2)",
+    bereich: "cover_technik",
+    einheit: "mm",
+    herkunft: "Ci40 GRP 2 DistanceBack 3.13 + Fasenbreite Glas 1.2 (Burak 18.12.2026)",
+    wert: "4.3",
   },
   {
     schluessel: "cover.grp_schnitt_tiefe",
@@ -137,8 +145,9 @@ export const GRP_FLUEGEL_WINKEL = "cover.grp_fluegel_winkel";
 export const GRP_FLUEGEL_UEBERSTAND = "cover.grp_fluegel_ueberstand";
 export const GRP_FLUEGEL_NACHBAR_UEBERSTAND = "cover.grp_fluegel_nachbar_ueberstand";
 
-/** Schlüssel der Vorgabe «GRP an der 90°-Ecke»: Ende innen gegenüber der Glaskante (negativ = kürzer). */
-export const GRP_ECKE_90_UEBERSTAND = "cover.grp_ecke90_ueberstand";
+/** Schlüssel der Vorgaben «GRP an der Ecke»: Glasabstand und Rückmass für das Ende innen bei beliebiger Gehrung. */
+export const ECKE_GLASABSTAND = "cover.ecke_glasabstand";
+export const GRP_ECKE_RUECKMASS = "cover.grp_ecke_rueckmass";
 
 /** Schlüssel der Vorgabe «GRP: Tiefe am Gehrungsschnitt» (Differenz aussen–innen bei 45°). */
 export const GRP_SCHNITT_TIEFE = "cover.grp_schnitt_tiefe";
@@ -146,8 +155,8 @@ export const GRP_SCHNITT_TIEFE = "cover.grp_schnitt_tiefe";
 /** Schlüssel der Vorgabe «Rundungswert Glas bestellt». */
 export const GLAS_RUNDUNG = "cover.glas_rundung";
 
-/** Schlüssel der Vorgabe «Abzug Glas an 90°-Ecke» (je Seite). */
-export const ABZUG_ECKE_90 = "cover.abzug_ecke_90";
+/** Schlüssel der Vorgabe «Eckmass Glasabzug» (Ecke nach innen, je Seite, siehe eckAbzug). */
+export const ABZUG_ECKE_MASS = "cover.abzug_ecke_mass";
 
 /** Schlüssel der Vorgabe «Luft am Wandende» (je Ende einer Anlage, nicht an Ecken). */
 export const LUFT_WANDENDE = "cover.luft_wandende";

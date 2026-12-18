@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { anlageAusJson, leereAusfuehrung, anlageKurztext, anlagePruefen, anlageSkizze, aufteilLaenge, eckenOhneRegel, grpLaenge, seiteAbzugEnden, seiteGlasLaenge, paneelAnzahlAutomatisch, paneelBreiten, type AnlageEingabe, type PaneelEingabe } from "./index";
+import { anlageAusJson, leereAusfuehrung, anlageKurztext, anlagePruefen, anlageSkizze, aufteilLaenge, eckenOhneRegel,
+  eckAbzug, grpLaenge, seiteAbzugEnden, seiteGlasLaenge, paneelAnzahlAutomatisch, paneelBreiten, type AnlageEingabe, type PaneelEingabe } from "./index";
 
 /** Höchstbreite 800 mm (Vorgabe cover.paneel_max_breite, Burak 17.12.2026) */
-const R = { paneelMaxBreite: 8000, korrekturJeStoss: 0, grpUeberstand: 0, luftWandende: 0, abzugEcke90: 0 };
+const R = { paneelMaxBreite: 8000, korrekturJeStoss: 0, grpUeberstand: 0, luftWandende: 0, abzugEckeMass: 0, eckeGlasabstand: 0 };
 const pruefen = (a: AnlageEingabe) => anlagePruefen(a, R);
 
 const fest: PaneelEingabe = { bewegung: "fest", fixBreite: null, fluegel: false, oeffnet: null };
@@ -21,7 +22,7 @@ const u: AnlageEingabe = {
 
 describe("anlagePruefen", () => {
   it("nimmt eine vollständige Anlage an", () => {
-    expect(anlagePruefen(u, { paneelMaxBreite: 20000, korrekturJeStoss: 0, grpUeberstand: 0, luftWandende: 0, abzugEcke90: 0 })).toEqual([]);
+    expect(anlagePruefen(u, { paneelMaxBreite: 20000, korrekturJeStoss: 0, grpUeberstand: 0, luftWandende: 0, abzugEckeMass: 0, eckeGlasabstand: 0 })).toEqual([]);
   });
 
   it("meldet fehlende Werte mit Seite und Paneel", () => {
@@ -158,13 +159,13 @@ describe("Paneelaufteilung", () => {
     expect(aufteilLaenge(10000, 1, 3, 0)).toBe(10000);
     const seite = { laenge: 32009, winkelNaechste: null, wandLinks: null, wandRechts: null, wandabstand: null, korrekturJeStoss: null, aufteilung: "anzahl" as const,
       paneele: Array.from({ length: 4 }, () => ({ bewegung: "fest" as const, fixBreite: null, fluegel: false, oeffnet: null })) };
-    expect(anlagePruefen({ hoehe: 1000, ausfuehrung: leereAusfuehrung(), seiten: [seite] }, { paneelMaxBreite: 8000, korrekturJeStoss: 3, grpUeberstand: 0, luftWandende: 0, abzugEcke90: 0 })).toEqual([]);
+    expect(anlagePruefen({ hoehe: 1000, ausfuehrung: leereAusfuehrung(), seiten: [seite] }, { paneelMaxBreite: 8000, korrekturJeStoss: 3, grpUeberstand: 0, luftWandende: 0, abzugEckeMass: 0, eckeGlasabstand: 0 })).toEqual([]);
     expect(anlagePruefen({ hoehe: 1000, ausfuehrung: leereAusfuehrung(), seiten: [seite] }, R)[0]).toContain("800.3 mm");
   });
 
   it("Glasbreite gerade Seite: GRP + Korrektur + 1.5 mm Luft je Wandende = Seitenlänge (Burak 18.12.2026, R2 V1/V2)", () => {
     // Überstand GRP 1.0 (Glas-XML: GRP = Glas + 2.0), Korrektur 8 × 0.3 = 2.4, Luft 2 × 1.5
-    const regeln = { korrekturJeStoss: 3, grpUeberstand: 10, luftWandende: 15, abzugEcke90: 275 };
+    const regeln = { korrekturJeStoss: 3, grpUeberstand: 10, luftWandende: 15, abzugEckeMass: 267, eckeGlasabstand: 20 };
     const paneele = Array.from({ length: 9 }, () => ({ bewegung: "fest" as const, fixBreite: null, fluegel: false, oeffnet: null }));
     const gerade = (laenge: number) => [{ laenge, korrekturJeStoss: null, paneele, winkelNaechste: null }];
     const v1 = paneelBreiten(seiteGlasLaenge(gerade(63870), 0, regeln), paneele)!;
@@ -175,7 +176,7 @@ describe("Paneelaufteilung", () => {
   });
 
   it("90°-Ecke: je Seite 27.5 mm Abzug (Burak 18.12.2026, R2 L1–L4 auf 0.1 mm)", () => {
-    const regeln = { korrekturJeStoss: 3, grpUeberstand: 10, luftWandende: 15, abzugEcke90: 275 };
+    const regeln = { korrekturJeStoss: 3, grpUeberstand: 10, luftWandende: 15, abzugEckeMass: 267, eckeGlasabstand: 20 };
     const p = (n: number) => Array.from({ length: n }, () => ({ bewegung: "fest" as const, fixBreite: null, fluegel: false, oeffnet: null }));
     // L1: Seitenteil 1625 (3 Paneele, Ci40 529.8), Front 6205 (9 Paneele, Ci40 683.96)
     const l1 = [
@@ -186,15 +187,32 @@ describe("Paneelaufteilung", () => {
     expect(summe(0)).toBe(15894); // 3 × 529.8
     expect(Math.abs(summe(1) - 61556)).toBeLessThanOrEqual(1); // 9 × 683.96 = 6155.64
     expect(seiteAbzugEnden(l1, 0, regeln)).toBe(15 + 275);
-    // anderer Knick: noch keine Regel, Hinweis
-    expect(eckenOhneRegel([{ ...l1[0]!, winkelNaechste: 650 }, l1[1]!])[0]).toContain("Knick 65°");
+    // Ecke nach aussen: noch keine Regel, Hinweis; Ecke nach innen mit anderem Knick: Ci40-Formel
+    expect(eckenOhneRegel([{ ...l1[0]!, winkelNaechste: -650 }, l1[1]!])[0]).toContain("Knick -65°");
+    expect(eckenOhneRegel([{ ...l1[0]!, winkelNaechste: 650 }, l1[1]!])).toEqual([]);
     expect(eckenOhneRegel(l1)).toEqual([]);
+  });
+
+  it("Ecke nach innen mit beliebigem Knick: Ci40-Formel (Burak 18.12.2026)", () => {
+    const regeln = { korrekturJeStoss: 3, grpUeberstand: 10, luftWandende: 15, abzugEckeMass: 267, eckeGlasabstand: 20 };
+    expect(eckAbzug(900, regeln)).toBe(275); // 26.7 + 2.0 · √2 − 2.0 = 27.53
+    expect(eckAbzug(650, regeln)).toBe(174); // 26.7 / tan 57.5° + 2.0 / sin 57.5° − 2.0 = 17.38
+    expect(eckAbzug(0, regeln)).toBeNull();
+    expect(eckAbzug(-650, regeln)).toBeNull();
+    // R1 (Knick 65°): Ci40 hatte Seitenteil 635.63 und Front 795.91; die Formel gibt 634.9 und 796.0 (Abweichung bewusst, Entscheid Burak)
+    const p = (n: number) => Array.from({ length: n }, () => ({ bewegung: "fest" as const, fixBreite: null, fluegel: false, oeffnet: null }));
+    const r1 = [
+      { laenge: 12930, korrekturJeStoss: 3, paneele: p(2), winkelNaechste: 650 },
+      { laenge: 64050, korrekturJeStoss: 3, paneele: p(8), winkelNaechste: null },
+    ];
+    expect(paneelBreiten(seiteGlasLaenge(r1, 0, regeln), r1[0]!.paneele)).toEqual([6349, 6349]);
+    expect(paneelBreiten(seiteGlasLaenge(r1, 1, regeln), r1[1]!.paneele)![0]).toBe(7960);
   });
 
   it("Korrektur je Stoss je Seite übersteuerbar (Burak 17.12.2026)", () => {
     const seite = (korrekturJeStoss: number | null) => ({ laenge: 32009, winkelNaechste: null, wandLinks: null, wandRechts: null, wandabstand: null, korrekturJeStoss, aufteilung: "anzahl" as const,
       paneele: Array.from({ length: 4 }, () => ({ bewegung: "fest" as const, fixBreite: null, fluegel: false, oeffnet: null })) });
-    const regeln = { paneelMaxBreite: 8000, korrekturJeStoss: 3, grpUeberstand: 0, luftWandende: 0, abzugEcke90: 0 };
+    const regeln = { paneelMaxBreite: 8000, korrekturJeStoss: 3, grpUeberstand: 0, luftWandende: 0, abzugEckeMass: 0, eckeGlasabstand: 0 };
     expect(anlagePruefen({ hoehe: 1000, ausfuehrung: leereAusfuehrung(), seiten: [seite(null)] }, regeln)).toEqual([]); // Vorgabe 0.3
     expect(anlagePruefen({ hoehe: 1000, ausfuehrung: leereAusfuehrung(), seiten: [seite(0)] }, regeln)[0]).toContain("800.3 mm"); // eigener Wert 0
     expect(anlagePruefen({ hoehe: 1000, ausfuehrung: leereAusfuehrung(), seiten: [seite(-1)] }, regeln)[0]).toContain("Korrektur je Stoss");

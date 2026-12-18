@@ -7,6 +7,7 @@ import {
   seiteGlasLaenge,
   seiteAbzugEnden,
   eckenOhneRegel,
+  eckAbzug,
   stossKorrektur,
   paneelBreiten,
   anlageGlas,
@@ -503,7 +504,7 @@ export function AnlageFormular({
               <p className="text-sm text-neutral-600">
                 {`${seiten.length} ${seiten.length === 1 ? "Seite" : "Seiten"}, ${seiten.reduce((n, s) => n + s.paneele.length, 0)} Paneele. Seite oder Paneel in der Struktur oder im 3D anklicken, um es zu bearbeiten.`}
               </p>
-              <p className="text-xs text-neutral-500">{`Automatische Aufteilung: Glas höchstens ${mmText(regeln.paneelMaxBreite)} breit; je Elementstoss werden ${mmText(regeln.korrekturJeStoss)}, je Paneel 2 × ${mmText(regeln.grpUeberstand)} Überstand GRP, je Ende der Anlage ${mmText(regeln.luftWandende)} Luft und je 90°-Ecke ${mmText(regeln.abzugEcke90)} abgezogen (Vorgabewerte).`}</p>
+              <p className="text-xs text-neutral-500">{`Automatische Aufteilung: Glas höchstens ${mmText(regeln.paneelMaxBreite)} breit; je Elementstoss werden ${mmText(regeln.korrekturJeStoss)}, je Paneel 2 × ${mmText(regeln.grpUeberstand)} Überstand GRP, je Ende der Anlage ${mmText(regeln.luftWandende)} Luft und je Ecke der Eckabzug (90°: ${mmText(eckAbzug(900, regeln) ?? 0)}) abgezogen (Vorgabewerte).`}</p>
               {eckenOhneRegel(eingabe.seiten).map((h) => (
                 <p key={h} className="text-xs text-amber-700" data-ecke-offen>
                   {h}
