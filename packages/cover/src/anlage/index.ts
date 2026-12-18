@@ -489,3 +489,4 @@ export * from "./ausfuehrung";
 export * from "./seite";
 export * from "./profile";
 export * from "./glas";
+export * from "./bearbeitungen";

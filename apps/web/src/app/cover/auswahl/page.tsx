@@ -36,7 +36,7 @@ export default async function CoverAuswahl() {
                 eintraege.map((e) => <Eintrag key={e.id} e={e} mitArtikel={k.artikel} />)
               ) : (
                 <ul className="text-sm">
-                  {eintraege.map((e) => <li key={e.id} className={e.aktiv ? "" : "text-neutral-400"}>{`${e.bezeichnung}${e.standard ? " (Standard)" : ""}${e.artikel ? ` · ${e.artikel.nummer} ${e.artikel.bezeichnung}` : ""}${e.aktiv ? "" : " (inaktiv)"}`}</li>)}
+                  {eintraege.map((e) => <li key={e.id} className={e.aktiv ? "" : "text-neutral-400"}>{`${e.bezeichnung}${e.standard ? " (Standard)" : ""}${e.wasserschlitze ? " (Wasserschlitze)" : ""}${e.artikel ? ` · ${e.artikel.nummer} ${e.artikel.bezeichnung}` : ""}${e.aktiv ? "" : " (inaktiv)"}`}</li>)}
                 </ul>
               )}
               {bearbeiten && <NeuerEintrag kategorie={k.kategorie} mitArtikel={k.artikel} />}

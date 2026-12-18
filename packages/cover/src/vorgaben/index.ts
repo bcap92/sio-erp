@@ -142,7 +142,27 @@ export const COVER_VORGABEN: Ci40Vorgabewert[] = [
     herkunft: "Burak 18.12.2026: wie Ci40 (R2 L1 Paneel 9R: innen 683.45, aussen 706.95 → 23.5)",
     wert: "23.5",
   },
+  {
+    schluessel: "cover.wasserschlitz_start",
+    bezeichnung: "Wasserschlitze seitlich: Abstand erster und letzter Schlitz ab Ende Laufprofil unten",
+    bereich: "cover_technik",
+    einheit: "mm",
+    herkunft: "Job-Dateien R1 und R2 (alle 12 Laufprofile unten: 140 mm)",
+    wert: "140",
+  },
+  {
+    schluessel: "cover.wasserschlitz_abstand_max",
+    bezeichnung: "Wasserschlitze seitlich: grösster Abstand zwischen zwei Schlitzen (gleichmässig verteilt)",
+    bereich: "cover_technik",
+    einheit: "mm",
+    herkunft: "vorläufig: R1 und R2 verlangen 765.7 bis 839.9 mm; Ci40-Wert «distanceBetween» aus dem Export ausstehend (offene Frage 46)",
+    wert: "800",
+  },
 ];
+
+/** Schlüssel der Vorgaben für seitliche Wasserschlitze. */
+export const WASSERSCHLITZ_START = "cover.wasserschlitz_start";
+export const WASSERSCHLITZ_ABSTAND_MAX = "cover.wasserschlitz_abstand_max";
 
 /** Schlüssel der Vorgaben für die Höhen: Element = Höhe − Abzug Element, Glas = Element − Abzug Glas. */
 export const ABZUG_ELEMENT_HOEHE = "cover.abzug_element_hoehe";

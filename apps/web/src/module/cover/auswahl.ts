@@ -25,6 +25,8 @@ export interface AuswahlEintrag {
   aktiv: boolean;
   /** Standard der Liste: neue Anlagen übernehmen ihn */
   standard: boolean;
+  /** nur Entwässerung: Laufprofil unten bekommt seitliche Wasserschlitze */
+  wasserschlitze: boolean;
 }
 
 /** Alle Einträge (auch inaktive), nach Kategorie, Reihenfolge und Bezeichnung. */
@@ -41,6 +43,7 @@ export async function auswahlListe(db: Db): Promise<AuswahlEintrag[]> {
       reihenfolge: e.reihenfolge,
       aktiv: e.aktiv,
       standard: e.standard,
+      wasserschlitze: e.wasserschlitze,
     };
   });
 }
@@ -55,6 +58,8 @@ export interface AuswahlEingabe {
   aktiv: boolean;
   /** als Standard der Liste setzen (ein anderer Standard wird aufgehoben); nur aktive Einträge */
   standard: boolean;
+  /** nur Liste Entwässerung: seitliche Wasserschlitze im Laufprofil unten */
+  wasserschlitze?: boolean;
 }
 
 export async function auswahlSpeichern(db: Db, wer: Ausfuehrend, e: AuswahlEingabe): Promise<Ergebnis<{ id: string }>> {
@@ -73,6 +78,8 @@ export async function auswahlSpeichern(db: Db, wer: Ausfuehrend, e: AuswahlEinga
     artikelId = a.id;
   } else if (nummer) return { ok: false, fehler: `Einträge der Liste «${def.name}» haben keinen Artikel.` };
   if (e.standard && !e.aktiv) return { ok: false, fehler: "Ein inaktiver Eintrag kann nicht Standard sein." };
+  const wasserschlitze = e.wasserschlitze === true;
+  if (wasserschlitze && def.kategorie !== "entwaesserung") return { ok: false, fehler: "Wasserschlitze gibt es nur bei der Entwässerung." };
   if (e.id !== undefined) {
     if (!UUID.test(e.id)) return { ok: false, fehler: "Eintrag nicht gefunden." };
     const [alt] = await db.select().from(coverAuswahl).where(eq(coverAuswahl.id, e.id));
@@ -84,7 +91,7 @@ export async function auswahlSpeichern(db: Db, wer: Ausfuehrend, e: AuswahlEinga
     .where(and(eq(coverAuswahl.kategorie, def.kategorie), eq(coverAuswahl.bezeichnung, bezeichnung), ...(e.id ? [ne(coverAuswahl.id, e.id)] : [])));
   if (gleich.length) return { ok: false, fehler: `«${bezeichnung}» gibt es in der Liste «${def.name}» schon.` };
 
-  const werte = { kategorie: def.kategorie, bezeichnung, artikelId, reihenfolge: e.reihenfolge, aktiv: e.aktiv, standard: e.standard, geaendertVon: wer.id, geaendertAm: new Date() };
+  const werte = { kategorie: def.kategorie, bezeichnung, artikelId, reihenfolge: e.reihenfolge, aktiv: e.aktiv, standard: e.standard, wasserschlitze, geaendertVon: wer.id, geaendertAm: new Date() };
   return db.transaction(async (tx) => {
     if (e.standard) {
       const andere = and(eq(coverAuswahl.kategorie, def.kategorie), eq(coverAuswahl.standard, true), ...(e.id ? [ne(coverAuswahl.id, e.id)] : []));
@@ -98,7 +105,7 @@ export async function auswahlSpeichern(db: Db, wer: Ausfuehrend, e: AuswahlEinga
       aktion: e.id ? "cover_auswahl_geaendert" : "cover_auswahl_angelegt",
       objektTyp: "cover_auswahl",
       objektId: id,
-      details: { kategorie: def.kategorie, bezeichnung, artikelId, reihenfolge: e.reihenfolge, aktiv: e.aktiv, standard: e.standard },
+      details: { kategorie: def.kategorie, bezeichnung, artikelId, reihenfolge: e.reihenfolge, aktiv: e.aktiv, standard: e.standard, wasserschlitze },
     });
     return { ok: true, wert: { id: id! } } as const;
   });
@@ -129,6 +136,15 @@ export async function auswahlTexte(db: Db, a: AnlageEingabe): Promise<Map<string
   if (!ids.length) return new Map();
   const z = await db.select({ id: coverAuswahl.id, b: coverAuswahl.bezeichnung, aktiv: coverAuswahl.aktiv }).from(coverAuswahl).where(inArray(coverAuswahl.id, ids));
   return new Map(z.map((x) => [x.id, x.aktiv ? x.b : `${x.b} (inaktiv)`]));
+}
+
+/** Ids der Entwässerungen mit seitlichen Wasserschlitzen (für die Bearbeitungen, auch inaktive). */
+export async function entwaesserungMitWasserschlitzen(db: Db): Promise<Set<string>> {
+  const z = await db
+    .select({ id: coverAuswahl.id })
+    .from(coverAuswahl)
+    .where(and(eq(coverAuswahl.kategorie, "entwaesserung"), eq(coverAuswahl.wasserschlitze, true)));
+  return new Set(z.map((x) => x.id));
 }
 
 /** Einträge für das Anlageformular: alle aktiven und die bei dieser Anlage schon gewählten inaktiven. */
