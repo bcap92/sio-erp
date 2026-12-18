@@ -238,6 +238,30 @@ export const COVER_VORGABEN: Ci40Vorgabewert[] = [
     herkunft: "R1 und R2 64.7 mm (Ci40-Code 65)",
     wert: "64.7",
   },
+  {
+    schluessel: "cover.scharnier_bohrung_abstand",
+    bezeichnung: "Öffnungsflügel: Abstand zwischen den Bohrungen Scharnierverschluss (ab Drehpunkt zur Seitenmitte)",
+    bereich: "cover_technik",
+    einheit: "mm",
+    herkunft: "R1 und R2 180 mm",
+    wert: "180",
+  },
+  {
+    schluessel: "cover.scharnier_paneele_je_bohrung",
+    bezeichnung: "Öffnungsflügel: Paneele der Öffnungseinheit je Bohrung Scharnierverschluss (Anzahl aufgerundet)",
+    bereich: "cover_technik",
+    einheit: null,
+    herkunft: "Ci40-Regel (6-/3-teilige Scharnierverschlüsse); R2 3 Paneele 1, R1/R2 8–9 Paneele 2 Bohrungen",
+    wert: "6",
+  },
+  {
+    schluessel: "cover.oeffnung_anschlag_abstand",
+    bezeichnung: "Öffnungsflügel: Öffnungs-Anschlag ab Drehpunkt zum Seitenende hin",
+    bereich: "cover_technik",
+    einheit: "mm",
+    herkunft: "R1 und R2 90 mm",
+    wert: "90",
+  },
 ];
 
 /** Schlüssel der Vorgaben für Module und Montagelöcher bei Schiebepaneelen. */
@@ -252,6 +276,11 @@ export const MODUL2_ABSTAND_DREHPUNKT = "cover.modul2_abstand_drehpunkt";
 export const MODUL2_AB_PANEELE = "cover.modul2_ab_paneele";
 export const AUSSCHNITT_ABSTAND_GLASKANTE = "cover.ausschnitt_abstand_glaskante";
 export const MODUL3_ABSTAND_AUSSCHNITT = "cover.modul3_abstand_ausschnitt";
+
+/** Schlüssel der Vorgaben für Scharnierverschluss und Öffnungs-Anschlag. */
+export const SCHARNIER_BOHRUNG_ABSTAND = "cover.scharnier_bohrung_abstand";
+export const SCHARNIER_PANEELE_JE_BOHRUNG = "cover.scharnier_paneele_je_bohrung";
+export const OEFFNUNG_ANSCHLAG_ABSTAND = "cover.oeffnung_anschlag_abstand";
 
 /** Schlüssel der Vorgaben für seitliche Wasserschlitze. */
 export const WASSERSCHLITZ_START = "cover.wasserschlitz_start";

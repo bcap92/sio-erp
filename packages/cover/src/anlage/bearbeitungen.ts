@@ -27,13 +27,16 @@ export interface WasserschlitzRegeln {
   abstandStoss: number;
 }
 
-export type BearbeitungArt = "wasserschlitz" | "modul" | "alu_modul" | "montageloch";
+export type BearbeitungArt = "wasserschlitz" | "modul" | "alu_modul" | "montageloch" | "scharnierbohrung" | "oeffnung_anschlag" | "ausschnitt";
 
 export const BEARBEITUNG_TEXT: Record<BearbeitungArt, string> = {
   wasserschlitz: "Wasserschlitz seitlich",
   modul: "Modul",
   alu_modul: "Alu-Modul",
   montageloch: "Montageloch",
+  scharnierbohrung: "Bohrung Scharnierverschluss",
+  oeffnung_anschlag: "Öffnung Anschlag",
+  ausschnitt: "Ausschnitt / Leitteil",
 };
 
 /**
@@ -89,6 +92,35 @@ export interface FluegelLage {
   ausschnitt: number;
   /** Paneele der Öffnungseinheit, Flügel mitgezählt */
   paneeleEinheit: number;
+  /** Richtung zur Seitenmitte: 1 = Flügel am linken Ende, −1 = am rechten */
+  innen: 1 | -1;
+}
+
+/**
+ * Scharnierverschluss, Öffnungs-Anschlag und Ausschnitt am Öffnungsflügel (Ci40-Regel, Masse aus R1/R2):
+ * - Bohrungen Scharnierverschluss ab Drehpunkt zur Seitenmitte, je «Abstand Scharnierbohrungen» (180), Anzahl =
+ *   aufgerundet (Paneele der Öffnungseinheit / «Paneele je Scharnierbohrung» (6)) – Ci40: 6- und 3-teilige
+ *   Scharnierverschlüsse; R2 3 Paneele 1 Bohrung, R1/R2 8–9 Paneele 2 Bohrungen,
+ * - Öffnungs-Anschlag «Anschlag ab Drehpunkt» (90) zum Seitenende hin,
+ * - Ausschnitt (Leitteil oben, Ausschnitt im Leitprofil oben und unten) an der Lage aus den Modulregeln,
+ * alles oben und unten. Mehr als 9 Paneele und zusätzliche Anschläge eines Verschlusses: ungeprüft (Frage 48).
+ */
+export interface ScharnierRegeln {
+  /** Vorgabe cover.scharnier_bohrung_abstand (180 mm) */
+  bohrungAbstand: number;
+  /** Vorgabe cover.scharnier_paneele_je_bohrung (6, Anzahl) */
+  paneeleJeBohrung: number;
+  /** Vorgabe cover.oeffnung_anschlag_abstand (90 mm) */
+  anschlagAbstand: number;
+}
+
+/** Bearbeitungen eines Öffnungsflügels (gleich oben und unten). */
+export function fluegelBeschlaege(f: FluegelLage, r: ScharnierRegeln): ProfilBearbeitung[] {
+  const n = Math.max(1, Math.ceil(f.paneeleEinheit / r.paneeleJeBohrung));
+  const liste: ProfilBearbeitung[] = Array.from({ length: n }, (_, i) => ({ art: "scharnierbohrung" as const, x: f.drehpunkt + f.innen * i * r.bohrungAbstand }));
+  liste.push({ art: "oeffnung_anschlag", x: f.drehpunkt - f.innen * r.anschlagAbstand });
+  liste.push({ art: "ausschnitt", x: f.ausschnitt });
+  return liste;
 }
 
 export interface SeiteModule {
@@ -166,7 +198,7 @@ export function anlageModule(a: AnlageEingabe, regeln: AnlageRegeln, m: ModulReg
         const drehpunkt = d === 1 ? (dp !== null ? gl + dp : f.drehpunktAbstandEnde) : dp !== null ? gr - dp : L - f.drehpunktAbstandEnde;
         const ausschnitt = (d === 1 ? gr : gl) - d * f.ausschnittAbstandGlaskante;
         const einheit = paneeleEinheit(a, i, k, d);
-        fluegel.push({ paneel: k, drehpunkt, ausschnitt, paneeleEinheit: einheit });
+        fluegel.push({ paneel: k, drehpunkt, ausschnitt, paneeleEinheit: einheit, innen: d });
         module.push({ x: drehpunkt, richtung: d === 1 ? -1 : 1, alu: true });
         if (einheit >= f.modul2AbPaneele) module.push({ x: drehpunkt + d * f.modul2AbstandDrehpunkt, richtung: d });
         module.push({ x: ausschnitt - d * f.modul3AbstandAusschnitt, richtung: d === 1 ? -1 : 1, alu: true });
@@ -259,7 +291,7 @@ export function anlageBearbeitungen(
   breiten: ProfilBreiten,
   regeln: WasserschlitzRegeln | null,
   mitWasserschlitzen: (entwaesserungId: string) => boolean,
-  module: { regeln: AnlageRegeln; modul: ModulRegeln } | null = null,
+  module: { regeln: AnlageRegeln; modul: ModulRegeln; scharnier?: ScharnierRegeln | null } | null = null,
 ): SeiteBearbeitungen[] {
   const zuschnitt = anlageZuschnitt(a, breiten);
   const mod = module ? anlageModule(a, module.regeln, module.modul) : null;
@@ -289,6 +321,16 @@ export function anlageBearbeitungen(
       for (const x of m.montagelochOben) oben.push({ art: "montageloch", x });
       for (const x of m.montagelochUnten) unten.push({ art: "montageloch", x });
       offen.push(...m.offen);
+      if (m.fluegel.length && !module?.scharnier) offen.push("Vorgaben für Scharnierverschluss und Anschlag fehlen.");
+      if (module?.scharnier)
+        for (const f of m.fluegel) {
+          for (const b of fluegelBeschlaege(f, module.scharnier)) {
+            oben.push(b);
+            unten.push({ ...b });
+          }
+          if (f.paneeleEinheit > 9) offen.push(`Paneel ${f.paneel + 1}: Scharnierverschluss bei mehr als 9 Paneelen ungeprüft (offene Frage 48).`);
+          if (f.paneeleEinheit === 1) offen.push(`Paneel ${f.paneel + 1}: Flügel allein (Ci40 zusätzlicher Anschlag) noch ohne Regel (offene Frage 48).`);
+        }
       if (s.anzahlModuleOben != null || s.anzahlMontageloecherOben != null || s.anzahlMontageloecherUnten != null) offen.push("Anzahl Module/Montagelöcher von Hand wird noch nicht berücksichtigt.");
     } else if (!module) offen.push("Vorgaben für Module fehlen.");
     unten.sort((x, y) => x.x - y.x);

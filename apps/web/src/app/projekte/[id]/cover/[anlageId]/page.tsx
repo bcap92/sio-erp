@@ -6,7 +6,7 @@ import { Rahmen } from "@/components/rahmen";
 import { Felder, Karte, Seitenkopf } from "@/components/ui";
 import { db } from "@/lib/db";
 import { aktuelleSitzung } from "@/lib/sitzung";
-import { modulRegeln, wasserschlitzRegeln, anlageLesen, anlageRegeln, darfAnlageBearbeiten, glasRegeln, darfAnlageLesen, systemeFuerAnlage, zusatzArtikelTexte } from "@/module/cover/anlage";
+import { modulRegeln, scharnierRegeln, wasserschlitzRegeln, anlageLesen, anlageRegeln, darfAnlageBearbeiten, glasRegeln, darfAnlageLesen, systemeFuerAnlage, zusatzArtikelTexte } from "@/module/cover/anlage";
 import { auswahlFuerAnlage, auswahlTexte, entwaesserungMitWasserschlitzen } from "@/module/cover/auswahl";
 import { projektLesen } from "@/module/projekte/projekte";
 import { AnlageFormular } from "../../../../cover/anlage-formular";
@@ -191,7 +191,7 @@ export default async function Anlage({ params }: { params: Promise<{ id: string;
           mitWasserschlitzen={[...(await entwaesserungMitWasserschlitzen(db as unknown as Db))]}
           module={await (async () => {
             const [r, m] = [await anlageRegeln(db as unknown as Db), await modulRegeln(db as unknown as Db)];
-            return r.ok && m ? { regeln: { ...r.regeln, glasstaerke }, modul: m } : null;
+            return r.ok && m ? { regeln: { ...r.regeln, glasstaerke }, modul: m, scharnier: await scharnierRegeln(db as unknown as Db) } : null;
           })()}
         />
       </div>
