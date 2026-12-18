@@ -8,6 +8,7 @@ const leer: CoverStatus = {};
 
 /** Neuer Eintrag in einer Liste; nach dem Hinzufügen wird das Feld geleert. */
 export function NeuerEintrag({ kategorie, mitArtikel }: { kategorie: string; mitArtikel: boolean }) {
+  const mitSchlitzen = kategorie === "entwaesserung";
   const [status, aktion, laeuft] = useActionState(auswahlSichern, leer);
   const [bezeichnung, setBezeichnung] = useState("");
   const [reihenfolge, setReihenfolge] = useState("");
@@ -38,6 +39,12 @@ export function NeuerEintrag({ kategorie, mitArtikel }: { kategorie: string; mit
         Reihenfolge
         <input name="reihenfolge" inputMode="numeric" value={reihenfolge} onChange={(e) => setReihenfolge(e.target.value)} className="w-20" />
       </label>
+      {mitSchlitzen && (
+        <label className="flex items-center gap-1 text-sm" title="Laufprofil unten bekommt seitliche Wasserschlitze">
+          <input type="checkbox" name="wasserschlitze" value="1" />
+          Wasserschlitze
+        </label>
+      )}
       <button type="submit" disabled={laeuft}>Hinzufügen</button>
       <Status s={status} />
     </form>
@@ -49,7 +56,7 @@ export function Eintrag({
   e,
   mitArtikel,
 }: {
-  e: { id: string; kategorie: string; bezeichnung: string; artikel: { id: string; nummer: string; bezeichnung: string } | null; reihenfolge: number; aktiv: boolean; standard: boolean };
+  e: { id: string; kategorie: string; bezeichnung: string; artikel: { id: string; nummer: string; bezeichnung: string } | null; reihenfolge: number; aktiv: boolean; standard: boolean; wasserschlitze: boolean };
   mitArtikel: boolean;
 }) {
   const [status, aktion, laeuft] = useActionState(auswahlSichern, leer);
@@ -60,6 +67,7 @@ export function Eintrag({
   // ein anderer Eintrag wurde Standard: Anzeige nachführen
   useEffect(() => setStandard(e.standard), [e.standard]);
   const [nummer, setNummer] = useState(e.artikel?.nummer ?? "");
+  const [schlitze, setSchlitze] = useState(e.wasserschlitze);
   return (
     <form action={aktion} className="flex flex-wrap items-center gap-2 py-1">
       <input type="hidden" name="id" value={e.id} />
@@ -79,6 +87,12 @@ export function Eintrag({
         <input type="checkbox" name="standard" value="1" checked={standard} onChange={(x) => setStandard(x.target.checked)} />
         Standard
       </label>
+      {e.kategorie === "entwaesserung" && (
+        <label className="flex items-center gap-1 text-sm" title="Laufprofil unten bekommt seitliche Wasserschlitze">
+          <input type="checkbox" name="wasserschlitze" value="1" checked={schlitze} onChange={(x) => setSchlitze(x.target.checked)} />
+          Wasserschlitze
+        </label>
+      )}
       <button type="submit" data-neutral disabled={laeuft} className="text-sm">Speichern</button>
       <Status s={status} />
     </form>

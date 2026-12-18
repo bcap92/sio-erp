@@ -138,6 +138,7 @@ export async function auswahlSichern(v: CoverStatus, form: FormData): Promise<Co
     reihenfolge,
     aktiv: id ? form.get("aktiv") === "1" : true,
     standard: form.get("standard") === "1",
+    wasserschlitze: form.get("wasserschlitze") === "1",
   });
   revalidatePath("/cover/auswahl");
   if (!r.ok) return { fehler: r.fehler, werte: werteAus(form), versuch };

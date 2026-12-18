@@ -7,7 +7,7 @@ import { artikelAnlegen } from "../material/artikel";
 import { projektAnlegen } from "../projekte/projekte";
 import { vorgabenEinspielen } from "../material/vorgaben";
 import { anlageLesen, anlageLoeschen, anlageSpeichern, anlagenZuProjekt, systemeFuerAnlage, zusatzArtikelTexte } from "./anlage";
-import { auswahlFuerAnlage, auswahlListe, auswahlSpeichern, auswahlTexte } from "./auswahl";
+import { auswahlFuerAnlage, auswahlListe, auswahlSpeichern, auswahlTexte, entwaesserungMitWasserschlitzen } from "./auswahl";
 import { coverTeilSetzen, systemSpeichern } from "./produktstamm";
 
 function ok<T>(e: { ok: true; wert: T } | { ok: false; fehler: string }): T {
@@ -106,6 +106,11 @@ describe("COVER-Anlage", () => {
         fehler: "Einträge der Liste «Oberfläche» haben keinen Artikel.",
       });
       expect((await auswahlListe(db)).filter((e) => e.kategorie === "oberflaeche").map((e) => e.bezeichnung)).toEqual(["Eloxiert", "RAL 7016"]);
+      // Wasserschlitze nur bei der Entwässerung
+      expect(await auswahlSpeichern(db, admin, { kategorie: "oberflaeche", bezeichnung: "RAL 9010", artikelNummer: "", reihenfolge: 0, aktiv: true, standard: false, wasserschlitze: true })).toEqual({ ok: false, fehler: "Wasserschlitze gibt es nur bei der Entwässerung." });
+      const seitlich = ok(await auswahlSpeichern(db, admin, { kategorie: "entwaesserung", bezeichnung: "seitlich", artikelNummer: "", reihenfolge: 0, aktiv: true, standard: false, wasserschlitze: true })).id;
+      ok(await auswahlSpeichern(db, admin, { kategorie: "entwaesserung", bezeichnung: "keine", artikelNummer: "", reihenfolge: 0, aktiv: true, standard: false }));
+      expect([...(await entwaesserungMitWasserschlitzen(db))]).toEqual([seitlich]);
     });
 
     it("speichert die Ausführung; Auswahl muss zur Liste passen, inaktive nur behalten", async () => {

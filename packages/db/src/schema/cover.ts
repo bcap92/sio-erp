@@ -113,6 +113,8 @@ export const coverAuswahl = pgTable(
     aktiv: boolean("aktiv").notNull().default(true),
     /** Standard der Liste: eine neue Anlage übernimmt ihn (höchstens einer je Kategorie) */
     standard: boolean("standard").notNull().default(false),
+    /** nur Entwässerung: Laufprofil unten bekommt seitliche Wasserschlitze (Bearbeitung C4) */
+    wasserschlitze: boolean("wasserschlitze").notNull().default(false),
     geaendertVon: text("geaendert_von").references(() => user.id, { onDelete: "set null" }),
     geaendertAm: timestamp("geaendert_am", { withTimezone: true }).notNull().defaultNow(),
   },

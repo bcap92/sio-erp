@@ -87,3 +87,16 @@ Knick −20° (Gehrung 100°), Glas 8 mm, Korrektur 0. Front 2500 / 4 Paneele, S
 - GRP: gleiche Formel wie nach innen (2.0 / sin − 4.3 / tan): innen +2.8 (Ci40 +2.77), aussen − innen = 23.5 / tan 100° = −4.1 (Ci40 −4.15).
 - Glasabzug (Ci40-Formel aus CBLSide, Entscheid Burak: Ci40-Formel): −((26.7 − Glas + 2 × Fase 1.2) × tan 10° − (2.0 / cos 10° − 2.0)) = −3.7 mm (Glas wird länger). Ci40 zeigte Front −2.3, Seite −4.3 (Mittel −3.3): Glas 623.55 statt 623.21 bzw. 648.55 statt 648.71.
 - Die Glasstärke kommt aus dem Glastyp der Anlage; ohne Glasstärke bleibt die Ecke mit Hinweis offen.
+
+## Bearbeitungen (C4, Stand 18.12.2026)
+
+Quelle: Job-Dateien (Emmegi) von R1 und R2, Zeilen «M;… - Bearbeitung» mit Lage X ab Profilanfang.
+
+**Wasserschlitze seitlich** (Laufprofil unten LPB2, alle 12 Profile): erster und letzter Schlitz 140 mm ab
+Profilende, dazwischen gleichmässig. Anzahl Abstände = aufgerundet (Länge − 280) / grösster Abstand. Die
+Referenz verlangt einen grössten Abstand von 765.7 bis 839.9 mm (6405 mm → 8 Abstände, 6160 mm → 8 Abstände);
+vorläufig 800 mm. Ci40-Code (CBLSide.WaterSlots) rechnet gleich: `round((L − Start − Start) / Abstand + 0.5)`.
+Test: `packages/cover/src/anlage/bearbeitungen.test.ts` gegen `referenz/wasserschlitze.ts` (auf 0.1 mm).
+
+Noch ohne Regel (offene Frage 46): Montagelöcher (MoLo), Module/Alu-Module, Scharnierverschlussbohrung,
+Öffnung-Anschlag, Leitteil, Stopper, Eckwinkel, Niete Eckverbindung, Ausschnitte, Führungsprofil.

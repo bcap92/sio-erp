@@ -1,0 +1,1 @@
+ALTER TABLE "cover_auswahl" ADD COLUMN "wasserschlitze" boolean DEFAULT false NOT NULL;
