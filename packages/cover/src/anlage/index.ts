@@ -101,8 +101,10 @@ export interface AnlageRegeln {
   grpUeberstand: number;
   /** Luft je Ende der Anlage (erste Seite links, letzte Seite rechts) in Zehntelmillimetern (Vorgabe cover.luft_wandende) */
   luftWandende: number;
-  /** Abzug je Seite an einer 90°-Ecke nach innen in Zehntelmillimetern (Vorgabe cover.abzug_ecke_90) */
-  abzugEcke90: number;
+  /** Eckmass für den Glasabzug an einer Ecke nach innen, Zehntelmillimeter (Vorgabe cover.abzug_ecke_mass, 267) */
+  abzugEckeMass: number;
+  /** Glasabstand an der Ecke, Zehntelmillimeter (Vorgabe cover.ecke_glasabstand, 20); auch für das GRP-Ende */
+  eckeGlasabstand: number;
 }
 
 /**
@@ -131,7 +133,17 @@ export function aufteilLaenge(laenge: number, anzahlPaneele: number, korrekturJe
 }
 
 type GlasSeite = Pick<SeiteEingabe, "laenge" | "korrekturJeStoss" | "paneele" | "winkelNaechste">;
-type GlasRegeln = Pick<AnlageRegeln, "korrekturJeStoss" | "grpUeberstand" | "luftWandende" | "abzugEcke90">;
+type GlasRegeln = Pick<AnlageRegeln, "korrekturJeStoss" | "grpUeberstand" | "luftWandende" | "abzugEckeMass" | "eckeGlasabstand">;
+
+/**
+ * Glasabzug je Seite an einer Ecke nach innen (Ci40-Regel, Burak 18.12.2026): Gehrung G = (180° − Knick) / 2,
+ * Abzug = Eckmass / tan(G) + Glasabstand / sin(G) − Glasabstand. 90° → 27.5 (R2). null = Ecke nach aussen oder gerade.
+ */
+export function eckAbzug(knick: number, regeln: Pick<AnlageRegeln, "abzugEckeMass" | "eckeGlasabstand">): number | null {
+  if (!(knick > 0 && knick < 1800)) return null;
+  const g = ((1800 - knick) / 20) * (Math.PI / 180);
+  return Math.round(regeln.abzugEckeMass / Math.tan(g) + regeln.eckeGlasabstand / Math.sin(g) - regeln.eckeGlasabstand);
+}
 
 /** Knick an den beiden Enden einer Seite; null = Ende der Anlage (Wand oder frei). */
 function knickeAnEnden(seiten: readonly GlasSeite[], i: number): [number | null, number | null] {
@@ -140,17 +152,17 @@ function knickeAnEnden(seiten: readonly GlasSeite[], i: number): [number | null,
 
 /**
  * Abzug an den Enden einer Seite vor dem Aufteilen (Burak 18.12.2026): am Ende der Anlage die Luft am Wandende,
- * an einer 90°-Ecke nach innen der Eckabzug. Andere Knicke haben noch keine Regel (kein Abzug, siehe eckenOhneRegel).
+ * an einer Ecke nach innen der Eckabzug (eckAbzug). Ecken nach aussen haben noch keine Regel (kein Abzug, siehe eckenOhneRegel).
  */
 export function seiteAbzugEnden(seiten: readonly GlasSeite[], i: number, regeln: GlasRegeln): number {
-  return knickeAnEnden(seiten, i).reduce<number>((summe, k) => summe + (k === null ? regeln.luftWandende : k === 900 ? regeln.abzugEcke90 : 0), 0);
+  return knickeAnEnden(seiten, i).reduce<number>((summe, k) => summe + (k === null ? regeln.luftWandende : (eckAbzug(k, regeln) ?? 0)), 0);
 }
 
 /** Hinweise zu Ecken, für die es noch keine Regel gibt (Glasbreite dort zu gross, offene Frage 44). */
 export function eckenOhneRegel(seiten: readonly GlasSeite[]): string[] {
   return seiten.slice(0, -1).flatMap((s, i) =>
-    s.winkelNaechste !== null && s.winkelNaechste !== 900
-      ? [`Ecke Seite ${i + 1}/${i + 2} (Knick ${s.winkelNaechste / 10}°): Glasabzug noch ohne Regel, Glas wird zu breit gerechnet (offene Frage 44).`]
+    s.winkelNaechste !== null && s.winkelNaechste !== 0 && !(s.winkelNaechste > 0 && s.winkelNaechste < 1800)
+      ? [`Ecke Seite ${i + 1}/${i + 2} (Knick ${s.winkelNaechste / 10}°): Ecke nach aussen, Glasabzug noch ohne Regel, Glas wird zu breit gerechnet (offene Frage 44).`]
       : [],
   );
 }

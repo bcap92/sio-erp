@@ -1,4 +1,4 @@
-import { GRP_SCHNITT_TIEFE, GRP_ECKE_GLASABSTAND, GRP_ECKE_RUECKMASS, GRP_FLUEGEL_NACHBAR_UEBERSTAND, GRP_FLUEGEL_UEBERSTAND, GRP_FLUEGEL_WINKEL, ABZUG_ECKE_90, ABZUG_ELEMENT_HOEHE, ABZUG_GLAS_HOEHE, GLAS_RUNDUNG, type GlasRegeln, GRP_UEBERSTAND, LUFT_WANDENDE, KORREKTUR_JE_STOSS, PANEEL_MAX_BREITE, anlageAusJson, leereAusfuehrung, zusatzArtikelIds, anlageKurztext, anlagePruefen, type AnlageEingabe, type AnlageRegeln } from "@sio/cover";
+import { GRP_SCHNITT_TIEFE, GRP_ECKE_RUECKMASS, GRP_FLUEGEL_NACHBAR_UEBERSTAND, GRP_FLUEGEL_UEBERSTAND, GRP_FLUEGEL_WINKEL, ABZUG_ECKE_MASS, ECKE_GLASABSTAND, ABZUG_ELEMENT_HOEHE, ABZUG_GLAS_HOEHE, GLAS_RUNDUNG, type GlasRegeln, GRP_UEBERSTAND, LUFT_WANDENDE, KORREKTUR_JE_STOSS, PANEEL_MAX_BREITE, anlageAusJson, leereAusfuehrung, zusatzArtikelIds, anlageKurztext, anlagePruefen, type AnlageEingabe, type AnlageRegeln } from "@sio/cover";
 import { coverAnlage, coverSystem, coverSystemGlas, coverTeil, protokoll, type Db } from "@sio/db";
 import { darf } from "@sio/rechte";
 import { and, asc, eq, inArray } from "drizzle-orm";
@@ -63,12 +63,19 @@ export async function anlageRegeln(db: Db): Promise<{ ok: true; regeln: AnlageRe
   if (luft === null || luft < 0) return { ok: false, fehlt: "Luft am Wandende" };
   let ecke: number | null;
   try {
-    ecke = await vorgabeMassLesen(db, ABZUG_ECKE_90);
+    ecke = await vorgabeMassLesen(db, ABZUG_ECKE_MASS);
   } catch {
     ecke = null;
   }
-  if (ecke === null || ecke < 0) return { ok: false, fehlt: "Abzug Glas an 90°-Ecke" };
-  return { ok: true, regeln: { paneelMaxBreite: max, korrekturJeStoss: korrektur, grpUeberstand: ueberstand, luftWandende: luft, abzugEcke90: ecke } };
+  if (ecke === null || ecke < 0) return { ok: false, fehlt: "Eckmass Glasabzug" };
+  let glasabstand: number | null;
+  try {
+    glasabstand = await vorgabeMassLesen(db, ECKE_GLASABSTAND);
+  } catch {
+    glasabstand = null;
+  }
+  if (glasabstand === null || glasabstand < 0) return { ok: false, fehlt: "Glasabstand an der Ecke" };
+  return { ok: true, regeln: { paneelMaxBreite: max, korrekturJeStoss: korrektur, grpUeberstand: ueberstand, luftWandende: luft, abzugEckeMass: ecke, eckeGlasabstand: glasabstand } };
 }
 
 /** Regeln für Glas- und GRP-Masse (Aufteilung plus Rundung Glas bestellt); fehlende Vorgabe wird gemeldet. */
@@ -98,8 +105,6 @@ export async function glasRegeln(db: Db): Promise<{ ok: true; regeln: GlasRegeln
   if (fluegel === null) return { ok: false, fehlt: "Überstand GRP am Flügel" };
   const nachbar = await lesen(GRP_FLUEGEL_NACHBAR_UEBERSTAND);
   if (nachbar === null) return { ok: false, fehlt: "Überstand GRP am Nachbarn des Flügels" };
-  const eckeAbstand = await lesen(GRP_ECKE_GLASABSTAND);
-  if (eckeAbstand === null) return { ok: false, fehlt: "GRP an der Ecke: Glasabstand" };
   const eckeRueck = await lesen(GRP_ECKE_RUECKMASS);
   if (eckeRueck === null) return { ok: false, fehlt: "GRP an der Ecke: Rückmass" };
   let winkel: number | null;
@@ -113,7 +118,7 @@ export async function glasRegeln(db: Db): Promise<{ ok: true; regeln: GlasRegeln
   if (tiefe === null) return { ok: false, fehlt: "GRP: Tiefe am Gehrungsschnitt" };
   return {
     ok: true,
-    regeln: { ...r.regeln, glasRundung: rundung, abzugElementHoehe: element, abzugGlasHoehe: glas, grpFluegelWinkel: winkel, grpFluegelUeberstand: fluegel, grpFluegelNachbarUeberstand: nachbar, grpEckeGlasabstand: eckeAbstand, grpEckeRueckmass: eckeRueck, grpSchnittTiefe: tiefe },
+    regeln: { ...r.regeln, glasRundung: rundung, abzugElementHoehe: element, abzugGlasHoehe: glas, grpFluegelWinkel: winkel, grpFluegelUeberstand: fluegel, grpFluegelNachbarUeberstand: nachbar, grpEckeRueckmass: eckeRueck, grpSchnittTiefe: tiefe },
   };
 }
 

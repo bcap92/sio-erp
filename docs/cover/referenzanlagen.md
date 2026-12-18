@@ -60,7 +60,7 @@ V1, V2: gerade Front mit 9 Paneelen, Öffnungsflügel links bzw. rechts. Glas 8 
 
 ## Glas und GRP (Stand 18.12.2026, Entscheide Burak)
 - Glasbreite = (Seite − 1.5 Luft je Wandende − 27.5 je 90°-Ecke − 0.3 je Elementstoss − Paneele × 2 × 1.0 Überstand GRP) / Paneele.
-  Trifft R2 (alle 10 Seiten) auf 0.1 mm. Vorgaben cover.luft_wandende, cover.abzug_ecke_90, cover.korrektur_je_stoss, cover.grp_ueberstand.
+  Trifft R2 (alle 10 Seiten) auf 0.1 mm. Vorgaben cover.luft_wandende, cover.abzug_ecke_mass + cover.ecke_glasabstand (vorher cover.abzug_ecke_90), cover.korrektur_je_stoss, cover.grp_ueberstand.
 - Glas bestellt: ganze mm, ab ,7 aufgerundet (cover.glas_rundung); trifft R1 und R2.
 - GRP = Glas + 2.0 bei normalen Paneelen (Glas-XML R2). Am Öffnungsflügel (Schnitt 95°), am Nachbarn (85°) und an der Ecke
   (Gehrung 45°) weicht das GRP ab: Regel offen (Frage 44).
@@ -71,6 +71,7 @@ V1, V2: gerade Front mit 9 Paneelen, Öffnungsflügel links bzw. rechts. Glas 8 
 Ci40-Regel (Ecke, Gehrung unter 90°), nachgerechnet mit Ci40-Eigenschaften GRP 2:
 - Gehrung = (180° − Knick) / 2
 - Ende innen über Glaskante = Glasabstand 2.0 / sin(Gehrung) − Rückmass 4.3 / tan(Gehrung)
+- Glasabzug je Seite (Entscheid Burak: Ci40-Formel) = Eckmass 26.7 / tan(Gehrung) + 2.0 / sin(Gehrung) − 2.0; 90° = 27.5 (R2 exakt), 57.5° = 17.4 (R1 Ci40: Seitenteil 15.9, Front 18.1)
 - Länge aussen = innen + Tiefe 23.5 / tan(Gehrung)
 
 | Anlage | Gehrung | Glas | innen Ci40 / neu | aussen Ci40 / neu |

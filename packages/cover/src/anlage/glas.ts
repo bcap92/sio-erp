@@ -20,8 +20,7 @@ export interface GlasRegeln extends AnlageRegeln {
   /** Überstand GRP am Flügel bzw. Nachbarn zur schrägen Fuge, Zehntelmillimeter */
   grpFluegelUeberstand: number;
   grpFluegelNachbarUeberstand: number;
-  /** GRP an der Ecke: Glasabstand und Rückmass, Zehntelmillimeter (Vorgaben cover.grp_ecke_glasabstand 20, cover.grp_ecke_rueckmass 43) */
-  grpEckeGlasabstand: number;
+  /** GRP an der Ecke: Rückmass, Zehntelmillimeter (Vorgabe cover.grp_ecke_rueckmass 43); Glasabstand aus AnlageRegeln */
   grpEckeRueckmass: number;
   /** Tiefe des GRP am Gehrungsschnitt, Zehntelmillimeter (Vorgabe cover.grp_schnitt_tiefe, 235) */
   grpSchnittTiefe: number;
@@ -80,11 +79,11 @@ export function grpAussenLaenge(innen: number, links: GrpEnde, rechts: GrpEnde, 
  * Überstand innen über die Glaskante = Glasabstand / sin(Gehrung) − Rückmass / tan(Gehrung), auf 0.1 mm.
  * Ecke nach aussen oder gerade: null (noch ohne Regel).
  */
-export function grpEckeEnde(knick: number, regeln: Pick<GlasRegeln, "grpEckeGlasabstand" | "grpEckeRueckmass">): GrpEnde | null {
+export function grpEckeEnde(knick: number, regeln: Pick<GlasRegeln, "eckeGlasabstand" | "grpEckeRueckmass">): GrpEnde | null {
   if (!(knick > 0 && knick < 1800)) return null;
   const winkel = (1800 - knick) / 2;
   const w = (winkel / 10) * (Math.PI / 180);
-  return { winkel: Math.round(winkel), ueberstand: Math.round(regeln.grpEckeGlasabstand / Math.sin(w) - regeln.grpEckeRueckmass / Math.tan(w)) };
+  return { winkel: Math.round(winkel), ueberstand: Math.round(regeln.eckeGlasabstand / Math.sin(w) - regeln.grpEckeRueckmass / Math.tan(w)) };
 }
 
 export function anlageGlas(a: AnlageEingabe, regeln: GlasRegeln): SeiteGlas[] {
