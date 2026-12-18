@@ -218,6 +218,13 @@
       "when": 1797606747057,
       "tag": "0030_cover_verschluss_bearbeitungen",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1797607904286,
+      "tag": "0031_cover_glasbestellung",
+      "breakpoints": true
     }
   ]
 }

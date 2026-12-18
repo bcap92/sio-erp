@@ -24,6 +24,7 @@ function links(rollen: readonly Rolle[], b: Bereich): { href: string; text: stri
         ? [
             { href: "/material/bestellvorschlag", text: "Bestellvorschlag" },
             { href: "/material/bestellungen", text: "Bestellungen" },
+            { href: "/cover/glasbestellungen", text: "Glasbestellungen" },
             { href: "/material/inventur", text: "Inventur" },
           ]
         : []),
