@@ -61,7 +61,7 @@ describe("Abweichung je Seite", () => {
       seiten: [{ laenge: 5000, winkelNaechste: null, wandLinks: null, wandRechts: null, wandabstand: null, korrekturJeStoss: null, aufteilung: "anzahl" as const, entwaesserung: ID, paneele: [p] }],
     };
     expect(anlageAuswahlIds(a).map((x) => x.titel)).toEqual(["Anordnung LP unten", "Seite 1, Entwässerung"]);
-    const R = { paneelMaxBreite: 8000, korrekturJeStoss: 0, grpUeberstand: 0, luftWandende: 0, abzugEckeMass: 0, eckeGlasabstand: 0 };
+    const R = { paneelMaxBreite: 8000, korrekturJeStoss: 0, grpUeberstand: 0, luftWandende: 0, abzugEckeMass: 0, eckeGlasabstand: 0, glasFase: 12 };
     expect(anlagePruefen(a, R)).toEqual([]);
     const falsch = { ...a, seiten: [{ ...a.seiten[0]!, anordnungUnten: "x" }] };
     expect(anlagePruefen(falsch, R)).toEqual(["Seite 1: Anordnung LP unten: Auswahl ungültig."]);
@@ -72,7 +72,7 @@ describe("Abweichung je Seite", () => {
 describe("Paneel-Details", () => {
   it("prüft Auswahlen und Masse je Paneel, Drehpunkt nur beim Flügel", async () => {
     const { anlageAuswahlIds, anlagePruefen } = await import("./index");
-    const R = { paneelMaxBreite: 8000, korrekturJeStoss: 0, grpUeberstand: 0, luftWandende: 0, abzugEckeMass: 0, eckeGlasabstand: 0 };
+    const R = { paneelMaxBreite: 8000, korrekturJeStoss: 0, grpUeberstand: 0, luftWandende: 0, abzugEckeMass: 0, eckeGlasabstand: 0, glasFase: 12 };
     const seite = (paneele: unknown[]) => ({
       hoehe: 1000,
       ausfuehrung: leereAusfuehrung(),

@@ -63,6 +63,14 @@ export const COVER_VORGABEN: Ci40Vorgabewert[] = [
     wert: "26.7",
   },
   {
+    schluessel: "cover.glas_fase",
+    bezeichnung: "Fasenbreite Glas (für den Glasabzug an Ecken nach aussen)",
+    bereich: "cover_technik",
+    einheit: "mm",
+    herkunft: "Ci40-Vorgabe 9 «Fasenbreite Glas»; Burak 18.12.2026 (Ci40-Formel für Ecken)",
+    wert: "1.2",
+  },
+  {
     schluessel: "cover.glas_rundung",
     bezeichnung: "Glas bestellt: ab diesem Nachkommawert auf ganze mm aufrunden, sonst abrunden",
     bereich: "cover_technik",
@@ -157,6 +165,9 @@ export const GLAS_RUNDUNG = "cover.glas_rundung";
 
 /** Schlüssel der Vorgabe «Eckmass Glasabzug» (Ecke nach innen, je Seite, siehe eckAbzug). */
 export const ABZUG_ECKE_MASS = "cover.abzug_ecke_mass";
+
+/** Schlüssel der Vorgabe «Fasenbreite Glas» (Glasabzug an Ecken nach aussen). */
+export const GLAS_FASE = "cover.glas_fase";
 
 /** Schlüssel der Vorgabe «Luft am Wandende» (je Ende einer Anlage, nicht an Ecken). */
 export const LUFT_WANDENDE = "cover.luft_wandende";

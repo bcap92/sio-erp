@@ -312,7 +312,7 @@ export function AnlageFormular({
   projektId,
   systeme,
   start,
-  regeln,
+  regeln: regelnBasis,
   auswahl: optionen,
   artikel = {},
   glasRegeln = null,
@@ -380,6 +380,10 @@ export function AnlageFormular({
     [system, glastypId],
   );
 
+  // Glasstärke des gewählten Glastyps gehört zu den Regeln (Glasabzug an Ecken nach aussen)
+  const regeln = useMemo(() => ({ ...regelnBasis, glasstaerke: masse.glasstaerke }), [regelnBasis, masse.glasstaerke]);
+  const glasRegelnMitGlas = useMemo(() => (glasRegeln ? { ...glasRegeln, glasstaerke: masse.glasstaerke } : null), [glasRegeln, masse.glasstaerke]);
+
   const seiteAendern = (i: number, f: (s: SeiteText) => SeiteText) =>
     setSeiten((alt) => {
       const neu = alt.map((s, j) => (j === i ? f(s) : s));
@@ -394,13 +398,13 @@ export function AnlageFormular({
   };
 
   const glas = useMemo(() => {
-    if (!glasRegeln) return null;
+    if (!glasRegelnMitGlas) return null;
     try {
-      return anlageGlas(eingabe, glasRegeln);
+      return anlageGlas(eingabe, glasRegelnMitGlas);
     } catch {
       return null;
     }
-  }, [eingabe, glasRegeln]);
+  }, [eingabe, glasRegelnMitGlas]);
 
   const si = auswahl ? auswahl.seite - 1 : -1;
   const seite = si >= 0 ? seiten[si] : undefined;
@@ -505,7 +509,7 @@ export function AnlageFormular({
                 {`${seiten.length} ${seiten.length === 1 ? "Seite" : "Seiten"}, ${seiten.reduce((n, s) => n + s.paneele.length, 0)} Paneele. Seite oder Paneel in der Struktur oder im 3D anklicken, um es zu bearbeiten.`}
               </p>
               <p className="text-xs text-neutral-500">{`Automatische Aufteilung: Glas höchstens ${mmText(regeln.paneelMaxBreite)} breit; je Elementstoss werden ${mmText(regeln.korrekturJeStoss)}, je Paneel 2 × ${mmText(regeln.grpUeberstand)} Überstand GRP, je Ende der Anlage ${mmText(regeln.luftWandende)} Luft und je Ecke der Eckabzug (90°: ${mmText(eckAbzug(900, regeln) ?? 0)}) abgezogen (Vorgabewerte).`}</p>
-              {eckenOhneRegel(eingabe.seiten).map((h) => (
+              {eckenOhneRegel(eingabe.seiten, regeln).map((h) => (
                 <p key={h} className="text-xs text-amber-700" data-ecke-offen>
                   {h}
                 </p>

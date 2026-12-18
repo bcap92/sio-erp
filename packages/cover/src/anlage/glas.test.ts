@@ -3,7 +3,7 @@ import { anlageGlas, anlageHoehen, glasBestellt, grpAussenLaenge, grpEckeEnde, t
 import { leereAusfuehrung } from "./ausfuehrung";
 import type { AnlageEingabe, PaneelEingabe } from "./index";
 
-const R: GlasRegeln = { paneelMaxBreite: 8000, korrekturJeStoss: 3, grpUeberstand: 10, luftWandende: 15, abzugEckeMass: 267, eckeGlasabstand: 20, glasRundung: 7, abzugElementHoehe: 80, abzugGlasHoehe: 350, grpFluegelWinkel: 950, grpFluegelUeberstand: 17, grpFluegelNachbarUeberstand: 3, grpEckeRueckmass: 43, grpSchnittTiefe: 235 };
+const R: GlasRegeln = { paneelMaxBreite: 8000, korrekturJeStoss: 3, grpUeberstand: 10, luftWandende: 15, abzugEckeMass: 267, eckeGlasabstand: 20, glasFase: 12, glasRundung: 7, abzugElementHoehe: 80, abzugGlasHoehe: 350, grpFluegelWinkel: 950, grpFluegelUeberstand: 17, grpFluegelNachbarUeberstand: 3, grpEckeRueckmass: 43, grpSchnittTiefe: 235 };
 const fest: PaneelEingabe = { bewegung: "fest", fixBreite: null, fluegel: false, oeffnet: null };
 const fluegel: PaneelEingabe = { bewegung: "links", fixBreite: null, fluegel: true, oeffnet: "innen" };
 const seite = (laenge: number, paneele: PaneelEingabe[], winkelNaechste: number | null) => ({

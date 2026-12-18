@@ -4,7 +4,8 @@ import { Karte } from "@/components/ui";
 const mm = (v: number | null) => (v === null ? "–" : eigenschaftText("mm", v));
 
 /** Glas- und GRP-Masse je Paneel (C3, bestätigte Regeln, Referenzanlagen R1/R2). */
-export function GlasKarte({ eingabe, regeln }: { eingabe: AnlageEingabe; regeln: { ok: true; regeln: GlasRegeln } | { ok: false; fehlt: string } }) {
+export function GlasKarte({ eingabe, regeln: geladen, glasstaerke }: { eingabe: AnlageEingabe; regeln: { ok: true; regeln: GlasRegeln } | { ok: false; fehlt: string }; glasstaerke: number | null }) {
+  const regeln = geladen.ok ? { ok: true as const, regeln: { ...geladen.regeln, glasstaerke } } : geladen;
   if (!regeln.ok) {
     return (
       <Karte titel="Glas und GRP (vorläufig)">
@@ -14,7 +15,7 @@ export function GlasKarte({ eingabe, regeln }: { eingabe: AnlageEingabe; regeln:
   }
   const glas = anlageGlas(eingabe, regeln.regeln);
   const h = anlageHoehen(eingabe.hoehe, regeln.regeln);
-  const offen = [...eckenOhneRegel(eingabe.seiten), ...glas.flatMap((s, i) => s.offen.map((o) => `Seite ${i + 1}, ${o}`))];
+  const offen = [...eckenOhneRegel(eingabe.seiten, regeln.regeln), ...glas.flatMap((s, i) => s.offen.map((o) => `Seite ${i + 1}, ${o}`))];
   return (
     <Karte titel="Glas und GRP (vorläufig)">
       <p className="mb-3 text-sm" data-hoehen>{`Höhe ${mm(eingabe.hoehe)} mm · Element ${mm(h.element)} mm · Glas ${mm(h.glas)} mm`}</p>
