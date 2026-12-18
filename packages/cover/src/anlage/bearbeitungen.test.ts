@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { REFERENZ_WASSERSCHLITZE } from "../referenz/wasserschlitze";
-import { anlageBearbeitungen, anlageModule, fluegelBeschlaege, paneelGlasKanten, wasserschlitzLagen, wasserschlitzLagenTeile } from "./bearbeitungen";
+import { anlageBearbeitungen, anlageModule, eckBearbeitungen, fluegelBeschlaege, paneelGlasKanten, wasserschlitzLagen, wasserschlitzLagenTeile } from "./bearbeitungen";
 import { leereAusfuehrung, type AnlageEingabe } from "./index";
 
 const R = { start: 1400, abstandMax: 8000, abstandStoss: 1400 };
@@ -184,5 +184,18 @@ describe("Module bei Schiebepaneelen und am Öffnungsflügel (Burak 18.12.2026, 
     const a: AnlageEingabe = { hoehe: 20000, seiten: [seite(63040, [...rechts(8), p("rechts", true)])], ausfuehrung: af };
     const b = anlageBearbeitungen(a, { unten: 410, oben: 410 }, null, () => false, { regeln, modul: M })[0]!;
     expect(b.offen.join()).toMatch(/Scharnierverschluss und Anschlag fehlen/);
+  });
+
+  it("Eckwinkel und Niete nur an 90°-Ecken (R2 L1: 53.1 / 13.0 ab Ecke, oben und unten; R1 65° ohne)", () => {
+    const E = { eckwinkelAbstand: 531, ecknieteAbstand: 130 };
+    const l1: AnlageEingabe = { hoehe: 20000, seiten: [seite(16250, [p("links", true), ...links(2)], 900), seite(62050, [...rechts(8), p("rechts", true)])], ausfuehrung: af };
+    const [s, f] = anlageBearbeitungen(l1, { unten: 410, oben: 410 }, null, () => false, null, E);
+    expect(art(s!.oben, "eckwinkel")).toEqual([15719]);
+    expect(art(s!.unten, "eckniete")).toEqual([16120]);
+    expect(art(f!.oben, "eckwinkel")).toEqual([531]);
+    expect(art(f!.unten, "eckniete")).toEqual([130]);
+    const r1: AnlageEingabe = { ...l1, seiten: [{ ...l1.seiten[0]!, winkelNaechste: 650 }, l1.seiten[1]!] };
+    expect(eckBearbeitungen(r1, 0, E)).toEqual([]);
+    expect(eckBearbeitungen(r1, 1, E)).toEqual([]);
   });
 });

@@ -1,4 +1,4 @@
-import { anlageBearbeitungen, BEARBEITUNG_TEXT, eigenschaftText, type AnlageEingabe, type AnlageRegeln, type ModulRegeln, type ProfilBreiten, type ScharnierRegeln, type WasserschlitzRegeln } from "@sio/cover";
+import { anlageBearbeitungen, BEARBEITUNG_TEXT, eigenschaftText, type AnlageEingabe, type AnlageRegeln, type ModulRegeln, type ProfilBreiten, type ScharnierRegeln, type EckRegeln, type WasserschlitzRegeln } from "@sio/cover";
 import { Karte } from "@/components/ui";
 
 const mm = (v: number) => eigenschaftText("mm", v);
@@ -10,15 +10,17 @@ export function BearbeitungenKarte({
   regeln,
   mitWasserschlitzen,
   module,
+  ecken = null,
 }: {
   eingabe: AnlageEingabe;
   breiten: ProfilBreiten;
   regeln: WasserschlitzRegeln | null;
   mitWasserschlitzen: string[];
   module: { regeln: AnlageRegeln; modul: ModulRegeln; scharnier?: ScharnierRegeln | null } | null;
+  ecken?: EckRegeln | null;
 }) {
   const ids = new Set(mitWasserschlitzen);
-  const b = anlageBearbeitungen(eingabe, breiten, regeln, (id) => ids.has(id), module);
+  const b = anlageBearbeitungen(eingabe, breiten, regeln, (id) => ids.has(id), module, ecken);
   const zeilen = b.flatMap((s, i) =>
     (["unten", "oben"] as const).flatMap((lage) => {
       const liste = s[lage];
@@ -71,7 +73,7 @@ export function BearbeitungenKarte({
         </ul>
       )}
       <p className="mt-2 text-xs text-neutral-500">
-        Wasserschlitze: erster und letzter je Start ab Profilende, dazwischen gleichmässig mit höchstens dem grössten Abstand (Vorgaben). Module bei Schiebepaneelen 26 mm nach der Glaskante in Schieberichtung, am Seitenende 200 mm (Ecke) bzw. 130 mm (Wand); Öffnungsflügel am Wandende: Alu-Modul am Drehpunkt, 2. Modul 149 mm daneben (ab 4 Paneelen), Alu-Modul 64.7 mm vor dem Ausschnitt; Montageloch oben 40 mm daneben, unten an der Modulstelle; Bohrungen Scharnierverschluss ab Drehpunkt je 180 mm (eine je 6 Paneele), Öffnungs-Anschlag 90 mm davor, Ausschnitt oben und unten (alles Vorgaben). Bohrbilder der Verschlüsse und Eckbearbeitungen folgen.
+        Wasserschlitze: erster und letzter je Start ab Profilende, dazwischen gleichmässig mit höchstens dem grössten Abstand (Vorgaben). Module bei Schiebepaneelen 26 mm nach der Glaskante in Schieberichtung, am Seitenende 200 mm (Ecke) bzw. 130 mm (Wand); Öffnungsflügel am Wandende: Alu-Modul am Drehpunkt, 2. Modul 149 mm daneben (ab 4 Paneelen), Alu-Modul 64.7 mm vor dem Ausschnitt; Montageloch oben 40 mm daneben, unten an der Modulstelle; Bohrungen Scharnierverschluss ab Drehpunkt je 180 mm (eine je 6 Paneele), Öffnungs-Anschlag 90 mm davor, Ausschnitt oben und unten (alles Vorgaben). an 90°-Ecken Eckwinkel 53.1 mm und Niete 13 mm ab Ecke. Bohrbilder der Verschlüsse folgen.
       </p>
     </Karte>
   );

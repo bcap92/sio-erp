@@ -262,6 +262,22 @@ export const COVER_VORGABEN: Ci40Vorgabewert[] = [
     herkunft: "R1 und R2 90 mm",
     wert: "90",
   },
+  {
+    schluessel: "cover.eckwinkel_abstand",
+    bezeichnung: "90°-Ecke: Eckwinkel im Laufprofil oben und unten ab Profilende an der Ecke",
+    bereich: "cover_technik",
+    einheit: "mm",
+    herkunft: "R2 alle 90°-Ecken 53.1 mm; Burak 18.12.2026 nur an 90°-Ecken",
+    wert: "53.1",
+  },
+  {
+    schluessel: "cover.eckniete_abstand",
+    bezeichnung: "90°-Ecke: Niete zur Eckverbindung ab Profilende an der Ecke",
+    bereich: "cover_technik",
+    einheit: "mm",
+    herkunft: "R2 alle 90°-Ecken 13.0 mm",
+    wert: "13",
+  },
 ];
 
 /** Schlüssel der Vorgaben für Module und Montagelöcher bei Schiebepaneelen. */
@@ -281,6 +297,10 @@ export const MODUL3_ABSTAND_AUSSCHNITT = "cover.modul3_abstand_ausschnitt";
 export const SCHARNIER_BOHRUNG_ABSTAND = "cover.scharnier_bohrung_abstand";
 export const SCHARNIER_PANEELE_JE_BOHRUNG = "cover.scharnier_paneele_je_bohrung";
 export const OEFFNUNG_ANSCHLAG_ABSTAND = "cover.oeffnung_anschlag_abstand";
+
+/** Schlüssel der Vorgaben für Eckwinkel und Niete an 90°-Ecken. */
+export const ECKWINKEL_ABSTAND = "cover.eckwinkel_abstand";
+export const ECKNIETE_ABSTAND = "cover.eckniete_abstand";
 
 /** Schlüssel der Vorgaben für seitliche Wasserschlitze. */
 export const WASSERSCHLITZ_START = "cover.wasserschlitz_start";
