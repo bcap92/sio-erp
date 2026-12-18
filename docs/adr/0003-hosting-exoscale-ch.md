@@ -1,6 +1,6 @@
 # ADR 0003: Hosting bei Exoscale (Schweiz)
 
-Stand: entschieden durch Burak, 16.12.2026
+Stand: entschieden durch Burak, 16.12.2026. **Abgelöst durch ADR 0009 (eigener SIO-Server, 18.12.2026).**
 
 ## Entscheid
 Betrieb bei Exoscale in Schweizer Zonen mit verwalteter PostgreSQL. Umgebungen: Test und Produktion.

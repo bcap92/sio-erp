@@ -6,7 +6,7 @@ Soll-Konzept: https://claude.ai/artifact/FkwvHXigMH8nHDfdVKj5eB
 
 ## Kurzfassung
 - Web-App: TypeScript, Next.js, React, Tailwind + shadcn/ui, PostgreSQL, Drizzle, pg-boss
-- Hosting: Exoscale, Schweizer Zonen, verwaltete PostgreSQL (entschieden 16.12.2026)
+- Betrieb: eigener SIO-Server im Firmennetz, Docker (App + PostgreSQL), Zugang von aussen über gesicherte Freigabe (ADR 0009, entschieden 18.12.2026; ersetzt Exoscale)
 - SIO Agent: .NET-Windows-Dienst im Firmennetz, baut Verbindungen nur nach aussen auf,
   hält Aufträge für 1–2 Produktionstage lokal vor
 - Anmeldung: Büro über Microsoft 365 (Entra ID, MFA); Werkstatt mit RFID-Badge (ohne PIN, Entscheid 17.12.2026); Montage mit eigenem Login
