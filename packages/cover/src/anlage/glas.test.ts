@@ -3,7 +3,7 @@ import { anlageGlas, anlageHoehen, glasBestellt, type GlasRegeln } from "./glas"
 import { leereAusfuehrung } from "./ausfuehrung";
 import type { AnlageEingabe, PaneelEingabe } from "./index";
 
-const R: GlasRegeln = { paneelMaxBreite: 8000, korrekturJeStoss: 3, grpUeberstand: 10, luftWandende: 15, abzugEcke90: 275, glasRundung: 7, abzugElementHoehe: 80, abzugGlasHoehe: 350, grpFluegelWinkel: 950, grpFluegelUeberstand: 17, grpFluegelNachbarUeberstand: 3 };
+const R: GlasRegeln = { paneelMaxBreite: 8000, korrekturJeStoss: 3, grpUeberstand: 10, luftWandende: 15, abzugEcke90: 275, glasRundung: 7, abzugElementHoehe: 80, abzugGlasHoehe: 350, grpFluegelWinkel: 950, grpFluegelUeberstand: 17, grpFluegelNachbarUeberstand: 3, grpEcke90Ueberstand: -15 };
 const fest: PaneelEingabe = { bewegung: "fest", fixBreite: null, fluegel: false, oeffnet: null };
 const fluegel: PaneelEingabe = { bewegung: "links", fixBreite: null, fluegel: true, oeffnet: "innen" };
 const seite = (laenge: number, paneele: PaneelEingabe[], winkelNaechste: number | null) => ({
@@ -53,7 +53,10 @@ describe("anlageGlas", () => {
     const [st, fr] = anlageGlas(a, R);
     expect(st!.paneele!.map((p) => p.bestellt)).toEqual([5300, 5300, 5300]);
     expect(fr!.paneele!.map((p) => p.bestellt)).toEqual(Array(9).fill(6840));
-    expect(st!.paneele![2]!.grp).toBeNull(); // an der Ecke
+    // an der Ecke: 45°, innen 1.5 kürzer (Glas-XML 3L: 529.3 = 529.8 − 1.5 + 1.0; 9R: 683.45)
+    expect(st!.paneele![2]).toMatchObject({ grp: st!.paneele![2]!.breite - 15 + 10, grpRechts: { winkel: 450, ueberstand: -15 } });
+    expect(fr!.paneele![0]).toMatchObject({ grpLinks: { winkel: 450 } });
+    expect(anlageGlas({ ...a, seiten: [{ ...a.seiten[0]!, winkelNaechste: 650 }, a.seiten[1]!] }, R)[0]!.paneele![2]!.grp).toBeNull();
     expect(fr!.paneele![3]!.grp).toBe(fr!.paneele![3]!.breite + 20); // Glas-XML: 685.96 = 683.96 + 2.0
   });
 });

@@ -110,6 +110,14 @@ export const COVER_VORGABEN: Ci40Vorgabewert[] = [
     herkunft: "Burak 18.12.2026 (R2: 0.26, auf 0.1 mm)",
     wert: "0.3",
   },
+  {
+    schluessel: "cover.grp_ecke90_ueberstand",
+    bezeichnung: "GRP an der 90°-Ecke (Gehrung 45°): Ende innen gegenüber der Glaskante, negativ = kürzer",
+    bereich: "cover_technik",
+    einheit: "mm",
+    herkunft: "Burak 18.12.2026 (R2: −1.5 innen; Zeichnung: aussen +20.6, Glas 22.1 kürzer als GRP aussen)",
+    wert: "-1.5",
+  },
 ];
 
 /** Schlüssel der Vorgaben für die Höhen: Element = Höhe − Abzug Element, Glas = Element − Abzug Glas. */
@@ -120,6 +128,9 @@ export const ABZUG_GLAS_HOEHE = "cover.abzug_glas_hoehe";
 export const GRP_FLUEGEL_WINKEL = "cover.grp_fluegel_winkel";
 export const GRP_FLUEGEL_UEBERSTAND = "cover.grp_fluegel_ueberstand";
 export const GRP_FLUEGEL_NACHBAR_UEBERSTAND = "cover.grp_fluegel_nachbar_ueberstand";
+
+/** Schlüssel der Vorgabe «GRP an der 90°-Ecke»: Ende innen gegenüber der Glaskante (negativ = kürzer). */
+export const GRP_ECKE_90_UEBERSTAND = "cover.grp_ecke90_ueberstand";
 
 /** Schlüssel der Vorgabe «Rundungswert Glas bestellt». */
 export const GLAS_RUNDUNG = "cover.glas_rundung";

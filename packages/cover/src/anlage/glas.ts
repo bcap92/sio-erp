@@ -2,7 +2,8 @@
  * Glas- und GRP-Masse je Paneel (C3). Nur Regeln, die Burak bestätigt hat und die die Referenzanlagen R1/R2 treffen:
  * Glasbreite aus der Aufteilung (seiteGlasLaenge), Glas bestellt ganze mm (ab Rundungswert auf-, sonst abrunden),
  * GRP = Glas + Überstand je Ende. Zwischen Öffnungsflügel und Nachbar eine schräge Fuge (R2: 95°/85°, Burak 18.12.2026),
- * auf der Seite gegen die Schieberichtung (links schiebend: rechts). An Ecken: Schnitt noch ohne Regel.
+ * auf der Seite gegen die Schieberichtung (links schiebend: rechts). An der 90°-Ecke Gehrung 45°, innen 1.5 mm kürzer
+ * als das Glas (aussen + 20.6). Andere Ecken: Schnitt noch ohne Regel.
  */
 import { paneelBreiten, seiteGlasLaenge, type AnlageEingabe, type AnlageRegeln } from "./index";
 
@@ -18,6 +19,8 @@ export interface GlasRegeln extends AnlageRegeln {
   /** Überstand GRP am Flügel bzw. Nachbarn zur schrägen Fuge, Zehntelmillimeter */
   grpFluegelUeberstand: number;
   grpFluegelNachbarUeberstand: number;
+  /** GRP-Ende an der 90°-Ecke innen gegenüber der Glaskante, Zehntelmillimeter (Vorgabe cover.grp_ecke90_ueberstand, −15) */
+  grpEcke90Ueberstand: number;
 }
 
 export interface GrpEnde {
@@ -74,9 +77,13 @@ export function anlageGlas(a: AnlageEingabe, regeln: GlasRegeln): SeiteGlas[] {
     const fl: GrpEnde = { winkel: regeln.grpFluegelWinkel, ueberstand: regeln.grpFluegelUeberstand };
     const na: GrpEnde = { winkel: 1800 - regeln.grpFluegelWinkel, ueberstand: regeln.grpFluegelNachbarUeberstand };
     const paneele = b.map((breite, k) => {
-      const ecke = (seite: "links" | "rechts") => (seite === "links" ? k === 0 && i > 0 : k === n - 1 && i < a.seiten.length - 1);
+      // Knick an diesem Ende, wenn es an einer Ecke liegt
+      const ecke = (seite: "links" | "rechts"): number | null =>
+        seite === "links" ? (k === 0 && i > 0 ? a.seiten[i - 1]!.winkelNaechste : null) : k === n - 1 && i < a.seiten.length - 1 ? s.winkelNaechste : null;
       const ende = (seite: "links" | "rechts"): GrpEnde | null => {
-        if (ecke(seite)) return null;
+        const knick = ecke(seite);
+        if (knick === 900) return { winkel: 450, ueberstand: regeln.grpEcke90Ueberstand };
+        if (knick !== null) return null;
         const f = fuge.get(seite === "rechts" ? k : k - 1);
         if (!f) return normal;
         // Flügel ist links der Fuge, wenn er links schiebt
@@ -85,7 +92,7 @@ export function anlageGlas(a: AnlageEingabe, regeln: GlasRegeln): SeiteGlas[] {
       };
       const grpLinks = ende("links");
       const grpRechts = ende("rechts");
-      if (!grpLinks || !grpRechts) offen.push(`Paneel ${k + 1}: GRP-Schnitt an der Ecke noch ohne Regel.`);
+      if (!grpLinks || !grpRechts) offen.push(`Paneel ${k + 1}: GRP-Schnitt an einer Ecke, die nicht 90° hat, noch ohne Regel.`);
       return {
         breite,
         bestellt: glasBestellt(breite, regeln.glasRundung),

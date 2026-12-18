@@ -50,7 +50,7 @@ export function GlasKarte({ eingabe, regeln }: { eingabe: AnlageEingabe; regeln:
         </ul>
       )}
       <p className="mt-2 text-xs text-neutral-500">
-        {`Glas = (Seite − ${mm(regeln.regeln.luftWandende)} Luft je Wandende − ${mm(regeln.regeln.abzugEcke90)} je 90°-Ecke − Korrektur je Stoss − Paneele × 2 × ${mm(regeln.regeln.grpUeberstand)} Überstand GRP) / Paneele. Bestellt ab ${mm(regeln.regeln.glasRundung)} aufgerundet. GRP = Glas + ${mm(regeln.regeln.grpUeberstand)} je Ende; schräge Fuge Flügel/Nachbar ${eigenschaftText("grad", regeln.regeln.grpFluegelWinkel)}° +${mm(regeln.regeln.grpFluegelUeberstand)} / ${eigenschaftText("grad", 1800 - regeln.regeln.grpFluegelWinkel)}° +${mm(regeln.regeln.grpFluegelNachbarUeberstand)}. Element = Höhe − ${mm(regeln.regeln.abzugElementHoehe)}, Glas = Element − ${mm(regeln.regeln.abzugGlasHoehe)}.`}
+        {`Glas = (Seite − ${mm(regeln.regeln.luftWandende)} Luft je Wandende − ${mm(regeln.regeln.abzugEcke90)} je 90°-Ecke − Korrektur je Stoss − Paneele × 2 × ${mm(regeln.regeln.grpUeberstand)} Überstand GRP) / Paneele. Bestellt ab ${mm(regeln.regeln.glasRundung)} aufgerundet. GRP = Glas + ${mm(regeln.regeln.grpUeberstand)} je Ende; schräge Fuge Flügel/Nachbar ${eigenschaftText("grad", regeln.regeln.grpFluegelWinkel)}° +${mm(regeln.regeln.grpFluegelUeberstand)} / ${eigenschaftText("grad", 1800 - regeln.regeln.grpFluegelWinkel)}° +${mm(regeln.regeln.grpFluegelNachbarUeberstand)}; 90°-Ecke 45° ${mm(regeln.regeln.grpEcke90Ueberstand)} (innen). Element = Höhe − ${mm(regeln.regeln.abzugElementHoehe)}, Glas = Element − ${mm(regeln.regeln.abzugGlasHoehe)}.`}
       </p>
     </Karte>
   );
