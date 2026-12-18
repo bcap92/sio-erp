@@ -57,3 +57,12 @@ V1, V2: gerade Front mit 9 Paneelen, Öffnungsflügel links bzw. rechts. Glas 8 
   n · 3 mm und Korrektur bleiben für Ecke + Flügelende beim Seitenteil 26.0 mm, bei der Front 19.96 mm.
   An derselben 90°-Ecke unterscheiden sich die Seiten also um 6.0 mm, gleich viel wie die Abweichung der
   geraden Seiten. Die Ci40-Eckkorrektur bei 45° ergibt 25.3 mm und passt zu keiner Seite genau.
+
+## Glas und GRP (Stand 18.12.2026, Entscheide Burak)
+- Glasbreite = (Seite − 1.5 Luft je Wandende − 27.5 je 90°-Ecke − 0.3 je Elementstoss − Paneele × 2 × 1.0 Überstand GRP) / Paneele.
+  Trifft R2 (alle 10 Seiten) auf 0.1 mm. Vorgaben cover.luft_wandende, cover.abzug_ecke_90, cover.korrektur_je_stoss, cover.grp_ueberstand.
+- Glas bestellt: ganze mm, ab ,7 aufgerundet (cover.glas_rundung); trifft R1 und R2.
+- GRP = Glas + 2.0 bei normalen Paneelen (Glas-XML R2). Am Öffnungsflügel (Schnitt 95°), am Nachbarn (85°) und an der Ecke
+  (Gehrung 45°) weicht das GRP ab: Regel offen (Frage 44).
+- Höhen (Burak 18.12.2026): AVOR gibt die Höhe wie im Ci40-Feld «Höhe» ein; Element = Höhe − 8 (cover.abzug_element_hoehe),
+  Glas = Element − 35 (cover.abzug_glas_hoehe). R1: 2190 → 2182 → 2147; R2 V1: 2246 → 2238 → 2203.

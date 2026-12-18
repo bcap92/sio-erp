@@ -6,13 +6,14 @@ import { Rahmen } from "@/components/rahmen";
 import { Felder, Karte, Seitenkopf } from "@/components/ui";
 import { db } from "@/lib/db";
 import { aktuelleSitzung } from "@/lib/sitzung";
-import { anlageLesen, anlageRegeln, darfAnlageBearbeiten, darfAnlageLesen, systemeFuerAnlage, zusatzArtikelTexte } from "@/module/cover/anlage";
+import { anlageLesen, anlageRegeln, darfAnlageBearbeiten, glasRegeln, darfAnlageLesen, systemeFuerAnlage, zusatzArtikelTexte } from "@/module/cover/anlage";
 import { auswahlFuerAnlage, auswahlTexte } from "@/module/cover/auswahl";
 import { projektLesen } from "@/module/projekte/projekte";
 import { AnlageFormular } from "../../../../cover/anlage-formular";
 import { Anlage3d } from "../../../../cover/anlage-3d";
 import { AnlageSkizze } from "../../../../cover/skizze";
 import { ZuschnittKarte } from "../../../../cover/zuschnitt-karte";
+import { GlasKarte } from "../../../../cover/glas-karte";
 
 export const dynamic = "force-dynamic";
 
@@ -176,8 +177,9 @@ export default async function Anlage({ params }: { params: Promise<{ id: string;
     <Rahmen sitzung={sitzung}>
       <Seitenkopf zurueck={<Link href={`/projekte/${p.id}`}>‹ {p.bezeichnung}</Link>} titel={a.bezeichnung} unter={<span><span className="font-mono">{p.nummer}</span> · {a.kurztext}</span>} />
       {inhalt}
-      <div className="mt-6">
+      <div className="mt-6 flex flex-col gap-6">
         <ZuschnittKarte eingabe={a.eingabe} breiten={breiten} namen={{ unten: "Laufprofil unten", oben: "Laufprofil oben" }} />
+        <GlasKarte eingabe={a.eingabe} regeln={await glasRegeln(db as unknown as Db)} />
       </div>
     </Rahmen>
   );

@@ -416,7 +416,7 @@ export function AnlageFormular({
             {system?.glastypen.map((g) => <option key={g.id} value={g.id}>{g.text}</option>)}
           </select>
         </label>
-        <label className="flex flex-col gap-1 text-sm" title="Lichte Höhe zwischen den Laufprofilen">
+        <label className="flex flex-col gap-1 text-sm" title="Höhe wie im Ci40-Feld «Höhe»; Element- und Glashöhe werden mit Vorgabewerten abgezogen">
           Höhe (mm)
           <input inputMode="decimal" value={hoehe} onChange={(e) => setHoehe(e.target.value)} className="w-28" />
         </label>

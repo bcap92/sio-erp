@@ -1,4 +1,4 @@
-import { ABZUG_ECKE_90, GRP_UEBERSTAND, LUFT_WANDENDE, KORREKTUR_JE_STOSS, PANEEL_MAX_BREITE, anlageAusJson, leereAusfuehrung, zusatzArtikelIds, anlageKurztext, anlagePruefen, type AnlageEingabe, type AnlageRegeln } from "@sio/cover";
+import { ABZUG_ECKE_90, ABZUG_ELEMENT_HOEHE, ABZUG_GLAS_HOEHE, GLAS_RUNDUNG, type GlasRegeln, GRP_UEBERSTAND, LUFT_WANDENDE, KORREKTUR_JE_STOSS, PANEEL_MAX_BREITE, anlageAusJson, leereAusfuehrung, zusatzArtikelIds, anlageKurztext, anlagePruefen, type AnlageEingabe, type AnlageRegeln } from "@sio/cover";
 import { coverAnlage, coverSystem, coverSystemGlas, coverTeil, protokoll, type Db } from "@sio/db";
 import { darf } from "@sio/rechte";
 import { and, asc, eq, inArray } from "drizzle-orm";
@@ -69,6 +69,32 @@ export async function anlageRegeln(db: Db): Promise<{ ok: true; regeln: AnlageRe
   }
   if (ecke === null || ecke < 0) return { ok: false, fehlt: "Abzug Glas an 90°-Ecke" };
   return { ok: true, regeln: { paneelMaxBreite: max, korrekturJeStoss: korrektur, grpUeberstand: ueberstand, luftWandende: luft, abzugEcke90: ecke } };
+}
+
+/** Regeln für Glas- und GRP-Masse (Aufteilung plus Rundung Glas bestellt); fehlende Vorgabe wird gemeldet. */
+export async function glasRegeln(db: Db): Promise<{ ok: true; regeln: GlasRegeln } | { ok: false; fehlt: string }> {
+  const r = await anlageRegeln(db);
+  if (!r.ok) return r;
+  let rundung: number | null;
+  try {
+    rundung = await vorgabeMassLesen(db, GLAS_RUNDUNG);
+  } catch {
+    rundung = null;
+  }
+  if (rundung === null || rundung < 0 || rundung > 10) return { ok: false, fehlt: "Rundungswert Glas bestellt" };
+  const lesen = async (k: string) => {
+    try {
+      const v = await vorgabeMassLesen(db, k);
+      return v === null || v < 0 ? null : v;
+    } catch {
+      return null;
+    }
+  };
+  const element = await lesen(ABZUG_ELEMENT_HOEHE);
+  if (element === null) return { ok: false, fehlt: "Abzug Elementhöhe" };
+  const glas = await lesen(ABZUG_GLAS_HOEHE);
+  if (glas === null) return { ok: false, fehlt: "Abzug Glashöhe" };
+  return { ok: true, regeln: { ...r.regeln, glasRundung: rundung, abzugElementHoehe: element, abzugGlasHoehe: glas } };
 }
 
 export interface AnlageSpeichernEingabe {
