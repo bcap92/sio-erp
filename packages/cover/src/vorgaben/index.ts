@@ -123,8 +123,8 @@ export const COVER_VORGABEN: Ci40Vorgabewert[] = [
     bezeichnung: "GRP: Tiefe am Gehrungsschnitt (Länge aussen = innen + Tiefe / tan Schnittwinkel)",
     bereich: "cover_technik",
     einheit: "mm",
-    herkunft: "Burak 18.12.2026 (90°-Ecke: innen −1.5, aussen +20.6 → 22.1)",
-    wert: "22.1",
+    herkunft: "Burak 18.12.2026: wie Ci40 (R2 L1 Paneel 9R: innen 683.45, aussen 706.95 → 23.5)",
+    wert: "23.5",
   },
 ];
 
