@@ -21,7 +21,7 @@ export interface GlasRegeln extends AnlageRegeln {
   grpFluegelNachbarUeberstand: number;
   /** GRP-Ende an der 90°-Ecke innen gegenüber der Glaskante, Zehntelmillimeter (Vorgabe cover.grp_ecke90_ueberstand, −15) */
   grpEcke90Ueberstand: number;
-  /** Tiefe des GRP am Gehrungsschnitt, Zehntelmillimeter (Vorgabe cover.grp_schnitt_tiefe, 221) */
+  /** Tiefe des GRP am Gehrungsschnitt, Zehntelmillimeter (Vorgabe cover.grp_schnitt_tiefe, 235) */
   grpSchnittTiefe: number;
 }
 
@@ -65,7 +65,7 @@ export function glasBestellt(breite: number, rundung: number): number {
 
 /**
  * GRP-Länge aussen aus der Länge innen: je Ende + Tiefe / tan(Schnittwinkel), auf 0.1 mm gerundet.
- * 90° = gleich lang (Ci40: innen = aussen), 45° = + Tiefe (90°-Ecke: −1.5 innen, +20.6 aussen),
+ * 90° = gleich lang (Ci40: innen = aussen), 45° = + Tiefe (Ci40 R2 L1 9R: innen 683.45, aussen 706.95),
  * über 90° wird es aussen kürzer, unter 90° länger.
  */
 export function grpAussenLaenge(innen: number, links: GrpEnde, rechts: GrpEnde, tiefe: number): number {
