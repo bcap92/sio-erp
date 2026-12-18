@@ -62,7 +62,18 @@ export const COVER_VORGABEN: Ci40Vorgabewert[] = [
     herkunft: "Burak 18.12.2026 (Referenzanlage R2: alle 8 Seiten mit Ecke 27.46–27.51)",
     wert: "27.5",
   },
+  {
+    schluessel: "cover.glas_rundung",
+    bezeichnung: "Glas bestellt: ab diesem Nachkommawert auf ganze mm aufrunden, sonst abrunden",
+    bereich: "cover_technik",
+    einheit: "mm",
+    herkunft: "Ci40-Vorgabe 81; bestätigt durch R1 und R2 (alle Glasbreiten)",
+    wert: "0.7",
+  },
 ];
+
+/** Schlüssel der Vorgabe «Rundungswert Glas bestellt». */
+export const GLAS_RUNDUNG = "cover.glas_rundung";
 
 /** Schlüssel der Vorgabe «Abzug Glas an 90°-Ecke» (je Seite). */
 export const ABZUG_ECKE_90 = "cover.abzug_ecke_90";
