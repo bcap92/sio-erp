@@ -56,7 +56,7 @@ describe("anlageGlas", () => {
     // an der Ecke: 45°, innen 1.5 kürzer (Glas-XML 3L: 529.3 = 529.8 − 1.5 + 1.0; 9R: 683.45)
     expect(st!.paneele![2]).toMatchObject({ grp: st!.paneele![2]!.breite - 15 + 10, grpRechts: { winkel: 450, ueberstand: -15 } });
     expect(fr!.paneele![0]).toMatchObject({ grpLinks: { winkel: 450 } });
-    expect(anlageGlas({ ...a, seiten: [{ ...a.seiten[0]!, winkelNaechste: -900 }, a.seiten[1]!] }, R)[0]!.paneele![2]!.grp).toBeNull();
+    expect(anlageGlas({ ...a, seiten: [{ ...a.seiten[0]!, winkelNaechste: 0 }, a.seiten[1]!] }, R)[0]!.paneele![2]!.grp).toBeNull();
     expect(fr!.paneele![3]!.grp).toBe(fr!.paneele![3]!.breite + 20); // Glas-XML: 685.96 = 683.96 + 2.0
     // aussen: gerade Enden gleich wie innen (Ci40 GRP 2: innen = aussen 685.96), Ecke + 23.5
     expect(fr!.paneele![3]!.grpAussen).toBe(fr!.paneele![3]!.grp);
@@ -76,7 +76,11 @@ describe("anlageGlas", () => {
     expect(grpEckeEnde(900, R)).toEqual({ winkel: 450, ueberstand: -15 });
     expect(grpEckeEnde(650, R)).toEqual({ winkel: 575, ueberstand: -4 }); // 2.0/sin − 4.3/tan = −0.37 (Ci40 −0.39)
     expect(grpEckeEnde(0, R)).toBeNull();
-    expect(grpEckeEnde(-650, R)).toBeNull();
+    // Ecke nach aussen: Ci40 H3 (Knick −20°, Gehrung 100°): Glas 623.21 / 648.71, GRP innen 626.98 / 652.48, aussen 622.83 / 648.33
+    const aussen = grpEckeEnde(-200, R)!;
+    expect(aussen).toEqual({ winkel: 1000, ueberstand: 28 });
+    expect(6232 + 10 + aussen.ueberstand).toBe(6270); // Ci40 626.98
+    expect(grpAussenLaenge(6270, { winkel: 900, ueberstand: 10 }, aussen, 235)).toBe(6229); // Ci40 622.83
     // R1 Seitenteil 9R: Glas 635.63, Ci40 innen 636.24 / aussen 651.22
     const ecke = grpEckeEnde(650, R)!;
     const innen = 6356 + 10 + ecke.ueberstand;

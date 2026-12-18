@@ -4,7 +4,7 @@
  * GRP = Glas + Überstand je Ende. Zwischen Öffnungsflügel und Nachbar eine schräge Fuge (R2: 95°/85°, Burak 18.12.2026),
  * auf der Seite gegen die Schieberichtung (links schiebend: rechts). An einer Ecke nach innen Gehrung (180° − Knick) / 2,
  * Ende innen = Glasabstand / sin(Gehrung) − Rückmass / tan(Gehrung) (Ci40-Regel; R2 45°: −1.5, R1 57.5°: −0.39).
- * Ecken nach aussen: Schnitt noch ohne Regel.
+ * Ecke nach aussen: dieselbe Formel mit Gehrung über 90° (Ci40 H3, Knick −20°: innen +2.77, Formel +2.8).
  */
 import { paneelBreiten, seiteGlasLaenge, type AnlageEingabe, type AnlageRegeln } from "./index";
 
@@ -75,12 +75,12 @@ export function grpAussenLaenge(innen: number, links: GrpEnde, rechts: GrpEnde, 
 }
 
 /**
- * GRP-Ende an einer Ecke nach innen (Knick 0 < k < 180°, Zehntelgrad): Gehrung (180° − Knick) / 2,
+ * GRP-Ende an einer Ecke (Knick ≠ 0, Zehntelgrad, positiv = nach innen): Gehrung (180° − Knick) / 2,
  * Überstand innen über die Glaskante = Glasabstand / sin(Gehrung) − Rückmass / tan(Gehrung), auf 0.1 mm.
- * Ecke nach aussen oder gerade: null (noch ohne Regel).
+ * Gilt nach innen (R1, R2) und nach aussen (Ci40 H3, Knick −20°, Gehrung 100°). Gerade (0): null.
  */
 export function grpEckeEnde(knick: number, regeln: Pick<GlasRegeln, "eckeGlasabstand" | "grpEckeRueckmass">): GrpEnde | null {
-  if (!(knick > 0 && knick < 1800)) return null;
+  if (knick === 0 || !(knick > -1800 && knick < 1800)) return null;
   const winkel = (1800 - knick) / 2;
   const w = (winkel / 10) * (Math.PI / 180);
   return { winkel: Math.round(winkel), ueberstand: Math.round(regeln.eckeGlasabstand / Math.sin(w) - regeln.grpEckeRueckmass / Math.tan(w)) };
@@ -118,7 +118,7 @@ export function anlageGlas(a: AnlageEingabe, regeln: GlasRegeln): SeiteGlas[] {
       };
       const grpLinks = ende("links");
       const grpRechts = ende("rechts");
-      if (!grpLinks || !grpRechts) offen.push(`Paneel ${k + 1}: GRP-Schnitt an einer Ecke nach aussen noch ohne Regel.`);
+      if (!grpLinks || !grpRechts) offen.push(`Paneel ${k + 1}: GRP-Schnitt an dieser Ecke ohne Regel.`);
       const grp = grpLinks && grpRechts ? breite + grpLinks.ueberstand + grpRechts.ueberstand : null;
       return {
         breite,
