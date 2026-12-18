@@ -15,7 +15,7 @@
  * «mit seitlichen Wasserschlitzen» markiert ist.
  * Masse in Zehntelmillimetern, gemessen ab dem linken Ende der Aussenkante des Laufprofils.
  */
-import type { AnlageEingabe } from "./index";
+import { eckAbzug, paneelBreiten, seiteGlasLaenge, stossKorrektur, type AnlageEingabe, type AnlageRegeln } from "./index";
 import { anlageZuschnitt, type ProfilBreiten } from "./profile";
 
 export interface WasserschlitzRegeln {
@@ -27,11 +27,92 @@ export interface WasserschlitzRegeln {
   abstandStoss: number;
 }
 
-export type BearbeitungArt = "wasserschlitz";
+export type BearbeitungArt = "wasserschlitz" | "modul" | "montageloch";
 
 export const BEARBEITUNG_TEXT: Record<BearbeitungArt, string> = {
   wasserschlitz: "Wasserschlitz seitlich",
+  modul: "Modul",
+  montageloch: "Montageloch",
 };
+
+/**
+ * Module und Montagelöcher bei Schiebepaneelen (Burak 18.12.2026, aus R1):
+ * - je Schiebepaneel ein Modul im Laufprofil oben, Abstand «Modul ab Paneelkante» nach der Glaskante in
+ *   Schieberichtung; keines, wenn der Nachbar in Schieberichtung ein Öffnungsflügel ist,
+ * - am Seitenende, von dem die Paneele wegschieben, ein Modul «Modul ab Seitenende» ab dem Ende,
+ * - Montageloch oben «Versatz Montageloch» neben jedem Modul zur Paneelmitte hin, Montageloch unten an der
+ *   Modulstelle (nur wenn in der Ausführung eingeschaltet).
+ * Module am Öffnungsflügel und an festen Paneelen: noch ohne Regel (offene Frage 47).
+ */
+export interface ModulRegeln {
+  /** Vorgabe cover.modul_abstand_kante (26 mm) */
+  abstandKante: number;
+  /** Vorgabe cover.modul_abstand_ende (200 mm) */
+  abstandEnde: number;
+  /** Vorgabe cover.montageloch_versatz (40 mm) */
+  versatzMontageloch: number;
+}
+
+export interface SeiteModule {
+  module: number[];
+  montagelochOben: number[];
+  montagelochUnten: number[];
+  offen: string[];
+}
+
+/** Glaskanten der Paneele einer Seite ab Seitenanfang (aussen): [links, rechts] je Paneel; null = nicht aufteilbar. */
+export function paneelGlasKanten(a: AnlageEingabe, i: number, regeln: AnlageRegeln): [number, number][] | null {
+  const s = a.seiten[i]!;
+  const breiten = paneelBreiten(seiteGlasLaenge(a.seiten, i, regeln), s.paneele);
+  if (!breiten) return null;
+  const vorher = i > 0 ? a.seiten[i - 1]!.winkelNaechste : null;
+  const links = vorher === null ? regeln.luftWandende : (eckAbzug(vorher, regeln) ?? 0);
+  const korr = stossKorrektur(s, regeln);
+  let x = links + regeln.grpUeberstand;
+  return breiten.map((b) => {
+    const k: [number, number] = [x, x + b];
+    x += b + 2 * regeln.grpUeberstand + korr;
+    return k;
+  });
+}
+
+/** Module und Montagelöcher je Seite (Lagen ab Seitenanfang aussen, Zehntelmillimeter). */
+export function anlageModule(a: AnlageEingabe, regeln: AnlageRegeln, m: ModulRegeln): SeiteModule[] {
+  return a.seiten.map((s, i) => {
+    const offen: string[] = [];
+    const kanten = paneelGlasKanten(a, i, regeln);
+    const module: { x: number; richtung: 1 | -1 }[] = [];
+    if (!kanten) return { module: [], montagelochOben: [], montagelochUnten: [], offen: ["Paneele nicht aufteilbar: keine Module gerechnet."] };
+    const p = s.paneele;
+    p.forEach((q, k) => {
+      if (q.fluegel) {
+        offen.push(`Paneel ${k + 1}: Module am Öffnungsflügel noch ohne Regel (offene Frage 47).`);
+        return;
+      }
+      if (q.bewegung === "fest") {
+        offen.push(`Paneel ${k + 1}: Module an festen Paneelen noch ohne Regel (offene Frage 47).`);
+        return;
+      }
+      const rechts = q.bewegung === "rechts";
+      const nachbar = p[rechts ? k + 1 : k - 1];
+      if (nachbar?.fluegel) return;
+      const [l, r] = kanten[k]!;
+      module.push(rechts ? { x: r + m.abstandKante, richtung: -1 } : { x: l - m.abstandKante, richtung: 1 });
+    });
+    // Seitenende, von dem weggeschoben wird
+    if (p.length && p[0]!.bewegung === "rechts" && !p[0]!.fluegel) module.push({ x: m.abstandEnde, richtung: 1 });
+    const letzt = p[p.length - 1];
+    if (letzt && letzt.bewegung === "links" && !letzt.fluegel) module.push({ x: s.laenge - m.abstandEnde, richtung: -1 });
+    module.sort((x, y) => x.x - y.x);
+    const af = a.ausfuehrung;
+    return {
+      module: module.map((x) => x.x),
+      montagelochOben: af.montageloecherOben ? module.map((x) => x.x + x.richtung * m.versatzMontageloch) : [],
+      montagelochUnten: af.montageloecherUnten ? module.map((x) => x.x) : [],
+      offen,
+    };
+  });
+}
 
 export interface ProfilBearbeitung {
   art: BearbeitungArt;
@@ -88,8 +169,10 @@ export function anlageBearbeitungen(
   breiten: ProfilBreiten,
   regeln: WasserschlitzRegeln | null,
   mitWasserschlitzen: (entwaesserungId: string) => boolean,
+  module: { regeln: AnlageRegeln; modul: ModulRegeln } | null = null,
 ): SeiteBearbeitungen[] {
   const zuschnitt = anlageZuschnitt(a, breiten);
+  const mod = module ? anlageModule(a, module.regeln, module.modul) : null;
   return a.seiten.map((s, i) => {
     const offen: string[] = [];
     const unten: ProfilBearbeitung[] = [];
@@ -108,6 +191,17 @@ export function anlageBearbeitungen(
         if (s.entwaesserungNurBeiPaneel) offen.push("«Entwässerung nur wo Paneel» noch ohne Regel (offene Frage 46).");
       }
     }
-    return { unten, oben: [], offen };
+    const oben: ProfilBearbeitung[] = [];
+    const m = mod?.[i];
+    if (m) {
+      for (const x of m.module) oben.push({ art: "modul", x });
+      for (const x of m.montagelochOben) oben.push({ art: "montageloch", x });
+      for (const x of m.montagelochUnten) unten.push({ art: "montageloch", x });
+      offen.push(...m.offen);
+      if (s.anzahlModuleOben != null || s.anzahlMontageloecherOben != null || s.anzahlMontageloecherUnten != null) offen.push("Anzahl Module/Montagelöcher von Hand wird noch nicht berücksichtigt.");
+    } else if (!module) offen.push("Vorgaben für Module fehlen.");
+    unten.sort((x, y) => x.x - y.x);
+    oben.sort((x, y) => x.x - y.x);
+    return { unten, oben, offen };
   });
 }

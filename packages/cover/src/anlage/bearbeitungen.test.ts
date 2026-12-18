@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { REFERENZ_WASSERSCHLITZE } from "../referenz/wasserschlitze";
-import { anlageBearbeitungen, wasserschlitzLagen, wasserschlitzLagenTeile } from "./bearbeitungen";
+import { anlageBearbeitungen, anlageModule, paneelGlasKanten, wasserschlitzLagen, wasserschlitzLagenTeile } from "./bearbeitungen";
 import { leereAusfuehrung, type AnlageEingabe } from "./index";
 
 const R = { start: 1400, abstandMax: 8000, abstandStoss: 1400 };
@@ -60,5 +60,39 @@ describe("anlageBearbeitungen", () => {
     const b = anlageBearbeitungen(anlage(ID), breiten, null, () => true)[0]!;
     expect(b.unten).toEqual([]);
     expect(b.offen[0]).toMatch(/Vorgaben/);
+  });
+});
+
+describe("Module bei Schiebepaneelen (Burak 18.12.2026, R1)", () => {
+  const regeln = { paneelMaxBreite: 8000, korrekturJeStoss: 3, grpUeberstand: 10, luftWandende: 15, abzugEckeMass: 267, eckeGlasabstand: 20, glasFase: 12 };
+  const M = { abstandKante: 260, abstandEnde: 2000, versatzMontageloch: 400 };
+  const p = (bewegung: "links" | "rechts" | "fest", fluegel = false) => ({ bewegung, fixBreite: null, fluegel, oeffnet: fluegel ? ("innen" as const) : null });
+  const r1: AnlageEingabe = {
+    hoehe: 21900,
+    seiten: [
+      { laenge: 12930, winkelNaechste: 650, wandLinks: 900, wandRechts: null, wandabstand: null, korrekturJeStoss: null, aufteilung: "anzahl", paneele: [p("links"), p("links")] },
+      { laenge: 64050, winkelNaechste: null, wandLinks: null, wandRechts: 900, wandabstand: null, korrekturJeStoss: null, aufteilung: "anzahl", paneele: [...Array.from({ length: 7 }, () => p("rechts")), p("rechts", true)] },
+    ],
+    ausfuehrung: { ...leereAusfuehrung(), montageloecherOben: true, montageloecherUnten: true },
+  };
+
+  it("R1-Front: 7 Module der Schiebepaneele auf 1 mm (Eckabzug 17.4 statt Ci40 17.35, Teilung 798.2), Montagelöcher 40 mm daneben", () => {
+    const m = anlageModule(r1, regeln, M)[1]!;
+    const ref = [200, 840.26, 1638.44, 2436.62, 3234.79, 4032.97, 4831.15];
+    expect(m.module).toHaveLength(7);
+    m.module.forEach((x, i) => expect(Math.abs(x - ref[i]! * 10), `Modul ${i + 1}: ${x}`).toBeLessThanOrEqual(10));
+    // R1 ALP2 Montagelöcher 240, 800.26, 1598.44 …
+    expect(m.montagelochOben[0]).toBe(2400);
+    expect(Math.abs(m.montagelochOben[1]! - 8002.6)).toBeLessThanOrEqual(5);
+    expect(m.montagelochUnten).toEqual(m.module);
+    expect(m.offen.join()).toMatch(/Öffnungsflügel/);
+  });
+
+  it("links schiebend: Modul vor der linken Kante, Ende rechts", () => {
+    const a: AnlageEingabe = { ...r1, seiten: [{ ...r1.seiten[1]!, paneele: [p("links"), p("links")] }] };
+    const m = anlageModule(a, regeln, M)[0]!;
+    const k = paneelGlasKanten(a, 0, regeln)!;
+    expect(m.module).toEqual([k[0]![0] - 260, k[1]![0] - 260, 64050 - 2000]);
+    expect(m.montagelochOben).toEqual([k[0]![0] + 140, k[1]![0] + 140, 64050 - 2400]);
   });
 });

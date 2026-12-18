@@ -1,4 +1,4 @@
-import { anlageBearbeitungen, BEARBEITUNG_TEXT, eigenschaftText, type AnlageEingabe, type ProfilBreiten, type WasserschlitzRegeln } from "@sio/cover";
+import { anlageBearbeitungen, BEARBEITUNG_TEXT, eigenschaftText, type AnlageEingabe, type AnlageRegeln, type ModulRegeln, type ProfilBreiten, type WasserschlitzRegeln } from "@sio/cover";
 import { Karte } from "@/components/ui";
 
 const mm = (v: number) => eigenschaftText("mm", v);
@@ -9,14 +9,16 @@ export function BearbeitungenKarte({
   breiten,
   regeln,
   mitWasserschlitzen,
+  module,
 }: {
   eingabe: AnlageEingabe;
   breiten: ProfilBreiten;
   regeln: WasserschlitzRegeln | null;
   mitWasserschlitzen: string[];
+  module: { regeln: AnlageRegeln; modul: ModulRegeln } | null;
 }) {
   const ids = new Set(mitWasserschlitzen);
-  const b = anlageBearbeitungen(eingabe, breiten, regeln, (id) => ids.has(id));
+  const b = anlageBearbeitungen(eingabe, breiten, regeln, (id) => ids.has(id), module);
   const zeilen = b.flatMap((s, i) =>
     (["unten", "oben"] as const).flatMap((lage) => {
       const liste = s[lage];
@@ -61,7 +63,7 @@ export function BearbeitungenKarte({
         </ul>
       )}
       <p className="mt-2 text-xs text-neutral-500">
-        Wasserschlitze: erster und letzter je Start ab Profilende, dazwischen gleichmässig mit höchstens dem grössten Abstand (Vorgaben). Montagelöcher, Module, Verschluss- und Eckbearbeitungen folgen.
+        Wasserschlitze: erster und letzter je Start ab Profilende, dazwischen gleichmässig mit höchstens dem grössten Abstand (Vorgaben). Module bei Schiebepaneelen 26 mm nach der Glaskante in Schieberichtung, am Seitenende 200 mm; Montageloch oben 40 mm daneben, unten an der Modulstelle (Vorgaben). Module am Öffnungsflügel, Verschluss- und Eckbearbeitungen folgen.
       </p>
     </Karte>
   );

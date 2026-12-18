@@ -166,7 +166,36 @@ export const COVER_VORGABEN: Ci40Vorgabewert[] = [
     herkunft: "Ci40-Bearbeitung 14/28/29 «Abstand Verbindung» 140 (Export 18.12.2026)",
     wert: "140",
   },
+  {
+    schluessel: "cover.modul_abstand_kante",
+    bezeichnung: "Modul oben bei Schiebepaneelen: Abstand nach der Glaskante in Schieberichtung",
+    bereich: "cover_technik",
+    einheit: "mm",
+    herkunft: "Burak 18.12.2026 (Ci40-Regel, R1-Front)",
+    wert: "26",
+  },
+  {
+    schluessel: "cover.modul_abstand_ende",
+    bezeichnung: "Modul oben am Seitenende, von dem die Paneele wegschieben: Abstand ab Ende",
+    bereich: "cover_technik",
+    einheit: "mm",
+    herkunft: "Burak 18.12.2026 (Ci40-Regel, R1-Front)",
+    wert: "200",
+  },
+  {
+    schluessel: "cover.montageloch_versatz",
+    bezeichnung: "Montageloch oben: Versatz neben dem Modul zur Paneelmitte hin",
+    bereich: "cover_technik",
+    einheit: "mm",
+    herkunft: "Burak 18.12.2026 (Ci40-Regel, R1-Front)",
+    wert: "40",
+  },
 ];
+
+/** Schlüssel der Vorgaben für Module und Montagelöcher bei Schiebepaneelen. */
+export const MODUL_ABSTAND_KANTE = "cover.modul_abstand_kante";
+export const MODUL_ABSTAND_ENDE = "cover.modul_abstand_ende";
+export const MONTAGELOCH_VERSATZ = "cover.montageloch_versatz";
 
 /** Schlüssel der Vorgaben für seitliche Wasserschlitze. */
 export const WASSERSCHLITZ_START = "cover.wasserschlitz_start";
