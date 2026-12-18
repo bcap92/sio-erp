@@ -38,7 +38,40 @@ export const COVER_VORGABEN: Ci40Vorgabewert[] = [
     herkunft: "Burak 17.12.2026 (Referenzanlage R1: 1 × 0.3 bei 2, 7 × 0.3 bei 8 Paneelen)",
     wert: "0.3",
   },
+  {
+    schluessel: "cover.grp_ueberstand",
+    bezeichnung: "Überstand GRP über das Glas, je Ende (GRP = Glas + 2 × Überstand)",
+    bereich: "cover_technik",
+    einheit: "mm",
+    herkunft: "Burak 17.12.2026 (GRP an den Enden bündig); 1.0 mm aus Glas-XML R2 (GRP = Glas + 2.0)",
+    wert: "1.0",
+  },
+  {
+    schluessel: "cover.luft_wandende",
+    bezeichnung: "Luft am Ende der Anlage zwischen Laufprofil-Ende und GRP (je Ende, nicht an Ecken)",
+    bereich: "cover_technik",
+    einheit: "mm",
+    herkunft: "Burak 18.12.2026 (wie Ci40; Glas-XML R2 V1/V2)",
+    wert: "1.5",
+  },
+  {
+    schluessel: "cover.abzug_ecke_90",
+    bezeichnung: "Abzug Glaslänge je Seite an einer 90°-Ecke (Knick nach innen)",
+    bereich: "cover_technik",
+    einheit: "mm",
+    herkunft: "Burak 18.12.2026 (Referenzanlage R2: alle 8 Seiten mit Ecke 27.46–27.51)",
+    wert: "27.5",
+  },
 ];
+
+/** Schlüssel der Vorgabe «Abzug Glas an 90°-Ecke» (je Seite). */
+export const ABZUG_ECKE_90 = "cover.abzug_ecke_90";
+
+/** Schlüssel der Vorgabe «Luft am Wandende» (je Ende einer Anlage, nicht an Ecken). */
+export const LUFT_WANDENDE = "cover.luft_wandende";
+
+/** Schlüssel der Vorgabe «Überstand GRP» je Ende. */
+export const GRP_UEBERSTAND = "cover.grp_ueberstand";
 
 /** Schlüssel der Vorgabe «Korrektur Länge je Elementstoss». */
 export const KORREKTUR_JE_STOSS = "cover.korrektur_je_stoss";

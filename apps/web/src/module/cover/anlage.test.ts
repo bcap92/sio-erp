@@ -74,7 +74,7 @@ describe("COVER-Anlage", () => {
     const breit = { ...eingabe, seiten: [{ ...eingabe.seiten[1]!, laenge: 30000 }] };
     expect(await anlageSpeichern(db, avor, { ...basis(), eingabe: breit })).toEqual({
       ok: false,
-      fehler: "Seite 1: Paneele wären 1499.9 mm breit, höchstens 800 mm. Mehr Paneele eingeben oder automatisch aufteilen.",
+      fehler: "Seite 1: Paneele wären 1496.4 mm breit, höchstens 800 mm. Mehr Paneele eingeben oder automatisch aufteilen.",
     });
     expect(await anlageSpeichern(db, avor, { ...basis(), eingabe: "kaputt" })).toEqual({ ok: false, fehler: "Eingabe der Seiten ist unvollständig." });
   });

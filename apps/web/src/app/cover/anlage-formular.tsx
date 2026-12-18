@@ -4,7 +4,9 @@ import {
   eigenschaftLesen,
   eigenschaftText,
   paneelAnzahlAutomatisch,
-  aufteilLaenge,
+  seiteGlasLaenge,
+  seiteAbzugEnden,
+  eckenOhneRegel,
   stossKorrektur,
   paneelBreiten,
   AUSFUEHRUNG_AUSWAHL,
@@ -245,13 +247,13 @@ function aufAnzahl(paneele: PaneelText[], n: number): PaneelText[] {
 }
 
 /** Bei automatischer Aufteilung die Anzahl nach Länge und Fixmassen nachführen. */
-function abgleichen(s: SeiteText, regeln: AnlageRegeln): SeiteText {
+function abgleichen(s: SeiteText, regeln: AnlageRegeln, abzugEnden: number): SeiteText {
   if (s.aufteilung !== "automatisch") return s;
   const laenge = zuZahl(s.laenge, "mm");
   const eigen = zuZahl(s.korrektur, "mm");
   if (laenge === null || laenge <= 0 || (eigen !== null && eigen < 0)) return s;
   const fix = s.paneele.map(fixWert).filter((x): x is number => x !== null);
-  return { ...s, paneele: aufAnzahl(s.paneele, paneelAnzahlAutomatisch(laenge, fix, regeln.paneelMaxBreite, eigen ?? regeln.korrekturJeStoss)) };
+  return { ...s, paneele: aufAnzahl(s.paneele, paneelAnzahlAutomatisch(laenge - abzugEnden, fix, regeln.paneelMaxBreite, eigen ?? regeln.korrekturJeStoss, regeln.grpUeberstand)) };
 }
 
 function eingabeAus(hoehe: string, seiten: SeiteText[], ausfuehrung: AusfuehrungText): AnlageEingabe {
@@ -371,12 +373,17 @@ export function AnlageFormular({
     [system, glastypId],
   );
 
-  const seiteAendern = (i: number, f: (s: SeiteText) => SeiteText) => setSeiten((alt) => alt.map((s, j) => (j === i ? abgleichen(f(s), regeln) : s)));
+  const seiteAendern = (i: number, f: (s: SeiteText) => SeiteText) =>
+    setSeiten((alt) => {
+      const neu = alt.map((s, j) => (j === i ? f(s) : s));
+      const e = eingabeAus(hoehe, neu, ausfuehrung).seiten;
+      return neu.map((s, j) => (j === i ? abgleichen(s, regeln, seiteAbzugEnden(e, j, regeln)) : s));
+    });
   const paneelAendern = (i: number, k: number, f: (p: PaneelText) => PaneelText) =>
     seiteAendern(i, (s) => ({ ...s, paneele: s.paneele.map((p, j) => (j === k ? f(p) : p)) }));
   const breitenVon = (i: number) => {
     const s = eingabe.seiten[i];
-    return s ? paneelBreiten(aufteilLaenge(s.laenge, s.paneele.length, stossKorrektur(s, regeln)), s.paneele) : null;
+    return s ? paneelBreiten(seiteGlasLaenge(eingabe.seiten, i, regeln), s.paneele) : null;
   };
 
   const si = auswahl ? auswahl.seite - 1 : -1;
@@ -481,7 +488,12 @@ export function AnlageFormular({
               <p className="text-sm text-neutral-600">
                 {`${seiten.length} ${seiten.length === 1 ? "Seite" : "Seiten"}, ${seiten.reduce((n, s) => n + s.paneele.length, 0)} Paneele. Seite oder Paneel in der Struktur oder im 3D anklicken, um es zu bearbeiten.`}
               </p>
-              <p className="text-xs text-neutral-500">{`Automatische Aufteilung: Paneele höchstens ${mmText(regeln.paneelMaxBreite)} breit; je Elementstoss werden ${mmText(regeln.korrekturJeStoss)} abgezogen (Vorgabewerte).`}</p>
+              <p className="text-xs text-neutral-500">{`Automatische Aufteilung: Glas höchstens ${mmText(regeln.paneelMaxBreite)} breit; je Elementstoss werden ${mmText(regeln.korrekturJeStoss)}, je Paneel 2 × ${mmText(regeln.grpUeberstand)} Überstand GRP, je Ende der Anlage ${mmText(regeln.luftWandende)} Luft und je 90°-Ecke ${mmText(regeln.abzugEcke90)} abgezogen (Vorgabewerte).`}</p>
+              {eckenOhneRegel(eingabe.seiten).map((h) => (
+                <p key={h} className="text-xs text-amber-700" data-ecke-offen>
+                  {h}
+                </p>
+              ))}
               <Ausfuehrung t={ausfuehrung} setzen={ausf} optionen={optionen} />
               {oberflaeche && (
                 <p className="text-xs text-neutral-600">

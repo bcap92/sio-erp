@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { anlageAusJson, leereAusfuehrung, anlageKurztext, anlagePruefen, anlageSkizze, aufteilLaenge, paneelAnzahlAutomatisch, paneelBreiten, type AnlageEingabe, type PaneelEingabe } from "./index";
+import { anlageAusJson, leereAusfuehrung, anlageKurztext, anlagePruefen, anlageSkizze, aufteilLaenge, eckenOhneRegel, grpLaenge, seiteAbzugEnden, seiteGlasLaenge, paneelAnzahlAutomatisch, paneelBreiten, type AnlageEingabe, type PaneelEingabe } from "./index";
 
 /** Höchstbreite 800 mm (Vorgabe cover.paneel_max_breite, Burak 17.12.2026) */
-const R = { paneelMaxBreite: 8000, korrekturJeStoss: 0 };
+const R = { paneelMaxBreite: 8000, korrekturJeStoss: 0, grpUeberstand: 0, luftWandende: 0, abzugEcke90: 0 };
 const pruefen = (a: AnlageEingabe) => anlagePruefen(a, R);
 
 const fest: PaneelEingabe = { bewegung: "fest", fixBreite: null, fluegel: false, oeffnet: null };
@@ -21,7 +21,7 @@ const u: AnlageEingabe = {
 
 describe("anlagePruefen", () => {
   it("nimmt eine vollständige Anlage an", () => {
-    expect(anlagePruefen(u, { paneelMaxBreite: 20000, korrekturJeStoss: 0 })).toEqual([]);
+    expect(anlagePruefen(u, { paneelMaxBreite: 20000, korrekturJeStoss: 0, grpUeberstand: 0, luftWandende: 0, abzugEcke90: 0 })).toEqual([]);
   });
 
   it("meldet fehlende Werte mit Seite und Paneel", () => {
@@ -114,14 +114,14 @@ describe("anlageKurztext und Skizze", () => {
 
 describe("Paneelaufteilung", () => {
   it("automatisch: so viele Paneele, dass keines über 800 mm breit wird", () => {
-    expect(paneelAnzahlAutomatisch(30000, [], 8000, 0)).toBe(4); // 3000 mm -> 4 x 750
-    expect(paneelAnzahlAutomatisch(32000, [], 8000, 0)).toBe(4); // genau 800
-    expect(paneelAnzahlAutomatisch(32001, [], 8000, 0)).toBe(5);
-    expect(paneelAnzahlAutomatisch(30000, [10000], 8000, 0)).toBe(4); // 1 fix + 2000 mm Rest -> 3 frei
-    expect(paneelAnzahlAutomatisch(5000, [5000], 8000, 0)).toBe(1);
+    expect(paneelAnzahlAutomatisch(30000, [], 8000, 0, 0)).toBe(4); // 3000 mm -> 4 x 750
+    expect(paneelAnzahlAutomatisch(32000, [], 8000, 0, 0)).toBe(4); // genau 800
+    expect(paneelAnzahlAutomatisch(32001, [], 8000, 0, 0)).toBe(5);
+    expect(paneelAnzahlAutomatisch(30000, [10000], 8000, 0, 0)).toBe(4); // 1 fix + 2000 mm Rest -> 3 frei
+    expect(paneelAnzahlAutomatisch(5000, [5000], 8000, 0, 0)).toBe(1);
     // mit 0.3 mm je Stoss: 3200.9 mm -> 3 Stösse = 0.9 mm -> 4 × 800 passt
-    expect(paneelAnzahlAutomatisch(32009, [], 8000, 3)).toBe(4);
-    expect(paneelAnzahlAutomatisch(32010, [], 8000, 3)).toBe(5);
+    expect(paneelAnzahlAutomatisch(32009, [], 8000, 3, 0)).toBe(4);
+    expect(paneelAnzahlAutomatisch(32010, [], 8000, 3, 0)).toBe(5);
   });
 
   it("Fixmass bleibt, der Rest teilt sich gleichmässig; Zehntel gehen an die ersten freien", () => {
@@ -153,19 +153,48 @@ describe("Paneelaufteilung", () => {
 
   it("Korrektur je Elementstoss (Burak 17.12.2026, Referenzanlage R1)", () => {
     // R1: 2 Paneele -> 1 Stoss = 0.3 mm, 8 Paneele -> 7 Stösse = 2.1 mm
-    expect(12930 - aufteilLaenge(12930, 2, 3)).toBe(3);
-    expect(64050 - aufteilLaenge(64050, 8, 3)).toBe(21);
-    expect(aufteilLaenge(10000, 1, 3)).toBe(10000);
+    expect(12930 - aufteilLaenge(12930, 2, 3, 0)).toBe(3);
+    expect(64050 - aufteilLaenge(64050, 8, 3, 0)).toBe(21);
+    expect(aufteilLaenge(10000, 1, 3, 0)).toBe(10000);
     const seite = { laenge: 32009, winkelNaechste: null, wandLinks: null, wandRechts: null, wandabstand: null, korrekturJeStoss: null, aufteilung: "anzahl" as const,
       paneele: Array.from({ length: 4 }, () => ({ bewegung: "fest" as const, fixBreite: null, fluegel: false, oeffnet: null })) };
-    expect(anlagePruefen({ hoehe: 1000, ausfuehrung: leereAusfuehrung(), seiten: [seite] }, { paneelMaxBreite: 8000, korrekturJeStoss: 3 })).toEqual([]);
+    expect(anlagePruefen({ hoehe: 1000, ausfuehrung: leereAusfuehrung(), seiten: [seite] }, { paneelMaxBreite: 8000, korrekturJeStoss: 3, grpUeberstand: 0, luftWandende: 0, abzugEcke90: 0 })).toEqual([]);
     expect(anlagePruefen({ hoehe: 1000, ausfuehrung: leereAusfuehrung(), seiten: [seite] }, R)[0]).toContain("800.3 mm");
+  });
+
+  it("Glasbreite gerade Seite: GRP + Korrektur + 1.5 mm Luft je Wandende = Seitenlänge (Burak 18.12.2026, R2 V1/V2)", () => {
+    // Überstand GRP 1.0 (Glas-XML: GRP = Glas + 2.0), Korrektur 8 × 0.3 = 2.4, Luft 2 × 1.5
+    const regeln = { korrekturJeStoss: 3, grpUeberstand: 10, luftWandende: 15, abzugEcke90: 275 };
+    const paneele = Array.from({ length: 9 }, () => ({ bewegung: "fest" as const, fixBreite: null, fluegel: false, oeffnet: null }));
+    const gerade = (laenge: number) => [{ laenge, korrekturJeStoss: null, paneele, winkelNaechste: null }];
+    const v1 = paneelBreiten(seiteGlasLaenge(gerade(63870), 0, regeln), paneele)!;
+    expect(v1.reduce((a, b) => a + b, 0)).toBe(63636); // Ci40 9 × 707.07 = 6363.63
+    expect(v1.reduce((a, b) => a + grpLaenge(b, 10), 0) + 8 * 3 + 2 * 15).toBe(63870);
+    const v2 = paneelBreiten(seiteGlasLaenge(gerade(63040), 0, regeln), paneele)!;
+    expect(v2.reduce((a, b) => a + b, 0)).toBe(62806); // Ci40 9 × 697.84 = 6280.56
+  });
+
+  it("90°-Ecke: je Seite 27.5 mm Abzug (Burak 18.12.2026, R2 L1–L4 auf 0.1 mm)", () => {
+    const regeln = { korrekturJeStoss: 3, grpUeberstand: 10, luftWandende: 15, abzugEcke90: 275 };
+    const p = (n: number) => Array.from({ length: n }, () => ({ bewegung: "fest" as const, fixBreite: null, fluegel: false, oeffnet: null }));
+    // L1: Seitenteil 1625 (3 Paneele, Ci40 529.8), Front 6205 (9 Paneele, Ci40 683.96)
+    const l1 = [
+      { laenge: 16250, korrekturJeStoss: null, paneele: p(3), winkelNaechste: 900 },
+      { laenge: 62050, korrekturJeStoss: null, paneele: p(9), winkelNaechste: null },
+    ];
+    const summe = (i: number) => paneelBreiten(seiteGlasLaenge(l1, i, regeln), l1[i]!.paneele)!.reduce((a, b) => a + b, 0);
+    expect(summe(0)).toBe(15894); // 3 × 529.8
+    expect(Math.abs(summe(1) - 61556)).toBeLessThanOrEqual(1); // 9 × 683.96 = 6155.64
+    expect(seiteAbzugEnden(l1, 0, regeln)).toBe(15 + 275);
+    // anderer Knick: noch keine Regel, Hinweis
+    expect(eckenOhneRegel([{ ...l1[0]!, winkelNaechste: 650 }, l1[1]!])[0]).toContain("Knick 65°");
+    expect(eckenOhneRegel(l1)).toEqual([]);
   });
 
   it("Korrektur je Stoss je Seite übersteuerbar (Burak 17.12.2026)", () => {
     const seite = (korrekturJeStoss: number | null) => ({ laenge: 32009, winkelNaechste: null, wandLinks: null, wandRechts: null, wandabstand: null, korrekturJeStoss, aufteilung: "anzahl" as const,
       paneele: Array.from({ length: 4 }, () => ({ bewegung: "fest" as const, fixBreite: null, fluegel: false, oeffnet: null })) });
-    const regeln = { paneelMaxBreite: 8000, korrekturJeStoss: 3 };
+    const regeln = { paneelMaxBreite: 8000, korrekturJeStoss: 3, grpUeberstand: 0, luftWandende: 0, abzugEcke90: 0 };
     expect(anlagePruefen({ hoehe: 1000, ausfuehrung: leereAusfuehrung(), seiten: [seite(null)] }, regeln)).toEqual([]); // Vorgabe 0.3
     expect(anlagePruefen({ hoehe: 1000, ausfuehrung: leereAusfuehrung(), seiten: [seite(0)] }, regeln)[0]).toContain("800.3 mm"); // eigener Wert 0
     expect(anlagePruefen({ hoehe: 1000, ausfuehrung: leereAusfuehrung(), seiten: [seite(-1)] }, regeln)[0]).toContain("Korrektur je Stoss");

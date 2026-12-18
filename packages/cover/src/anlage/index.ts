@@ -97,6 +97,12 @@ export interface AnlageRegeln {
   paneelMaxBreite: number;
   /** Korrektur Länge je Elementstoss in Zehntelmillimetern (Vorgabe cover.korrektur_je_stoss) */
   korrekturJeStoss: number;
+  /** Überstand GRP über das Glas je Ende in Zehntelmillimetern (Vorgabe cover.grp_ueberstand) */
+  grpUeberstand: number;
+  /** Luft je Ende der Anlage (erste Seite links, letzte Seite rechts) in Zehntelmillimetern (Vorgabe cover.luft_wandende) */
+  luftWandende: number;
+  /** Abzug je Seite an einer 90°-Ecke nach innen in Zehntelmillimetern (Vorgabe cover.abzug_ecke_90) */
+  abzugEcke90: number;
 }
 
 /**
@@ -104,23 +110,60 @@ export interface AnlageRegeln {
  * Höchstbreite wird. Gerechnet auf der eingegebenen Seitenlänge (Aussenmass); Abzüge für Profile, Fugen und Ecken
  * kommen mit C3.
  */
-export function paneelAnzahlAutomatisch(laenge: number, fixBreiten: number[], maxBreite: number, korrekturJeStoss: number): number {
+export function paneelAnzahlAutomatisch(laenge: number, fixBreiten: number[], maxBreite: number, korrekturJeStoss: number, grpUeberstand: number): number {
   const fixSumme = fixBreiten.reduce((a, b) => a + b, 0);
   if (!(maxBreite > 0) || laenge - fixSumme <= 0) return Math.max(1, fixBreiten.length);
   // jedes weitere Paneel bringt einen Stoss mehr; kleinste Anzahl, bei der kein freies Paneel zu breit wird
   for (let frei = 1; frei <= ANLAGE_GRENZEN.paneeleJeSeite; frei++) {
     const n = fixBreiten.length + frei;
-    if (aufteilLaenge(laenge, n, korrekturJeStoss) - fixSumme <= frei * maxBreite) return n;
+    if (aufteilLaenge(laenge, n, korrekturJeStoss, grpUeberstand) - fixSumme <= frei * maxBreite) return n;
   }
   return fixBreiten.length + ANLAGE_GRENZEN.paneeleJeSeite;
 }
 
 /**
- * Länge, die auf die Paneele aufgeteilt wird: Seitenlänge minus Korrektur je Elementstoss × (Anzahl − 1)
- * (Burak 17.12.2026). Weitere Abzüge (Überstand GRP, Ecken): offene Fragen 36 und 39.
+ * Glaslänge, die auf die Paneele aufgeteilt wird (Burak 17.12.2026): Seitenlänge minus Korrektur je Elementstoss
+ * × (Anzahl − 1) minus 2 × Überstand GRP je Paneel. So ergeben alle GRP (Glas + 2 × Überstand) plus Korrektur
+ * genau die Seitenlänge, bündig an beiden Enden. Ecken: offene Fragen 39 und 44.
  */
-export function aufteilLaenge(laenge: number, anzahlPaneele: number, korrekturJeStoss: number): number {
-  return laenge - Math.max(0, anzahlPaneele - 1) * korrekturJeStoss;
+export function aufteilLaenge(laenge: number, anzahlPaneele: number, korrekturJeStoss: number, grpUeberstand: number): number {
+  return laenge - Math.max(0, anzahlPaneele - 1) * korrekturJeStoss - anzahlPaneele * 2 * grpUeberstand;
+}
+
+type GlasSeite = Pick<SeiteEingabe, "laenge" | "korrekturJeStoss" | "paneele" | "winkelNaechste">;
+type GlasRegeln = Pick<AnlageRegeln, "korrekturJeStoss" | "grpUeberstand" | "luftWandende" | "abzugEcke90">;
+
+/** Knick an den beiden Enden einer Seite; null = Ende der Anlage (Wand oder frei). */
+function knickeAnEnden(seiten: readonly GlasSeite[], i: number): [number | null, number | null] {
+  return [i > 0 ? seiten[i - 1]!.winkelNaechste : null, i < seiten.length - 1 ? seiten[i]!.winkelNaechste : null];
+}
+
+/**
+ * Abzug an den Enden einer Seite vor dem Aufteilen (Burak 18.12.2026): am Ende der Anlage die Luft am Wandende,
+ * an einer 90°-Ecke nach innen der Eckabzug. Andere Knicke haben noch keine Regel (kein Abzug, siehe eckenOhneRegel).
+ */
+export function seiteAbzugEnden(seiten: readonly GlasSeite[], i: number, regeln: GlasRegeln): number {
+  return knickeAnEnden(seiten, i).reduce<number>((summe, k) => summe + (k === null ? regeln.luftWandende : k === 900 ? regeln.abzugEcke90 : 0), 0);
+}
+
+/** Hinweise zu Ecken, für die es noch keine Regel gibt (Glasbreite dort zu gross, offene Frage 44). */
+export function eckenOhneRegel(seiten: readonly GlasSeite[]): string[] {
+  return seiten.slice(0, -1).flatMap((s, i) =>
+    s.winkelNaechste !== null && s.winkelNaechste !== 900
+      ? [`Ecke Seite ${i + 1}/${i + 2} (Knick ${s.winkelNaechste / 10}°): Glasabzug noch ohne Regel, Glas wird zu breit gerechnet (offene Frage 44).`]
+      : [],
+  );
+}
+
+/** Glaslänge einer Seite zum Aufteilen (Seite − Abzug an den Enden − Korrektur − Überstand GRP). */
+export function seiteGlasLaenge(seiten: readonly GlasSeite[], i: number, regeln: GlasRegeln): number {
+  const s = seiten[i]!;
+  return aufteilLaenge(s.laenge - seiteAbzugEnden(seiten, i, regeln), s.paneele.length, stossKorrektur(s, regeln), regeln.grpUeberstand);
+}
+
+/** Länge GRP eines Paneels: Glasbreite + 2 × Überstand. */
+export function grpLaenge(glasBreite: number, grpUeberstand: number): number {
+  return glasBreite + 2 * grpUeberstand;
 }
 
 /**
@@ -254,26 +297,27 @@ export function anlagePruefen(a: AnlageEingabe, regeln: AnlageRegeln): string[] 
         f.push(...zusatzPruefen(p.zusatzbauteile, pn));
       });
       const fixOk = s.paneele.every((p) => p.fixBreite === null || (ganz(p.fixBreite) && p.fixBreite > 0));
-      if (fixOk && korrekturOk && ganz(s.laenge) && s.laenge > 0) aufteilungPruefen(s, n, regeln, f);
+      if (fixOk && korrekturOk && ganz(s.laenge) && s.laenge > 0) aufteilungPruefen(a.seiten, i, n, regeln, f);
     }
   });
   return f;
 }
 
-function aufteilungPruefen(s: SeiteEingabe, n: string, regeln: AnlageRegeln, f: string[]) {
+function aufteilungPruefen(seiten: SeiteEingabe[], index: number, n: string, regeln: AnlageRegeln, f: string[]) {
+  const s = seiten[index]!;
   const fix = s.paneele.filter((p) => p.fixBreite !== null).map((p) => p.fixBreite!);
   if (s.aufteilung !== "automatisch" && s.aufteilung !== "anzahl") {
     f.push(`${n}: Aufteilung ungültig.`);
     return;
   }
   if (s.aufteilung === "automatisch") {
-    const soll = paneelAnzahlAutomatisch(s.laenge, fix, regeln.paneelMaxBreite, stossKorrektur(s, regeln));
+    const soll = paneelAnzahlAutomatisch(s.laenge - seiteAbzugEnden(seiten, index, regeln), fix, regeln.paneelMaxBreite, stossKorrektur(s, regeln), regeln.grpUeberstand);
     if (s.paneele.length !== soll) {
       f.push(`${n}: bei automatischer Aufteilung gehören ${soll} Paneele dazu, erfasst sind ${s.paneele.length}.`);
       return;
     }
   }
-  const b = paneelBreiten(aufteilLaenge(s.laenge, s.paneele.length, stossKorrektur(s, regeln)), s.paneele);
+  const b = paneelBreiten(seiteGlasLaenge(seiten, index, regeln), s.paneele);
   if (!b) {
     f.push(
       fix.length === s.paneele.length
