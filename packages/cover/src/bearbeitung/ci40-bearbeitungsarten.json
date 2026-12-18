@@ -1,0 +1,3235 @@
+[
+ {
+  "nummer": "1",
+  "name": "Ausschnitt innen unten",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 2,
+  "referenzEbene": 2,
+  "lage": 1,
+  "zweiteAufspannung": false,
+  "im3d": true,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "depth",
+    "name": "Tiefe",
+    "wert": "15"
+   },
+   {
+    "code": "height",
+    "name": "Höhe",
+    "wert": "35"
+   },
+   {
+    "code": "location_x",
+    "name": "Position X",
+    "wert": "§.location_x"
+   },
+   {
+    "code": "overlapY",
+    "name": "Überlappung Y",
+    "wert": "1"
+   },
+   {
+    "code": "width",
+    "name": "Breite",
+    "wert": "33"
+   }
+  ],
+  "nc": [
+   {
+    "maschine": "EMMEGI",
+    "code": "M;§lpItemnumber§ - Ausschnitt innen unten|X;X;§LocationX§|;",
+    "ebeneNoetig": false,
+    "zweiteAufspannung": false,
+    "wechselLinksRechts": false,
+    "profilLage": "C"
+   },
+   {
+    "maschine": "MECAL",
+    "code": "G350 X§LocationX§+16.3 Y§value11§ Z§value15§ R4 D§value12§ H33 A90 T12 O99 U0 L0;G350 X§LocationX§+16.5 Y§value11§ Z§value16§ R4 D§value12§ H33 A90 T12 O99 U0 L0",
+    "ebeneNoetig": true,
+    "zweiteAufspannung": true,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   }
+  ]
+ },
+ {
+  "nummer": "2",
+  "name": "Ausschnitt aussen unten",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 4,
+  "referenzEbene": 4,
+  "lage": 1,
+  "zweiteAufspannung": false,
+  "im3d": true,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "depth",
+    "name": "Tiefe",
+    "wert": "17"
+   },
+   {
+    "code": "height",
+    "name": "Höhe",
+    "wert": "35"
+   },
+   {
+    "code": "location_x",
+    "name": "Position X",
+    "wert": "§.location_x"
+   },
+   {
+    "code": "overlapY",
+    "name": "Überlappung Y",
+    "wert": "1"
+   },
+   {
+    "code": "width",
+    "name": "Breite",
+    "wert": "33"
+   }
+  ],
+  "nc": [
+   {
+    "maschine": "EMMEGI",
+    "code": "M;§lpItemnumber§ - Ausschnitt aussen unten|X;X;§LocationX§|;",
+    "ebeneNoetig": false,
+    "zweiteAufspannung": false,
+    "wechselLinksRechts": false,
+    "profilLage": "C"
+   },
+   {
+    "maschine": "MECAL",
+    "code": "G350 X§LocationX§+16.3 Y§value13§ Z5 R4 D35 H33 A90 T12 O99 U0|;G350 X§LocationX§+16.5 Y§value13§ Z10 R4 D35 H33 A90 T12 O99 U0|;G350 X§LocationX§+16.5 Y§value13§ Z17 R4 D35 H33 A90 T12 O99 U0",
+    "ebeneNoetig": true,
+    "zweiteAufspannung": true,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   }
+  ]
+ },
+ {
+  "nummer": "3",
+  "name": "Ausschnitt innen oben",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 2,
+  "referenzEbene": 2,
+  "lage": 2,
+  "zweiteAufspannung": false,
+  "im3d": true,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "depth",
+    "name": "Tiefe",
+    "wert": "15"
+   },
+   {
+    "code": "height",
+    "name": "Höhe",
+    "wert": "45"
+   },
+   {
+    "code": "location_x",
+    "name": "Position X",
+    "wert": "§.location_x"
+   },
+   {
+    "code": "overlapY",
+    "name": "Überlappung Y",
+    "wert": "1"
+   },
+   {
+    "code": "width",
+    "name": "Breite",
+    "wert": "33"
+   }
+  ],
+  "nc": [
+   {
+    "maschine": "EMMEGI",
+    "code": "M;§lpItemnumber§ - Ausschnitt innen oben|X;X;§LocationX§|;",
+    "ebeneNoetig": false,
+    "zweiteAufspannung": false,
+    "wechselLinksRechts": false,
+    "profilLage": "C"
+   },
+   {
+    "maschine": "MECAL",
+    "code": "G350 X§LocationX§+16.3 Y0 Z10 R4 D45 H33 A90 T12 O99 U0 L0;G350 X§LocationX§+16.5 Y0 Z17 R4 D45 H33 A90 T12 O99 U0 L0",
+    "ebeneNoetig": true,
+    "zweiteAufspannung": true,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   }
+  ]
+ },
+ {
+  "nummer": "4",
+  "name": "Ausschnitt aussen oben",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 4,
+  "referenzEbene": 4,
+  "lage": 2,
+  "zweiteAufspannung": false,
+  "im3d": true,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "depth",
+    "name": "Tiefe",
+    "wert": "17"
+   },
+   {
+    "code": "height",
+    "name": "Höhe",
+    "wert": "45"
+   },
+   {
+    "code": "location_x",
+    "name": "Position X",
+    "wert": "§.location_x"
+   },
+   {
+    "code": "overlapY",
+    "name": "Überlappung Y",
+    "wert": ""
+   },
+   {
+    "code": "width",
+    "name": "Breite",
+    "wert": "33"
+   }
+  ],
+  "nc": [
+   {
+    "maschine": "EMMEGI",
+    "code": "M;§lpItemnumber§ - Ausschnitt aussen oben|X;X;§LocationX§|;",
+    "ebeneNoetig": false,
+    "zweiteAufspannung": false,
+    "wechselLinksRechts": false,
+    "profilLage": "C"
+   },
+   {
+    "maschine": "MECAL",
+    "code": "G350 X§LocationX§+16.5 Y-§planeLowerDistance§ Z5 R4 D45 H33 A90 T12 O99 U0|;G350 X§LocationX§+16.5 Y-§planeLowerDistance§ Z10 R4 D45 H33 A90 T12 O99 U0|;G350 X§LocationX§+16.5 Y-§planeLowerDistance§ Z17 R4 D45 H33 A90 T12 O99 U0",
+    "ebeneNoetig": true,
+    "zweiteAufspannung": true,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   }
+  ]
+ },
+ {
+  "nummer": "7",
+  "name": "Bohrbild Einlaufbügel innen",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 2,
+  "referenzEbene": 2,
+  "lage": 2,
+  "zweiteAufspannung": false,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "depth",
+    "name": "Tiefe",
+    "wert": "7.65"
+   },
+   {
+    "code": "distanceX",
+    "name": "Abstand X",
+    "wert": "0"
+   },
+   {
+    "code": "distanceY",
+    "name": "Abstand Y",
+    "wert": "6.3"
+   },
+   {
+    "code": "height",
+    "name": "Höhe",
+    "wert": "24.4"
+   },
+   {
+    "code": "location_x",
+    "name": "Position X",
+    "wert": "§.location_x"
+   },
+   {
+    "code": "width",
+    "name": "Breite",
+    "wert": "58.1"
+   }
+  ],
+  "nc": [
+   {
+    "maschine": "EMMEGI",
+    "code": "M;§lpItemnumber§ - Bohrbild Einlaufbuegel innen|X;X;§LocationX§|;",
+    "ebeneNoetig": false,
+    "zweiteAufspannung": false,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   },
+   {
+    "maschine": "MECAL",
+    "code": "G105 X§LocationX§§+-§30.4 Y12 Z15 T30 N2 P§+-§33.6 D15 S2 O99 U0 L0",
+    "ebeneNoetig": true,
+    "zweiteAufspannung": true,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   }
+  ]
+ },
+ {
+  "nummer": "8",
+  "name": "Ausschnitt versenkt",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 3,
+  "referenzEbene": 3,
+  "lage": 1,
+  "zweiteAufspannung": false,
+  "im3d": true,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "depth",
+    "name": "Tiefe",
+    "wert": "33"
+   },
+   {
+    "code": "height",
+    "name": "Höhe",
+    "wert": "28"
+   },
+   {
+    "code": "location_x",
+    "name": "Position X",
+    "wert": "§.location_x"
+   },
+   {
+    "code": "overlapY",
+    "name": "Überlappung Y",
+    "wert": "1"
+   },
+   {
+    "code": "width",
+    "name": "Breite",
+    "wert": "22"
+   }
+  ],
+  "nc": [
+   {
+    "maschine": "EMMEGI",
+    "code": "M;§lpItemnumber§ - Ausschnitt im boden versenkt|X;X;§LocationX§|;",
+    "ebeneNoetig": false,
+    "zweiteAufspannung": false,
+    "wechselLinksRechts": false,
+    "profilLage": "C"
+   },
+   {
+    "maschine": "MECAL",
+    "code": "G310 X§LocationX§-11 Y§value5§-4.5 Z§value10§ R4 D22 H28 A0 M1 T12 O99 U0 L0",
+    "ebeneNoetig": true,
+    "zweiteAufspannung": true,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   }
+  ]
+ },
+ {
+  "nummer": "9",
+  "name": "Bohrbild Leitteil",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 8,
+  "referenzEbene": 1,
+  "lage": 3,
+  "zweiteAufspannung": false,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "diameterHole",
+    "name": "Durchmesser Bohrung",
+    "wert": "6"
+   },
+   {
+    "code": "distanceHole",
+    "name": "Abstand Bohrung",
+    "wert": "20"
+   },
+   {
+    "code": "location_x",
+    "name": "Position X",
+    "wert": "§.location_x"
+   }
+  ],
+  "nc": [
+   {
+    "maschine": "EMMEGI",
+    "code": "M;§lpItemnumber§ - Leitteil|X;X;§LocationX§|;",
+    "ebeneNoetig": false,
+    "zweiteAufspannung": false,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   },
+   {
+    "maschine": "MECAL",
+    "code": "G105 X§LocationX§-48 Y§DistY§ Z5 T28 N2 P96 O99 U0 L0;G130 X§LocationX§-48 Y§DistY§ Z10 T33 N2 P96 O99 U0 L0",
+    "ebeneNoetig": true,
+    "zweiteAufspannung": true,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   }
+  ]
+ },
+ {
+  "nummer": "10",
+  "name": "Sägeschnitt",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 0,
+  "referenzEbene": 0,
+  "lage": 0,
+  "zweiteAufspannung": false,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "lbl_value1",
+    "name": "Text Wert1",
+    "wert": ""
+   },
+   {
+    "code": "value_1",
+    "name": "Wert 1",
+    "wert": "§.angle"
+   }
+  ],
+  "nc": []
+ },
+ {
+  "nummer": "11",
+  "name": "Bohrbild Leitteil",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 8,
+  "referenzEbene": 4,
+  "lage": 2,
+  "zweiteAufspannung": false,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "diameterHole",
+    "name": "Durchmesser Bohrung",
+    "wert": "6"
+   },
+   {
+    "code": "distanceHole",
+    "name": "Abstand Bohrung",
+    "wert": "20"
+   },
+   {
+    "code": "location_x",
+    "name": "Position X",
+    "wert": "§.location_x"
+   }
+  ],
+  "nc": []
+ },
+ {
+  "nummer": "12",
+  "name": "Bohrbild Scharnierverschluss/Anschlag",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 8,
+  "referenzEbene": 1,
+  "lage": 3,
+  "zweiteAufspannung": false,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "diameterHole",
+    "name": "Durchmesser Bohrung",
+    "wert": "6"
+   },
+   {
+    "code": "distanceHole",
+    "name": "Abstand Bohrung",
+    "wert": "20"
+   },
+   {
+    "code": "lbl_value1",
+    "name": "Text Wert1",
+    "wert": "7"
+   },
+   {
+    "code": "lbl_value2",
+    "name": "Text Wert2",
+    "wert": "13"
+   },
+   {
+    "code": "lbl_value3",
+    "name": "Text Wert3",
+    "wert": "M5"
+   },
+   {
+    "code": "location_x",
+    "name": "Position X",
+    "wert": "§.location_x"
+   }
+  ],
+  "nc": [
+   {
+    "maschine": "EMMEGI",
+    "code": "M;§lpItemnumber§ - Oefnung-Anschlag|X;X;§LocationX§§-+§7|;",
+    "ebeneNoetig": false,
+    "zweiteAufspannung": false,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   },
+   {
+    "maschine": "MECAL",
+    "code": "G105 X§LocationX§§-+§§value19§ Y§value8§ Z6 T21 N2 P§-+§13 O99 U0 L0;G130 X§LocationX§§-+§§value19§ Y§value8§ Z6 T31 N2 P§-+§13 O99 U0 L0",
+    "ebeneNoetig": true,
+    "zweiteAufspannung": true,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   }
+  ]
+ },
+ {
+  "nummer": "13",
+  "name": "Bohrbild Führungsprofil",
+  "beschreibung": "nicht für den ersten/letzten Flügel einer Seite",
+  "ziel": "laufprofil",
+  "ebene": 1,
+  "referenzEbene": 1,
+  "lage": 1,
+  "zweiteAufspannung": false,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "diameterhole",
+    "name": "Durchmesser Bohrung",
+    "wert": "6"
+   },
+   {
+    "code": "location_x",
+    "name": "Position X",
+    "wert": "§.location_x"
+   }
+  ],
+  "nc": [
+   {
+    "maschine": "EMMEGI",
+    "code": "M;§lpItemnumber§ - Fuehrungsprofil|X;X;§LocationX§§-+§7|;",
+    "ebeneNoetig": false,
+    "zweiteAufspannung": false,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   },
+   {
+    "maschine": "MECAL",
+    "code": "G105 X§LocationX§§-+§7 Y§value8§ Z6 T21 N1 P0 O99 U0 L0;G130 X§LocationX§§-+§7 Y§value8§ Z6 T31 N1 P0 O99 U0 L0",
+    "ebeneNoetig": true,
+    "zweiteAufspannung": true,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   }
+  ]
+ },
+ {
+  "nummer": "14",
+  "name": "Wasserschlitz seitlich",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 5,
+  "referenzEbene": 5,
+  "lage": 1,
+  "zweiteAufspannung": false,
+  "im3d": true,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "depth",
+    "name": "Tiefe",
+    "wert": "14"
+   },
+   {
+    "code": "distanceBetween",
+    "name": "Zwischenabstand",
+    "wert": "800"
+   },
+   {
+    "code": "distanceConnection",
+    "name": "Abstand Verbindung",
+    "wert": "140"
+   },
+   {
+    "code": "distanceStart",
+    "name": "Anfangsabstand",
+    "wert": "140"
+   },
+   {
+    "code": "distanceZ",
+    "name": "Abstand Z",
+    "wert": "15.3-§profileHeight§"
+   },
+   {
+    "code": "height",
+    "name": "Höhe",
+    "wert": "8"
+   },
+   {
+    "code": "location_x",
+    "name": "Position X",
+    "wert": "§.location_x"
+   },
+   {
+    "code": "width",
+    "name": "Breite",
+    "wert": "25"
+   }
+  ],
+  "nc": [
+   {
+    "maschine": "EMMEGI",
+    "code": "M;§lpItemnumber§ - Wasserschlitz seitlich|X;X;§LocationX§|;",
+    "ebeneNoetig": false,
+    "zweiteAufspannung": false,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   },
+   {
+    "maschine": "MECAL",
+    "code": "G210 X§LocationX§-12.5 Y§value9§ Z4 R4 D17 M1 T12 N1 P0 O99 U0 L0;G210 X§LocationX§-12.5 Y§value9§ Z16 R4 D17 M1 T12 N1 P0 O99 U0 L0;G210 X§LocationX§-12.6 Y§value9§ Z16 R4.1 D17 M1 T12 N1 P0 O99 U0 L0",
+    "ebeneNoetig": true,
+    "zweiteAufspannung": false,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   }
+  ]
+ },
+ {
+  "nummer": "15",
+  "name": "Markierung Stopper",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 7,
+  "referenzEbene": 3,
+  "lage": 3,
+  "zweiteAufspannung": false,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "location_x",
+    "name": "Position X",
+    "wert": "§.location_x"
+   }
+  ],
+  "nc": [
+   {
+    "maschine": "EMMEGI",
+    "code": "M;§lpItemnumber§ - Stopper|X;X;§LocationX§§-+§14.5|;",
+    "ebeneNoetig": false,
+    "zweiteAufspannung": false,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   },
+   {
+    "maschine": "MECAL",
+    "code": "G100 X§LocationX§§+-§1.65 Y§value6§ Z§value7§ T14 M1 R2 N2 P§-+§32.3 O99 U0 L0",
+    "ebeneNoetig": true,
+    "zweiteAufspannung": true,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   }
+  ]
+ },
+ {
+  "nummer": "16",
+  "name": "Sicherung Rollenführung LPB",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 6,
+  "referenzEbene": 3,
+  "lage": 1,
+  "zweiteAufspannung": false,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "depth",
+    "name": "Tiefe",
+    "wert": "15"
+   },
+   {
+    "code": "height",
+    "name": "Höhe",
+    "wert": "45"
+   },
+   {
+    "code": "location_x",
+    "name": "Position X",
+    "wert": "§.location_x"
+   },
+   {
+    "code": "overlapY",
+    "name": "Überlappung Y",
+    "wert": "1"
+   },
+   {
+    "code": "width",
+    "name": "Breite",
+    "wert": "33"
+   }
+  ],
+  "nc": [
+   {
+    "maschine": "MECAL",
+    "code": "G105 X§LocationX§-32.5 Y0 Z13 N2 P65 T28 S1 O99;G130 X§LocationX§-32.5 Y0 Z11 N2 P65 T33 S1 O99",
+    "ebeneNoetig": true,
+    "zweiteAufspannung": true,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   }
+  ]
+ },
+ {
+  "nummer": "17",
+  "name": "Sicherung Rollenführung ALP",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 6,
+  "referenzEbene": 2,
+  "lage": 2,
+  "zweiteAufspannung": false,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "depth",
+    "name": "Tiefe",
+    "wert": "15"
+   },
+   {
+    "code": "height",
+    "name": "Höhe",
+    "wert": "45"
+   },
+   {
+    "code": "location_x",
+    "name": "Position X",
+    "wert": "§.location_x"
+   },
+   {
+    "code": "overlapY",
+    "name": "Überlappung Y",
+    "wert": "1"
+   },
+   {
+    "code": "width",
+    "name": "Breite",
+    "wert": "33"
+   }
+  ],
+  "nc": [
+   {
+    "maschine": "EMMEGI",
+    "code": "M;§lpItemnumber§ - Rollenfuehrung|X;X;§LocationX§|;",
+    "ebeneNoetig": false,
+    "zweiteAufspannung": false,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   },
+   {
+    "maschine": "MECAL",
+    "code": "G105 X§LocationX§-32.5 Y0 Z13 N2 P65 T28 S1 O99;G130 X§LocationX§-32.5 Y0 Z11 N2 P65 T33 S1 O99",
+    "ebeneNoetig": true,
+    "zweiteAufspannung": true,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   }
+  ]
+ },
+ {
+  "nummer": "18",
+  "name": "Bohrung Reguliermodul",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 8,
+  "referenzEbene": 1,
+  "lage": 2,
+  "zweiteAufspannung": false,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "depth",
+    "name": "Tiefe",
+    "wert": "10"
+   },
+   {
+    "code": "diameterHole",
+    "name": "Durchmesser Bohrung",
+    "wert": "16"
+   },
+   {
+    "code": "distanceHole",
+    "name": "Abstand Bohrung",
+    "wert": "40"
+   },
+   {
+    "code": "location_x",
+    "name": "Position X",
+    "wert": "§.location_x"
+   }
+  ],
+  "nc": [
+   {
+    "maschine": "EMMEGI",
+    "code": "M;§lpItemnumber§ - Modul|X;X;§LocationX§|;",
+    "ebeneNoetig": false,
+    "zweiteAufspannung": false,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   },
+   {
+    "maschine": "MECAL",
+    "code": "G100 X§LocationX§ Y25 Z5 T13 M1 R10 N1 P0 O99 U0 L0",
+    "ebeneNoetig": true,
+    "zweiteAufspannung": false,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   }
+  ]
+ },
+ {
+  "nummer": "19",
+  "name": "Montageloch (AMP)",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 1,
+  "referenzEbene": 1,
+  "lage": 2,
+  "zweiteAufspannung": false,
+  "im3d": true,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "depth",
+    "name": "Tiefe",
+    "wert": "10"
+   },
+   {
+    "code": "diameterHole",
+    "name": "Durchmesser Bohrung",
+    "wert": "9"
+   },
+   {
+    "code": "distanceHole",
+    "name": "Abstand Bohrung",
+    "wert": "0"
+   },
+   {
+    "code": "location_x",
+    "name": "Position X",
+    "wert": "§.location_x"
+   }
+  ],
+  "nc": [
+   {
+    "maschine": "EMMEGI",
+    "code": "M;§lpItemnumber§ - MoLo|X;X;§LocationX§|;",
+    "ebeneNoetig": false,
+    "zweiteAufspannung": false,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   },
+   {
+    "maschine": "MECAL",
+    "code": "G100 X§LocationX§ Y27.5 Z5 T12 M1 R4.5 N1 P0 O00 U0 L0",
+    "ebeneNoetig": true,
+    "zweiteAufspannung": false,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   }
+  ]
+ },
+ {
+  "nummer": "20",
+  "name": "Montageloch D=20 (ALP2)",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 8,
+  "referenzEbene": 1,
+  "lage": 2,
+  "zweiteAufspannung": false,
+  "im3d": true,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "depth",
+    "name": "Tiefe",
+    "wert": "10"
+   },
+   {
+    "code": "diameterHole",
+    "name": "Durchmesser Bohrung",
+    "wert": "20"
+   },
+   {
+    "code": "distanceHole",
+    "name": "Abstand Bohrung",
+    "wert": "0"
+   },
+   {
+    "code": "location_x",
+    "name": "Position X",
+    "wert": "§.location_x"
+   }
+  ],
+  "nc": [
+   {
+    "maschine": "MECAL",
+    "code": "G100 X§LocationX§ Y25 Z5 T13 M1 R10 N1 P0 O99 U0 L0",
+    "ebeneNoetig": true,
+    "zweiteAufspannung": false,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   }
+  ]
+ },
+ {
+  "nummer": "21",
+  "name": "Bohrung Scharnierverschluss",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 8,
+  "referenzEbene": 1,
+  "lage": 3,
+  "zweiteAufspannung": false,
+  "im3d": true,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "countLocationIds",
+    "name": "Anzahl Positionsoptionen",
+    "wert": "0"
+   },
+   {
+    "code": "lbl_value1",
+    "name": "Text Wert1",
+    "wert": "M5"
+   },
+   {
+    "code": "location_x",
+    "name": "Position X",
+    "wert": "§.location_x"
+   }
+  ],
+  "nc": [
+   {
+    "maschine": "EMMEGI",
+    "code": "M;§lpItemnumber§ - Scharnierverschlussbohrung|X;X;§LocationX§§-+§90|;",
+    "ebeneNoetig": false,
+    "zweiteAufspannung": false,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   },
+   {
+    "maschine": "MECAL",
+    "code": "G105 X§LocationX§ Y§DistY§ Z6 T28 N1 P0 O99 U0 L0",
+    "ebeneNoetig": true,
+    "zweiteAufspannung": true,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   }
+  ]
+ },
+ {
+  "nummer": "22",
+  "name": "Winkelschnitt",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 0,
+  "referenzEbene": 0,
+  "lage": 0,
+  "zweiteAufspannung": false,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "value_1",
+    "name": "Wert 1",
+    "wert": "§.angle"
+   }
+  ],
+  "nc": []
+ },
+ {
+  "nummer": "23",
+  "name": "Klotz25",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 8,
+  "referenzEbene": 1,
+  "lage": 3,
+  "zweiteAufspannung": false,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "diameterHole",
+    "name": "Durchmesser Bohrung",
+    "wert": "6"
+   },
+   {
+    "code": "distanceHole",
+    "name": "Abstand Bohrung",
+    "wert": "0"
+   },
+   {
+    "code": "location_x",
+    "name": "Position X",
+    "wert": "§.location_x"
+   }
+  ],
+  "nc": [
+   {
+    "maschine": "EMMEGI",
+    "code": "M;§lpItemnumber§ - Klotz25|X;X;§LocationX§§-+§7|;",
+    "ebeneNoetig": false,
+    "zweiteAufspannung": false,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   },
+   {
+    "maschine": "EMMEGI",
+    "code": "M;§lpItemnumber§ - ScharnierferschlussOeffnung|X;X;§LocationX§§-+§7|;",
+    "ebeneNoetig": false,
+    "zweiteAufspannung": false,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   },
+   {
+    "maschine": "MECAL",
+    "code": "G105 X§LocationX§§-+§7 Y§DistY§ Z6 T21 N1 P0 O99 U0 L0;G130 X§LocationX§§-+§7 Y§DistY§ Z6 T31 N1 P0 O99 U0 L0",
+    "ebeneNoetig": true,
+    "zweiteAufspannung": false,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   }
+  ]
+ },
+ {
+  "nummer": "24",
+  "name": "Eckwinkel 18er",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 8,
+  "referenzEbene": 1,
+  "lage": 3,
+  "zweiteAufspannung": true,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "location_x",
+    "name": "Position X",
+    "wert": "§.location_x"
+   }
+  ],
+  "nc": [
+   {
+    "maschine": "EMMEGI",
+    "code": "M;§lpItemnumber§ - Eckwinkel 18er|X;X;§LocationX§§-+§81|;",
+    "ebeneNoetig": false,
+    "zweiteAufspannung": false,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   }
+  ]
+ },
+ {
+  "nummer": "25",
+  "name": "Eckwinkel 18er kurz",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 8,
+  "referenzEbene": 1,
+  "lage": 3,
+  "zweiteAufspannung": false,
+  "im3d": false,
+  "zeitMin": 8.0,
+  "rollenplan": null,
+  "eigenschaften": [],
+  "nc": [
+   {
+    "maschine": "EMMEGI",
+    "code": "M;§lpItemnumber§ - Eckwinkel 18er kurz|X;X;§LocationX§§-+§31.4|;",
+    "ebeneNoetig": false,
+    "zweiteAufspannung": false,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   },
+   {
+    "maschine": "MECAL",
+    "code": "G105 X§LocationX§§-+§31.2 Y20.8 Z6 T14 N1 P0 O99 U0 L0;G130 X§LocationX§§-+§31.2 Y20.8 Z8 T31 N1 P0 O99 U0 L0",
+    "ebeneNoetig": true,
+    "zweiteAufspannung": true,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   }
+  ]
+ },
+ {
+  "nummer": "26",
+  "name": "Montageloch (LPB/LPE)",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 1,
+  "referenzEbene": 1,
+  "lage": 1,
+  "zweiteAufspannung": false,
+  "im3d": true,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "depth",
+    "name": "Tiefe",
+    "wert": "10"
+   },
+   {
+    "code": "diameterHole",
+    "name": "Durchmesser Bohrung",
+    "wert": "9"
+   },
+   {
+    "code": "lbl_value1",
+    "name": "Text Wert1",
+    "wert": "9"
+   },
+   {
+    "code": "location_x",
+    "name": "Position X",
+    "wert": "§.location_x"
+   },
+   {
+    "code": "overlapY",
+    "name": "Überlappung Y",
+    "wert": "1"
+   }
+  ],
+  "nc": [
+   {
+    "maschine": "EMMEGI",
+    "code": "M;§lpItemnumber§ - MoLo|X;X;§LocationX§|;",
+    "ebeneNoetig": false,
+    "zweiteAufspannung": false,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   },
+   {
+    "maschine": "MECAL",
+    "code": "G100 X§LocationX§ Y§value8§ Z5 T12 M1 R4.5 N1 P0 O§value17§ U0 L0",
+    "ebeneNoetig": true,
+    "zweiteAufspannung": false,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   }
+  ]
+ },
+ {
+  "nummer": "27",
+  "name": "Sicherung Rollenführung Pseudo",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 5,
+  "referenzEbene": 5,
+  "lage": 1,
+  "zweiteAufspannung": false,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [],
+  "nc": [
+   {
+    "maschine": "MECAL",
+    "code": "G105 X§LocationX§ Y0 Z0.01 T28 N1 P0 O99 U0 L0",
+    "ebeneNoetig": true,
+    "zweiteAufspannung": true,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   }
+  ]
+ },
+ {
+  "nummer": "28",
+  "name": "Wasserschlitz unten LPB",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 1,
+  "referenzEbene": 1,
+  "lage": 1,
+  "zweiteAufspannung": false,
+  "im3d": true,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "depth",
+    "name": "Tiefe",
+    "wert": "14"
+   },
+   {
+    "code": "distanceBetween",
+    "name": "Zwischenabstand",
+    "wert": "800"
+   },
+   {
+    "code": "distanceConnection",
+    "name": "Abstand Verbindung",
+    "wert": "140"
+   },
+   {
+    "code": "distanceStart",
+    "name": "Anfangsabstand",
+    "wert": "140"
+   },
+   {
+    "code": "distanceY",
+    "name": "Abstand Y",
+    "wert": "21"
+   },
+   {
+    "code": "height",
+    "name": "Höhe",
+    "wert": "8"
+   },
+   {
+    "code": "location_x",
+    "name": "Position X",
+    "wert": "§.location_x"
+   },
+   {
+    "code": "width",
+    "name": "Breite",
+    "wert": "25"
+   }
+  ],
+  "nc": [
+   {
+    "maschine": "EMMEGI",
+    "code": "M;§lpItemnumber§ - Wasserschlitz unten|X;X;§LocationX§|;",
+    "ebeneNoetig": false,
+    "zweiteAufspannung": false,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   },
+   {
+    "maschine": "MECAL",
+    "code": "G210 X§LocationX§-12.5 Y§value8§ Z4 R4 D17 M1 T12 N1 P0 O99 U0 L0;G210 X§LocationX§-12.5 Y§value8§ Z16 R4 D17 M1 T12 N1 P0 O99 U0 L0;G210 X§LocationX§-12.6 Y§value8§ Z16 R4.1 D17 M1 T12 N1 P0 O99 U0 L0",
+    "ebeneNoetig": true,
+    "zweiteAufspannung": false,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   }
+  ]
+ },
+ {
+  "nummer": "29",
+  "name": "Wasserschlitz unten ALP",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 8,
+  "referenzEbene": 1,
+  "lage": 1,
+  "zweiteAufspannung": false,
+  "im3d": true,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "depth",
+    "name": "Tiefe",
+    "wert": "14"
+   },
+   {
+    "code": "distanceBetween",
+    "name": "Zwischenabstand",
+    "wert": "800"
+   },
+   {
+    "code": "distanceConnection",
+    "name": "Abstand Verbindung",
+    "wert": "140"
+   },
+   {
+    "code": "distanceStart",
+    "name": "Anfangsabstand",
+    "wert": "140"
+   },
+   {
+    "code": "distanceY",
+    "name": "Abstand Y",
+    "wert": "21"
+   },
+   {
+    "code": "height",
+    "name": "Höhe",
+    "wert": "8"
+   },
+   {
+    "code": "location_x",
+    "name": "Position X",
+    "wert": "§.location_x"
+   },
+   {
+    "code": "width",
+    "name": "Breite",
+    "wert": "25"
+   }
+  ],
+  "nc": [
+   {
+    "maschine": "MECAL",
+    "code": "G210 X§LocationX§-12.5 Y25 Z4 R4 D17 M1 T12 N1 P0 O99 U0 L0;G210 X§LocationX§-12.5 Y25 Z16 R4 D17 M1 T12 N1 P0 O99 U0 L0;G210 X§LocationX§-12.6 Y25 Z16 R4.1 D17 M1 T12 N1 P0 O99 U0 L0",
+    "ebeneNoetig": true,
+    "zweiteAufspannung": false,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   }
+  ]
+ },
+ {
+  "nummer": "30",
+  "name": "Montageloch (ALP)",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 8,
+  "referenzEbene": 1,
+  "lage": 2,
+  "zweiteAufspannung": false,
+  "im3d": true,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "lbl_value1",
+    "name": "Text Wert1",
+    "wert": "9"
+   }
+  ],
+  "nc": [
+   {
+    "maschine": "EMMEGI",
+    "code": "M;§lpItemnumber§ - MoLo 20|X;X;§LocationX§|;",
+    "ebeneNoetig": false,
+    "zweiteAufspannung": false,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   },
+   {
+    "maschine": "EMMEGI",
+    "code": "M;§lpItemnumber§ - MoLo 9|X;X;§LocationX§|;",
+    "ebeneNoetig": false,
+    "zweiteAufspannung": false,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   },
+   {
+    "maschine": "MECAL",
+    "code": "G100 X§LocationX§ Y25 Z5 T12 M1 R4.5 N1 P0 O99 U0 L0",
+    "ebeneNoetig": true,
+    "zweiteAufspannung": false,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   }
+  ]
+ },
+ {
+  "nummer": "31",
+  "name": "Scharnierverschluss-Sicherung",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 8,
+  "referenzEbene": 1,
+  "lage": 2,
+  "zweiteAufspannung": true,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [],
+  "nc": [
+   {
+    "maschine": "EMMEGI",
+    "code": "M;§lpItemnumber§ - Scharnierverschlusssicherung|X;X;§LocationX§|;",
+    "ebeneNoetig": false,
+    "zweiteAufspannung": false,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   },
+   {
+    "maschine": "MECAL",
+    "code": "G105 X§LocationX§ Y§DistY§ Z6 T28 N1 P0 O99 U0 L0;G130 X§LocationX§ Y§DistY§ Z6 T33 N1 P0 O99 U0 L0",
+    "ebeneNoetig": true,
+    "zweiteAufspannung": true,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   }
+  ]
+ },
+ {
+  "nummer": "32",
+  "name": "Ausschnitt aussen oben, Einlaufbügel klappbar",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 4,
+  "referenzEbene": 4,
+  "lage": 2,
+  "zweiteAufspannung": false,
+  "im3d": true,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "location_x",
+    "name": "Position X",
+    "wert": "§.location_x"
+   }
+  ],
+  "nc": [
+   {
+    "maschine": "EMMEGI",
+    "code": "M;§lpItemnumber§ - Ausschnitt aussen oben|X;X;§LocationX§|;",
+    "ebeneNoetig": false,
+    "zweiteAufspannung": false,
+    "wechselLinksRechts": false,
+    "profilLage": "C"
+   }
+  ]
+ },
+ {
+  "nummer": "33",
+  "name": "Eckwinkel",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 8,
+  "referenzEbene": 1,
+  "lage": 3,
+  "zweiteAufspannung": true,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "location_x",
+    "name": "Position X",
+    "wert": "§.location_x"
+   }
+  ],
+  "nc": [
+   {
+    "maschine": "EMMEGI",
+    "code": "M;§lpItemnumber§ - Eckwinkel|X;X;§LocationX§§-+§56.4|;",
+    "ebeneNoetig": false,
+    "zweiteAufspannung": false,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   },
+   {
+    "maschine": "MECAL",
+    "code": "G105 X§LocationX§§-+§56.1 Y27.5 Z6 T14 N2 P§-+§54.2 O99 U0 L0",
+    "ebeneNoetig": true,
+    "zweiteAufspannung": true,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   }
+  ]
+ },
+ {
+  "nummer": "34",
+  "name": "Eckwinkel",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 8,
+  "referenzEbene": 1,
+  "lage": 3,
+  "zweiteAufspannung": true,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [],
+  "nc": [
+   {
+    "maschine": "EMMEGI",
+    "code": "M;§lpItemnumber§ - Eckwinkel|X;X;§LocationX§§-+§53.1|;",
+    "ebeneNoetig": false,
+    "zweiteAufspannung": false,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   },
+   {
+    "maschine": "MECAL",
+    "code": "G105 X§LocationX§§-+§54.25 Y25 Z6 T14 N2 P§-+§54.2 O99 U0 L0",
+    "ebeneNoetig": true,
+    "zweiteAufspannung": true,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   }
+  ]
+ },
+ {
+  "nummer": "35",
+  "name": "Bohrbild Führungsprofil LPE",
+  "beschreibung": "für ersten (bei Öffnung nach rechts)/letzten (bei Öffnung nach links) Flügel der Seite",
+  "ziel": "laufprofil",
+  "ebene": 1,
+  "referenzEbene": 1,
+  "lage": 1,
+  "zweiteAufspannung": false,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [],
+  "nc": [
+   {
+    "maschine": "EMMEGI",
+    "code": "M;§lpItemnumber§ - Fuehrungsprofil|X;X;§LocationX§§-+§32|;",
+    "ebeneNoetig": false,
+    "zweiteAufspannung": false,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   },
+   {
+    "maschine": "MECAL",
+    "code": "G105 X§LocationX§§-+§7 Y§value8§ Z6 T21 N2 P§-+§50 O99 U0 L0;G130 X§LocationX§§-+§7 Y§value8§ Z6 T31 N2 P§-+§50 O99 U0 L0",
+    "ebeneNoetig": true,
+    "zweiteAufspannung": true,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   }
+  ]
+ },
+ {
+  "nummer": "36",
+  "name": "Eckwinkel 18er lang",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 8,
+  "referenzEbene": 1,
+  "lage": 3,
+  "zweiteAufspannung": false,
+  "im3d": false,
+  "zeitMin": 8.0,
+  "rollenplan": null,
+  "eigenschaften": [],
+  "nc": [
+   {
+    "maschine": "EMMEGI",
+    "code": "M;§lpItemnumber§ - Eckwinkel 18er lang|X;X;§LocationX§§-+§73.4|;",
+    "ebeneNoetig": false,
+    "zweiteAufspannung": false,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   },
+   {
+    "maschine": "MECAL",
+    "code": "G105 X§LocationX§§-+§50.6 Y§DistY§ Z6 T14 N2 P§-+§45 O99 U0 L0;G130 X§LocationX§§-+§50.6 Y§DistY2§ Z8 T31 N2 P§-+§45 O99 U0 L0",
+    "ebeneNoetig": true,
+    "zweiteAufspannung": true,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   }
+  ]
+ },
+ {
+  "nummer": "37",
+  "name": "Niete zu Eckverbindung",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 5,
+  "referenzEbene": 5,
+  "lage": 1,
+  "zweiteAufspannung": false,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [],
+  "nc": [
+   {
+    "maschine": "EMMEGI",
+    "code": "M;§lpItemnumber§ - Niete zu Eckverbindung|X;X;§LocationX§§-+§13|;",
+    "ebeneNoetig": false,
+    "zweiteAufspannung": false,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   },
+   {
+    "maschine": "MECAL",
+    "code": "G105 X§LocationX§§-+§13 Y24 Z5 N1 P0 T28 S1 O99",
+    "ebeneNoetig": true,
+    "zweiteAufspannung": true,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   }
+  ]
+ },
+ {
+  "nummer": "100",
+  "name": "Ausschnitt innen von links",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 2,
+  "referenzEbene": 0,
+  "lage": 0,
+  "zweiteAufspannung": false,
+  "im3d": true,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [],
+  "nc": []
+ },
+ {
+  "nummer": "101",
+  "name": "Ausschnitt aussen von links",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 4,
+  "referenzEbene": 0,
+  "lage": 0,
+  "zweiteAufspannung": false,
+  "im3d": true,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "depth",
+    "name": "Tiefe",
+    "wert": "17"
+   },
+   {
+    "code": "height",
+    "name": "Höhe",
+    "wert": "35"
+   },
+   {
+    "code": "inoutside",
+    "name": "innen aussen",
+    "wert": "2"
+   },
+   {
+    "code": "location_x",
+    "name": "Position X",
+    "wert": "§.location_x"
+   },
+   {
+    "code": "overlapY",
+    "name": "Überlappung Y",
+    "wert": "1"
+   },
+   {
+    "code": "width",
+    "name": "Breite",
+    "wert": "33"
+   }
+  ],
+  "nc": []
+ },
+ {
+  "nummer": "102",
+  "name": "Schrägschnitt links",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 0,
+  "referenzEbene": 0,
+  "lage": 0,
+  "zweiteAufspannung": false,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "value_1",
+    "name": "Wert 1",
+    "wert": "§.angle_l"
+   }
+  ],
+  "nc": []
+ },
+ {
+  "nummer": "103",
+  "name": "Schrägschnitt rechts",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 0,
+  "referenzEbene": 0,
+  "lage": 0,
+  "zweiteAufspannung": false,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "value_1",
+    "name": "Wert 1",
+    "wert": "§.angle_r"
+   }
+  ],
+  "nc": []
+ },
+ {
+  "nummer": "104",
+  "name": "Bohrbild Anschlag von links",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 1,
+  "referenzEbene": 0,
+  "lage": 0,
+  "zweiteAufspannung": false,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "diameterHole",
+    "name": "Durchmesser Bohrung",
+    "wert": "6"
+   },
+   {
+    "code": "distanceHole",
+    "name": "Abstand Bohrung",
+    "wert": "20"
+   },
+   {
+    "code": "location_x",
+    "name": "Position X",
+    "wert": "§.location_x"
+   }
+  ],
+  "nc": [
+   {
+    "maschine": "MECAL",
+    "code": "G105 X§LocationX§+7 Y§DistY§ Z6 T21 N2 P13 O99 U0 L0;G130 X§LocationX§+7 Y§DistY§ Z6 T31 N2 P13 O99 U0 L0",
+    "ebeneNoetig": true,
+    "zweiteAufspannung": false,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   }
+  ]
+ },
+ {
+  "nummer": "105",
+  "name": "Bohrbild Anschlag von rechts",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 1,
+  "referenzEbene": 0,
+  "lage": 0,
+  "zweiteAufspannung": false,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "diameterHole",
+    "name": "Durchmesser Bohrung",
+    "wert": "6"
+   },
+   {
+    "code": "distanceHole",
+    "name": "Abstand Bohrung",
+    "wert": "20"
+   },
+   {
+    "code": "location_x",
+    "name": "Position X",
+    "wert": "§.location_x"
+   }
+  ],
+  "nc": []
+ },
+ {
+  "nummer": "106",
+  "name": "Bohrbild Anschlag",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 1,
+  "referenzEbene": 0,
+  "lage": 0,
+  "zweiteAufspannung": false,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "diameterHole",
+    "name": "Durchmesser Bohrung",
+    "wert": "6"
+   }
+  ],
+  "nc": []
+ },
+ {
+  "nummer": "107",
+  "name": "Klinkung 20x11 mm (innen)",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 0,
+  "referenzEbene": 0,
+  "lage": 0,
+  "zweiteAufspannung": false,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": "8*",
+  "eigenschaften": [
+   {
+    "code": "inoutside",
+    "name": "innen aussen",
+    "wert": "1"
+   },
+   {
+    "code": "location_x",
+    "name": "Position X",
+    "wert": "§.location_x"
+   }
+  ],
+  "nc": []
+ },
+ {
+  "nummer": "108",
+  "name": "Klinkung 20x11 mm variabel (innen)",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 0,
+  "referenzEbene": 0,
+  "lage": 0,
+  "zweiteAufspannung": false,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": "9*",
+  "eigenschaften": [
+   {
+    "code": "inoutside",
+    "name": "innen aussen",
+    "wert": "1"
+   },
+   {
+    "code": "location_x",
+    "name": "Position X",
+    "wert": "§.location_x"
+   }
+  ],
+  "nc": []
+ },
+ {
+  "nummer": "109",
+  "name": "Klinkung 20x11 mm (aussen)",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 0,
+  "referenzEbene": 0,
+  "lage": 0,
+  "zweiteAufspannung": false,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": "6*",
+  "eigenschaften": [
+   {
+    "code": "inoutside",
+    "name": "innen aussen",
+    "wert": "2"
+   },
+   {
+    "code": "location_x",
+    "name": "Position X",
+    "wert": "§.location_x"
+   }
+  ],
+  "nc": []
+ },
+ {
+  "nummer": "110",
+  "name": "Klinkung 20x11 mm variabel (aussen)",
+  "beschreibung": null,
+  "ziel": "grp",
+  "ebene": 0,
+  "referenzEbene": 0,
+  "lage": 0,
+  "zweiteAufspannung": false,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": "7*",
+  "eigenschaften": [
+   {
+    "code": "inoutside",
+    "name": "innen aussen",
+    "wert": "2"
+   },
+   {
+    "code": "location_x",
+    "name": "Position X",
+    "wert": "§.location_x"
+   }
+  ],
+  "nc": []
+ },
+ {
+  "nummer": "111",
+  "name": "Bohrung Sperrschraube von links",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 2,
+  "referenzEbene": 0,
+  "lage": 0,
+  "zweiteAufspannung": false,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "location_x",
+    "name": "Position X",
+    "wert": "§.location_x"
+   }
+  ],
+  "nc": []
+ },
+ {
+  "nummer": "112",
+  "name": "Bohrung Sperrschraube von rechts",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 2,
+  "referenzEbene": 0,
+  "lage": 0,
+  "zweiteAufspannung": false,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "location_x",
+    "name": "Position X",
+    "wert": "§.location_x"
+   }
+  ],
+  "nc": []
+ },
+ {
+  "nummer": "113",
+  "name": "Ausschnitt innen von rechts",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 2,
+  "referenzEbene": 0,
+  "lage": 0,
+  "zweiteAufspannung": false,
+  "im3d": true,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "depth",
+    "name": "Tiefe",
+    "wert": "15"
+   },
+   {
+    "code": "height",
+    "name": "Höhe",
+    "wert": "45"
+   },
+   {
+    "code": "inoutside",
+    "name": "innen aussen",
+    "wert": "1"
+   },
+   {
+    "code": "location_x",
+    "name": "Position X",
+    "wert": "§.location_x"
+   },
+   {
+    "code": "overlapY",
+    "name": "Überlappung Y",
+    "wert": "1"
+   },
+   {
+    "code": "width",
+    "name": "Breite",
+    "wert": "33"
+   }
+  ],
+  "nc": []
+ },
+ {
+  "nummer": "114",
+  "name": "Ausschnitt aussen von rechts",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 4,
+  "referenzEbene": 0,
+  "lage": 0,
+  "zweiteAufspannung": false,
+  "im3d": true,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "depth",
+    "name": "Tiefe",
+    "wert": "17"
+   },
+   {
+    "code": "height",
+    "name": "Höhe",
+    "wert": "45"
+   },
+   {
+    "code": "inoutside",
+    "name": "innen aussen",
+    "wert": "2"
+   },
+   {
+    "code": "location_x",
+    "name": "Position X",
+    "wert": "§.location_x"
+   },
+   {
+    "code": "overlapY",
+    "name": "Überlappung Y",
+    "wert": "0"
+   },
+   {
+    "code": "width",
+    "name": "Breite",
+    "wert": "33"
+   }
+  ],
+  "nc": []
+ },
+ {
+  "nummer": "115",
+  "name": "Bohrbild Junior Office",
+  "beschreibung": null,
+  "ziel": "glas",
+  "ebene": 0,
+  "referenzEbene": 0,
+  "lage": 0,
+  "zweiteAufspannung": false,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "countLocationIds",
+    "name": "Anzahl Positionsoptionen",
+    "wert": "2"
+   },
+   {
+    "code": "lbl_value1",
+    "name": "Text Wert1",
+    "wert": "1000"
+   },
+   {
+    "code": "lbl_value2",
+    "name": "Text Wert2",
+    "wert": "57"
+   },
+   {
+    "code": "lbl_value3",
+    "name": "Text Wert3",
+    "wert": "50"
+   },
+   {
+    "code": "lbl_value4",
+    "name": "Text Wert 4",
+    "wert": "80"
+   }
+  ],
+  "nc": []
+ },
+ {
+  "nummer": "116",
+  "name": "Bohrbild Drehgriff",
+  "beschreibung": null,
+  "ziel": "glas",
+  "ebene": 0,
+  "referenzEbene": 0,
+  "lage": 0,
+  "zweiteAufspannung": false,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "countLocationIds",
+    "name": "Anzahl Positionsoptionen",
+    "wert": "2"
+   },
+   {
+    "code": "lbl_value1",
+    "name": "Text Wert1",
+    "wert": "1000"
+   },
+   {
+    "code": "lbl_value2",
+    "name": "Text Wert2",
+    "wert": "69"
+   },
+   {
+    "code": "lbl_value3",
+    "name": "Text Wert3",
+    "wert": "24"
+   },
+   {
+    "code": "lbl_value4",
+    "name": "Text Wert 4",
+    "wert": "37"
+   },
+   {
+    "code": "lbl_value5",
+    "name": "Text Wert 5",
+    "wert": "9"
+   }
+  ],
+  "nc": []
+ },
+ {
+  "nummer": "117",
+  "name": "Klinkung rund 8 mm (aussen)",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 0,
+  "referenzEbene": 0,
+  "lage": 0,
+  "zweiteAufspannung": false,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "inoutside",
+    "name": "innen aussen",
+    "wert": "2"
+   },
+   {
+    "code": "location_x",
+    "name": "Position X",
+    "wert": "§.location_x"
+   }
+  ],
+  "nc": []
+ },
+ {
+  "nummer": "118",
+  "name": "Klinkung rund 8 mm (innen)",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 0,
+  "referenzEbene": 0,
+  "lage": 0,
+  "zweiteAufspannung": false,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "inoutside",
+    "name": "innen aussen",
+    "wert": "1"
+   },
+   {
+    "code": "location_x",
+    "name": "Position X",
+    "wert": "§.location_x"
+   }
+  ],
+  "nc": []
+ },
+ {
+  "nummer": "119",
+  "name": "Nut zur Positionierung Rollenschuh",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 0,
+  "referenzEbene": 0,
+  "lage": 0,
+  "zweiteAufspannung": false,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "location_x",
+    "name": "Position X",
+    "wert": "§.location_x"
+   },
+   {
+    "code": "width",
+    "name": "Breite",
+    "wert": "6"
+   }
+  ],
+  "nc": []
+ },
+ {
+  "nummer": "120",
+  "name": "Gehrung kappen",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 0,
+  "referenzEbene": 0,
+  "lage": 0,
+  "zweiteAufspannung": false,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": "3*",
+  "eigenschaften": [
+   {
+    "code": "inoutside",
+    "name": "innen aussen",
+    "wert": "2"
+   },
+   {
+    "code": "width",
+    "name": "Breite",
+    "wert": "13"
+   }
+  ],
+  "nc": []
+ },
+ {
+  "nummer": "121",
+  "name": "Glasausschnitt",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 0,
+  "referenzEbene": 0,
+  "lage": 0,
+  "zweiteAufspannung": false,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [],
+  "nc": []
+ },
+ {
+  "nummer": "122",
+  "name": "Anfasen für Führungsprofil",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 0,
+  "referenzEbene": 0,
+  "lage": 0,
+  "zweiteAufspannung": false,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": "16*",
+  "eigenschaften": [
+   {
+    "code": "location_x",
+    "name": "Position X",
+    "wert": "§.location_x"
+   },
+   {
+    "code": "refvalue",
+    "name": "Referenzwet",
+    "wert": "8.5"
+   }
+  ],
+  "nc": []
+ },
+ {
+  "nummer": "124",
+  "name": "Bohrbild Führungsprofil von links",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 0,
+  "referenzEbene": 0,
+  "lage": 0,
+  "zweiteAufspannung": false,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "diameterhole",
+    "name": "Durchmesser Bohrung",
+    "wert": "6"
+   },
+   {
+    "code": "location_x",
+    "name": "Position X",
+    "wert": "§.location_x"
+   }
+  ],
+  "nc": []
+ },
+ {
+  "nummer": "125",
+  "name": "Bohrbild Führungsprofil von rechts",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 0,
+  "referenzEbene": 0,
+  "lage": 0,
+  "zweiteAufspannung": false,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "diameterhole",
+    "name": "Durchmesser Bohrung",
+    "wert": "6"
+   },
+   {
+    "code": "location_x",
+    "name": "Position X",
+    "wert": "§.location_x"
+   }
+  ],
+  "nc": []
+ },
+ {
+  "nummer": "128",
+  "name": "Bohrbild ARCOS für 2. Flügel",
+  "beschreibung": null,
+  "ziel": "glas",
+  "ebene": 0,
+  "referenzEbene": 0,
+  "lage": 0,
+  "zweiteAufspannung": false,
+  "im3d": true,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "countLocationIds",
+    "name": "Anzahl Positionsoptionen",
+    "wert": "2"
+   },
+   {
+    "code": "lbl_value1",
+    "name": "Text Wert1",
+    "wert": "1000"
+   },
+   {
+    "code": "lbl_value2",
+    "name": "Text Wert2",
+    "wert": "22"
+   },
+   {
+    "code": "lbl_value3",
+    "name": "Text Wert3",
+    "wert": "12"
+   },
+   {
+    "code": "lbl_value4",
+    "name": "Text Wert 4",
+    "wert": "32"
+   }
+  ],
+  "nc": []
+ },
+ {
+  "nummer": "129",
+  "name": "Bohrbild ARCOS für Öffnungsflügel",
+  "beschreibung": null,
+  "ziel": "glas",
+  "ebene": 0,
+  "referenzEbene": 0,
+  "lage": 0,
+  "zweiteAufspannung": false,
+  "im3d": true,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "countLocationIds",
+    "name": "Anzahl Positionsoptionen",
+    "wert": "2"
+   },
+   {
+    "code": "lbl_value1",
+    "name": "Text Wert1",
+    "wert": "1000"
+   },
+   {
+    "code": "lbl_value2",
+    "name": "Text Wert2",
+    "wert": "60"
+   },
+   {
+    "code": "lbl_value3",
+    "name": "Text Wert3",
+    "wert": "45"
+   },
+   {
+    "code": "lbl_value4",
+    "name": "Text Wert 4",
+    "wert": "61"
+   }
+  ],
+  "nc": []
+ },
+ {
+  "nummer": "130",
+  "name": "Ausschnitt unten, von links, Leitprofil versenkt",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 2,
+  "referenzEbene": 0,
+  "lage": 0,
+  "zweiteAufspannung": false,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "inoutside",
+    "name": "innen aussen",
+    "wert": "1"
+   },
+   {
+    "code": "location_x",
+    "name": "Position X",
+    "wert": "§.location_x"
+   }
+  ],
+  "nc": []
+ },
+ {
+  "nummer": "131",
+  "name": "Ausschnitt unten, von links, Leitprofil versenkt",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 4,
+  "referenzEbene": 0,
+  "lage": 0,
+  "zweiteAufspannung": false,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "inoutside",
+    "name": "innen aussen",
+    "wert": "2"
+   },
+   {
+    "code": "location_x",
+    "name": "Position X",
+    "wert": "§.location_x"
+   }
+  ],
+  "nc": []
+ },
+ {
+  "nummer": "132",
+  "name": "Ausschnitt unten, von rechts, Leitprofil versenkt",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 2,
+  "referenzEbene": 0,
+  "lage": 0,
+  "zweiteAufspannung": false,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "inoutside",
+    "name": "innen aussen",
+    "wert": "1"
+   },
+   {
+    "code": "location_x",
+    "name": "Position X",
+    "wert": "§.location_x"
+   }
+  ],
+  "nc": [
+   {
+    "maschine": "MECAL",
+    "code": "G350 X§LocationX§+16.3 Y0 Z17 R4 D44.8 H32.6 A90 T12 O99 U0 L0;G350 X§LocationX§+16.5 Y0 Z17 R4 D45 H33 A90 T12 O99 U0 L0",
+    "ebeneNoetig": true,
+    "zweiteAufspannung": false,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   }
+  ]
+ },
+ {
+  "nummer": "133",
+  "name": "Ausschnitt unten, von rechts, Leitprofil versenkt",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 4,
+  "referenzEbene": 0,
+  "lage": 0,
+  "zweiteAufspannung": false,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "inoutside",
+    "name": "innen aussen",
+    "wert": "2"
+   },
+   {
+    "code": "location_x",
+    "name": "Position X",
+    "wert": "§.location_x"
+   }
+  ],
+  "nc": []
+ },
+ {
+  "nummer": "134",
+  "name": "Bohrbild Anschlag Ecke von links",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 8,
+  "referenzEbene": 0,
+  "lage": 0,
+  "zweiteAufspannung": false,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "diameterHole",
+    "name": "Durchmesser Bohrung",
+    "wert": "6"
+   },
+   {
+    "code": "distanceHole",
+    "name": "Abstand Bohrung",
+    "wert": "20"
+   },
+   {
+    "code": "location_x",
+    "name": "Position X",
+    "wert": "§.location_x"
+   }
+  ],
+  "nc": [
+   {
+    "maschine": "MECAL",
+    "code": "G105 X§LocationX§+7 Y§DistY§ Z6 T21 N2 P13 O99 U0 L0;G130 X§LocationX§+7 Y§DistY§ Z6 T31 N2 P13 O99 U0 L0",
+    "ebeneNoetig": true,
+    "zweiteAufspannung": true,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   }
+  ]
+ },
+ {
+  "nummer": "135",
+  "name": "Bohrbild Anschlag Ecke von rechts",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 1,
+  "referenzEbene": 0,
+  "lage": 0,
+  "zweiteAufspannung": false,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "diameterHole",
+    "name": "Durchmesser Bohrung",
+    "wert": "6"
+   },
+   {
+    "code": "distanceHole",
+    "name": "Abstand Bohrung",
+    "wert": "20"
+   },
+   {
+    "code": "location_x",
+    "name": "Position X",
+    "wert": "§.location_x"
+   }
+  ],
+  "nc": []
+ },
+ {
+  "nummer": "136",
+  "name": "Wasserschlitz seitlich",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 5,
+  "referenzEbene": 0,
+  "lage": 0,
+  "zweiteAufspannung": false,
+  "im3d": true,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "depth",
+    "name": "Tiefe",
+    "wert": "14"
+   },
+   {
+    "code": "distanceBetween",
+    "name": "Zwischenabstand",
+    "wert": "500"
+   },
+   {
+    "code": "distanceStart",
+    "name": "Anfangsabstand",
+    "wert": "140"
+   },
+   {
+    "code": "distanceZ",
+    "name": "Abstand Z",
+    "wert": "15.3-§profileHeight§"
+   },
+   {
+    "code": "height",
+    "name": "Höhe",
+    "wert": "8"
+   },
+   {
+    "code": "location_x",
+    "name": "Position X",
+    "wert": "§.location_x"
+   },
+   {
+    "code": "width",
+    "name": "Breite",
+    "wert": "25"
+   }
+  ],
+  "nc": []
+ },
+ {
+  "nummer": "137",
+  "name": "Bohrbild Einlaufbügel (innen rechts)",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 2,
+  "referenzEbene": 0,
+  "lage": 0,
+  "zweiteAufspannung": false,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "location_x",
+    "name": "Position X",
+    "wert": "§.location_x"
+   }
+  ],
+  "nc": []
+ },
+ {
+  "nummer": "138",
+  "name": "Bohrbild Einlaufbügel (innen links)",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 2,
+  "referenzEbene": 0,
+  "lage": 0,
+  "zweiteAufspannung": false,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "location_x",
+    "name": "Position X",
+    "wert": "§.location_x"
+   }
+  ],
+  "nc": []
+ },
+ {
+  "nummer": "139",
+  "name": "Bohrbild EInlaufbügel (aussen rechts)",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 4,
+  "referenzEbene": 0,
+  "lage": 0,
+  "zweiteAufspannung": false,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "location_x",
+    "name": "Position X",
+    "wert": "§.location_x"
+   }
+  ],
+  "nc": [
+   {
+    "maschine": "MECAL",
+    "code": ".0........G100 X§LocationX§ Y0 Z0.01 R4 T12 N1 L0 P0 M1 O99 U0",
+    "ebeneNoetig": true,
+    "zweiteAufspannung": false,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   }
+  ]
+ },
+ {
+  "nummer": "140",
+  "name": "Bohrbild Einlaufbügel (aussen links)",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 4,
+  "referenzEbene": 0,
+  "lage": 0,
+  "zweiteAufspannung": false,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "location_x",
+    "name": "Position X",
+    "wert": "§.location_x"
+   }
+  ],
+  "nc": [
+   {
+    "maschine": "MECAL",
+    "code": "G105 X§LocationX§-30.4 Y11.5 Z15 T30 N2 P-33.6 O99 U0 D15 S2 L0",
+    "ebeneNoetig": true,
+    "zweiteAufspannung": false,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   }
+  ]
+ },
+ {
+  "nummer": "141",
+  "name": "Schiebeverschluss innen",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 3,
+  "referenzEbene": 3,
+  "lage": 1,
+  "zweiteAufspannung": false,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "location_x",
+    "name": "Position X",
+    "wert": "§.location_x"
+   }
+  ],
+  "nc": [
+   {
+    "maschine": "EMMEGI",
+    "code": "M;§lpItemnumber§ - Schiebeverschluss Typ L|X;X;§LocationX§|;",
+    "ebeneNoetig": false,
+    "zweiteAufspannung": false,
+    "wechselLinksRechts": false,
+    "profilLage": "C"
+   },
+   {
+    "maschine": "MECAL",
+    "code": "G310 X§LocationX§-10 Y§value14§ Z4 R4 D20 H10 A0 M1 T12 O99 U0 L0;G310 X§LocationX§-10 Y§value14§ Z8 R4 D20 H10 A0 M1 T12 O99 U0 L0",
+    "ebeneNoetig": true,
+    "zweiteAufspannung": true,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   }
+  ]
+ },
+ {
+  "nummer": "142",
+  "name": "Bohrbild Flügelarretierung",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 8,
+  "referenzEbene": 1,
+  "lage": 3,
+  "zweiteAufspannung": false,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "location_x",
+    "name": "Position X",
+    "wert": "§.location_x"
+   }
+  ],
+  "nc": [
+   {
+    "maschine": "EMMEGI",
+    "code": "M;§lpItemnumber§ - Fluegel-Arretierung im Boden versenkt|X;X;§LocationX§|;",
+    "ebeneNoetig": false,
+    "zweiteAufspannung": false,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   },
+   {
+    "maschine": "MECAL",
+    "code": "G105 X§LocationX§§-+§15 Y§value8§ Z6 T21 N2 P§-+§15 O99 U0 L0;G130 X§LocationX§§-+§15 Y§value8§ Z6 T31 N2 P§-+§15 O99 U0 L0",
+    "ebeneNoetig": true,
+    "zweiteAufspannung": true,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   }
+  ]
+ },
+ {
+  "nummer": "143",
+  "name": "Bohrbild Einlaufbügel klappbar innen",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 2,
+  "referenzEbene": 2,
+  "lage": 2,
+  "zweiteAufspannung": false,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [],
+  "nc": [
+   {
+    "maschine": "EMMEGI",
+    "code": "M;§lpItemnumber§ - Einlaufbuegel klappbar innen|X;X;§LocationX§§+-§47.2|;",
+    "ebeneNoetig": false,
+    "zweiteAufspannung": false,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   },
+   {
+    "maschine": "MECAL",
+    "code": "G105 X§LocationX§§+-§37 Y12 Z15 T30 N2 P§+-§27 D15 S2 O99 U0 L0",
+    "ebeneNoetig": true,
+    "zweiteAufspannung": true,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   }
+  ]
+ },
+ {
+  "nummer": "144",
+  "name": "Bohrbild Einlaufbügel aussen",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 4,
+  "referenzEbene": 2,
+  "lage": 2,
+  "zweiteAufspannung": false,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [],
+  "nc": [
+   {
+    "maschine": "EMMEGI",
+    "code": "M;§lpItemnumber§ - Einlaufbuegel aussen oben §locationLeftRightString§|X;X;§LocationX§|;",
+    "ebeneNoetig": false,
+    "zweiteAufspannung": false,
+    "wechselLinksRechts": false,
+    "profilLage": "C"
+   },
+   {
+    "maschine": "MECAL",
+    "code": "G105 X§LocationX§§+-§30.4 Y26.5-§planeLowerDistance§ Z15 T30 N2 P§+-§33.6 O99 U0 L0|;G210 X§LocationX§§+-§16 Y17.3-§planeLowerDistance§ Z6.55 R4 D49 M1 A0 T12 O99 U0|;G350 X§LocationX§§+-§16.5 Y18.5-§planeLowerDistance§§-+§12.2 Z6.55 R4 D58.1 H24.4 A0 T12 O99 U0;G350 X§LocationX§§+-§64.6 Y18.5-§planeLowerDistance§§-+§12.2 Z6.55 R2 D10 H24.4 A0 T14 O99 U0;G105 X§LocationX§§+-§30.4 Y11.5-§planeLowerDistance§ Z15 T30 N2 P§+-§33.6 O99 U0 L0;G100 X§LocationX§§+-§31.5 Y17.5-§planeLowerDistance§ Z12 R3 M1 T18 N2 P§+-§33 O99 U0 L0",
+    "ebeneNoetig": true,
+    "zweiteAufspannung": true,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   }
+  ]
+ },
+ {
+  "nummer": "145",
+  "name": "Bohrbild Einlaufbügel klappbar aussen",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 0,
+  "referenzEbene": 0,
+  "lage": 0,
+  "zweiteAufspannung": false,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [],
+  "nc": [
+   {
+    "maschine": "EMMEGI",
+    "code": "M;§lpItemnumber§ - Einlaufbuegel klappbar aussen oben §locationLeftRightString§|X;X;§LocationX§|;",
+    "ebeneNoetig": false,
+    "zweiteAufspannung": false,
+    "wechselLinksRechts": false,
+    "profilLage": "C"
+   },
+   {
+    "maschine": "MECAL",
+    "code": "G105 X§LocationX§§+-§37 Y26.5-§planeLowerDistance§ Z15 T30 N2 P§+-§27 O99 U0 L0|;G210 X§LocationX§§+-§16 Y17.3-§planeLowerDistance§ Z6.55 R4 D49 M1 A0 T12 O99 U0|;G350 X§LocationX§§+-§16.5 Y18.5-§planeLowerDistance§§-+§12.2 Z6.55 R4 D58.1 H24.4 A0 T12 O99 U0;G350 X§LocationX§§+-§64.6 Y18.5-§planeLowerDistance§§-+§12.2 Z6.55 R2 D10 H24.4 A0 T14 O99 U0;G105 X§LocationX§§+-§37 Y11.5-§planeLowerDistance§ Z15 T30 N2 P§+-§27 O99 U0 L0;G100 X§LocationX§§+-§31.5 Y17.5-§planeLowerDistance§ Z12 R3 M1 T18 N2 P§+-§33 O99 U0 L0",
+    "ebeneNoetig": true,
+    "zweiteAufspannung": false,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   }
+  ]
+ },
+ {
+  "nummer": "146",
+  "name": "Schiebeverschluss aussen",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 3,
+  "referenzEbene": 3,
+  "lage": 1,
+  "zweiteAufspannung": false,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [],
+  "nc": [
+   {
+    "maschine": "EMMEGI",
+    "code": "M;§lpItemnumber§ - Schiebeverschluss Typ L aussen|X;X;§LocationX§|;",
+    "ebeneNoetig": false,
+    "zweiteAufspannung": false,
+    "wechselLinksRechts": false,
+    "profilLage": "C"
+   },
+   {
+    "maschine": "MECAL",
+    "code": "G310 X§LocationX§-10 Y§value20§ Z4 R4 D20 H10 A0 M1 T12 O99 U0 L0;G310 X§LocationX§-10 Y§value20§ Z8 R4 D20 H10 A0 M1 T12 O99 U0 L0",
+    "ebeneNoetig": true,
+    "zweiteAufspannung": true,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   }
+  ]
+ },
+ {
+  "nummer": "147",
+  "name": "Bohrung-Markierung Alu-Modul",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 8,
+  "referenzEbene": 1,
+  "lage": 3,
+  "zweiteAufspannung": false,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "depth",
+    "name": "Tiefe",
+    "wert": "10"
+   },
+   {
+    "code": "diameterHole",
+    "name": "Durchmesser Bohrung",
+    "wert": "10"
+   },
+   {
+    "code": "location_x",
+    "name": "Position X",
+    "wert": "§.location_x"
+   }
+  ],
+  "nc": [
+   {
+    "maschine": "EMMEGI",
+    "code": "M;§lpItemnumber§ - Alu-Modul|X;X;§LocationX§|;",
+    "ebeneNoetig": false,
+    "zweiteAufspannung": false,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   },
+   {
+    "maschine": "MECAL",
+    "code": "G105 X§LocationX§-§value22§ Y§value8§+7.5 Z§value21§ T28 O99 U0 L0; G105 X§LocationX§+§value22§ Y§value8§-7.5 Z§value21§ T28 O99 U0 L0",
+    "ebeneNoetig": true,
+    "zweiteAufspannung": false,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   }
+  ]
+ },
+ {
+  "nummer": "148",
+  "name": "Bohrbild Verbindungsstoss LPB/LPE",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 8,
+  "referenzEbene": 1,
+  "lage": 3,
+  "zweiteAufspannung": true,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [],
+  "nc": [
+   {
+    "maschine": "EMMEGI",
+    "code": "M;§lpItemnumber§ - Verbinder zu geradem Stoss|X;X;§LocationX§§-+§42.3|;",
+    "ebeneNoetig": false,
+    "zweiteAufspannung": false,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   },
+   {
+    "maschine": "MECAL",
+    "code": "G105 X§LocationX§§-+§40.2 Y§value8§ Z6 T21 N2 P§-+§40 O99 U0 L0;G130 X§LocationX§§-+§40.2 Y§value8§ Z6 T31 N2 P§-+§40 O99 U0 L0",
+    "ebeneNoetig": true,
+    "zweiteAufspannung": true,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   }
+  ]
+ },
+ {
+  "nummer": "149",
+  "name": "Bohrbild Verbindungsstoss",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 8,
+  "referenzEbene": 1,
+  "lage": 3,
+  "zweiteAufspannung": false,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [],
+  "nc": [
+   {
+    "maschine": "EMMEGI",
+    "code": "M;§lpItemnumber§ - Verbinder zu geradem Stoss|X;X;§LocationX§§-+§44|;",
+    "ebeneNoetig": false,
+    "zweiteAufspannung": false,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   },
+   {
+    "maschine": "MECAL",
+    "code": "G105 X§LocationX§§-+§40.2 Y§value8§ Z6 T21 N2 P§-+§40 O99 U0 L0",
+    "ebeneNoetig": true,
+    "zweiteAufspannung": false,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   }
+  ]
+ },
+ {
+  "nummer": "150",
+  "name": "Niete zur Stossverbindung",
+  "beschreibung": null,
+  "ziel": "laufprofil",
+  "ebene": 5,
+  "referenzEbene": 5,
+  "lage": 1,
+  "zweiteAufspannung": false,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [],
+  "nc": [
+   {
+    "maschine": "EMMEGI",
+    "code": "M;§lpItemnumber§ - Niete zu Stossverbindung|X;X;§LocationX§§-+§13|;",
+    "ebeneNoetig": false,
+    "zweiteAufspannung": false,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   },
+   {
+    "maschine": "MECAL",
+    "code": "G105 X§LocationX§§-+§13 Y24 Z5 N1 P0 T28 S1 O99",
+    "ebeneNoetig": true,
+    "zweiteAufspannung": true,
+    "wechselLinksRechts": false,
+    "profilLage": null
+   }
+  ]
+ },
+ {
+  "nummer": "200",
+  "name": "Fase",
+  "beschreibung": null,
+  "ziel": "glas",
+  "ebene": 0,
+  "referenzEbene": 0,
+  "lage": 0,
+  "zweiteAufspannung": false,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "countLocationIds",
+    "name": "Anzahl Positionsoptionen",
+    "wert": "4"
+   },
+   {
+    "code": "lbl_value1",
+    "name": "Text Wert1",
+    "wert": "200"
+   },
+   {
+    "code": "lbl_value2",
+    "name": "Text Wert2",
+    "wert": "200"
+   }
+  ],
+  "nc": []
+ },
+ {
+  "nummer": "201",
+  "name": "Ausschnitt rechtwinklig",
+  "beschreibung": null,
+  "ziel": "glas",
+  "ebene": 0,
+  "referenzEbene": 0,
+  "lage": 0,
+  "zweiteAufspannung": false,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "countLocationIds",
+    "name": "Anzahl Positionsoptionen",
+    "wert": "4"
+   },
+   {
+    "code": "lbl_value1",
+    "name": "Text Wert1",
+    "wert": "200"
+   },
+   {
+    "code": "lbl_value2",
+    "name": "Text Wert2",
+    "wert": "200"
+   }
+  ],
+  "nc": []
+ },
+ {
+  "nummer": "202",
+  "name": "Durchbruch rund",
+  "beschreibung": null,
+  "ziel": "glas",
+  "ebene": 0,
+  "referenzEbene": 0,
+  "lage": 0,
+  "zweiteAufspannung": false,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "countLocationIds",
+    "name": "Anzahl Positionsoptionen",
+    "wert": "2"
+   },
+   {
+    "code": "lbl_value1",
+    "name": "Text Wert1",
+    "wert": "1000"
+   },
+   {
+    "code": "lbl_value2",
+    "name": "Text Wert2",
+    "wert": "200"
+   },
+   {
+    "code": "lbl_value3",
+    "name": "Text Wert3",
+    "wert": "100"
+   }
+  ],
+  "nc": []
+ },
+ {
+  "nummer": "203",
+  "name": "Ausbruch seitlich",
+  "beschreibung": null,
+  "ziel": "glas",
+  "ebene": 0,
+  "referenzEbene": 0,
+  "lage": 0,
+  "zweiteAufspannung": false,
+  "im3d": false,
+  "zeitMin": 0.0,
+  "rollenplan": null,
+  "eigenschaften": [
+   {
+    "code": "countLocationIds",
+    "name": "Anzahl Positionsoptionen",
+    "wert": "2"
+   },
+   {
+    "code": "lbl_value1",
+    "name": "Text Wert1",
+    "wert": "200"
+   },
+   {
+    "code": "lbl_value2",
+    "name": "Text Wert2",
+    "wert": "100"
+   },
+   {
+    "code": "lbl_value3",
+    "name": "Text Wert3",
+    "wert": "1000"
+   }
+  ],
+  "nc": []
+ }
+]

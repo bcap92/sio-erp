@@ -6,7 +6,11 @@
  *   je Seite übersteuerbar mit «Abstand erster Wasserschlitz»),
  * - dazwischen gleichmässig verteilt, Anzahl Abstände = aufgerundet (Länge − 2 × Start) / grösster Abstand
  *   (Vorgabe cover.wasserschlitz_abstand_max),
- * - Profil nicht länger als der grösste Abstand: ein Schlitz in der Mitte.
+ * - Profil nicht länger als der grösste Abstand: ein Schlitz in der Mitte,
+ * - Laufprofil unten aus Teillängen: jedes Stück für sich, am Stoss mit «Abstand am Stoss»
+ *   (Vorgabe cover.wasserschlitz_abstand_stoss, Ci40 «distanceConnection»).
+ * Werte bestätigt durch den Ci40-Bearbeitungsstamm (Bearbeitung 14/28/29: Anfangsabstand 140, Zwischenabstand 800,
+ * Abstand Verbindung 140).
  * Die Schlitze kommen nur, wenn die Entwässerung der Seite (oder der Anlage) in der Auswahlliste als
  * «mit seitlichen Wasserschlitzen» markiert ist.
  * Masse in Zehntelmillimetern, gemessen ab dem linken Ende der Aussenkante des Laufprofils.
@@ -19,6 +23,8 @@ export interface WasserschlitzRegeln {
   start: number;
   /** grösster Abstand zwischen zwei Schlitzen (Vorgabe cover.wasserschlitz_abstand_max) */
   abstandMax: number;
+  /** Abstand des Schlitzes zum Stoss zweier Teillängen (Vorgabe cover.wasserschlitz_abstand_stoss) */
+  abstandStoss: number;
 }
 
 export type BearbeitungArt = "wasserschlitz";
@@ -44,9 +50,9 @@ export interface SeiteBearbeitungen {
  * Lagen der Wasserschlitze auf einem Profil der Länge laenge. anzahl (von AVOR übersteuert): so viele Schlitze
  * gleichmässig zwischen erstem und letztem (bei einem in der Mitte); null = automatisch.
  */
-export function wasserschlitzLagen(laenge: number, r: WasserschlitzRegeln, anzahl: number | null = null): number[] {
+export function wasserschlitzLagen(laenge: number, r: Pick<WasserschlitzRegeln, "start" | "abstandMax">, anzahl: number | null = null, startRechts = r.start): number[] {
   if (laenge <= 0) return [];
-  const innen = laenge - 2 * r.start;
+  const innen = laenge - r.start - startRechts;
   if (anzahl !== null) {
     if (anzahl <= 0) return [];
     if (anzahl === 1 || innen <= 0) return [Math.round(laenge / 2)];
@@ -55,6 +61,22 @@ export function wasserschlitzLagen(laenge: number, r: WasserschlitzRegeln, anzah
   if (laenge <= r.abstandMax || innen <= 0) return [Math.round(laenge / 2)];
   const abstaende = Math.ceil(innen / r.abstandMax);
   return Array.from({ length: abstaende + 1 }, (_, i) => Math.round(r.start + (i * innen) / abstaende));
+}
+
+/**
+ * Wasserschlitze auf einem Laufprofil aus Teillängen (von links): jedes Stück für sich, aussen mit Start, am Stoss
+ * mit Abstand Stoss. Lagen ab linkem Ende des ersten Stücks.
+ */
+export function wasserschlitzLagenTeile(teile: number[], r: WasserschlitzRegeln): number[] {
+  const lagen: number[] = [];
+  let ab = 0;
+  teile.forEach((l, i) => {
+    const links = i === 0 ? r.start : r.abstandStoss;
+    const rechts = i === teile.length - 1 ? r.start : r.abstandStoss;
+    for (const x of wasserschlitzLagen(l, { start: links, abstandMax: r.abstandMax }, null, rechts)) lagen.push(ab + x);
+    ab += l;
+  });
+  return lagen;
 }
 
 /**
@@ -78,8 +100,11 @@ export function anlageBearbeitungen(
       else if (!lp) offen.push("Laufprofil unten ohne Zuschnitt: Wasserschlitze nicht gerechnet.");
       else {
         const r = { ...regeln, start: s.wasserschlitzStart ?? regeln.start };
-        for (const x of wasserschlitzLagen(lp.aussen, r, s.anzahlWasserschlitze ?? null)) unten.push({ art: "wasserschlitz", x });
-        if (s.teillaengenUnten?.length) offen.push("Laufprofil unten in Teillängen: Wasserschlitze an den Stössen noch ohne Regel (offene Frage 46).");
+        const teile = s.teillaengenUnten?.length ? s.teillaengenUnten : null;
+        const lagen = teile ? wasserschlitzLagenTeile(teile, r) : wasserschlitzLagen(lp.aussen, r, s.anzahlWasserschlitze ?? null);
+        for (const x of lagen) unten.push({ art: "wasserschlitz", x });
+        if (teile && s.anzahlWasserschlitze != null) offen.push("Anzahl Wasserschlitze von Hand gilt nicht bei Teillängen (je Stück automatisch).");
+        if (teile && teile.reduce((a, b) => a + b, 0) !== lp.aussen) offen.push("Teillängen unten ergeben nicht die Länge des Laufprofils (offene Frage 42).");
         if (s.entwaesserungNurBeiPaneel) offen.push("«Entwässerung nur wo Paneel» noch ohne Regel (offene Frage 46).");
       }
     }
