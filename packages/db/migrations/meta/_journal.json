@@ -204,6 +204,13 @@
       "when": 1797603419664,
       "tag": "0028_cover_wasserschlitze",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1797604708973,
+      "tag": "0029_cover_bearbeitungsart",
+      "breakpoints": true
     }
   ]
 }

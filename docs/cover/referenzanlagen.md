@@ -100,3 +100,7 @@ Test: `packages/cover/src/anlage/bearbeitungen.test.ts` gegen `referenz/wassersc
 
 Noch ohne Regel (offene Frage 46): Montagelöcher (MoLo), Module/Alu-Module, Scharnierverschlussbohrung,
 Öffnung-Anschlag, Leitteil, Stopper, Eckwinkel, Niete Eckverbindung, Ausschnitte, Führungsprofil.
+
+Ci40-Bearbeitungsstamm (Export 18.12.2026, OperationSfs/OperationSfProperties/NcCodes): Bearbeitung 14/28/29
+«Wasserschlitz» Anfangsabstand 140, Zwischenabstand 800, Abstand Verbindung 140 – bestätigt die Regel oben.
+Der Stamm (87 Arten) ist als Startwert unter COVER-Bearbeitungsarten übernehmbar (`packages/cover/src/bearbeitung`).

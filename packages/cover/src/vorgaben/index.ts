@@ -147,7 +147,7 @@ export const COVER_VORGABEN: Ci40Vorgabewert[] = [
     bezeichnung: "Wasserschlitze seitlich: Abstand erster und letzter Schlitz ab Ende Laufprofil unten",
     bereich: "cover_technik",
     einheit: "mm",
-    herkunft: "Job-Dateien R1 und R2 (alle 12 Laufprofile unten: 140 mm)",
+    herkunft: "Job-Dateien R1 und R2 (alle 12 Laufprofile unten: 140 mm); Ci40-Bearbeitung 14/28/29 «Anfangsabstand» 140",
     wert: "140",
   },
   {
@@ -155,14 +155,23 @@ export const COVER_VORGABEN: Ci40Vorgabewert[] = [
     bezeichnung: "Wasserschlitze seitlich: grösster Abstand zwischen zwei Schlitzen (gleichmässig verteilt)",
     bereich: "cover_technik",
     einheit: "mm",
-    herkunft: "vorläufig: R1 und R2 verlangen 765.7 bis 839.9 mm; Ci40-Wert «distanceBetween» aus dem Export ausstehend (offene Frage 46)",
+    herkunft: "Ci40-Bearbeitung 14/28/29 «Zwischenabstand» 800 (Export 18.12.2026); R1/R2 verlangen 765.7–839.9",
     wert: "800",
+  },
+  {
+    schluessel: "cover.wasserschlitz_abstand_stoss",
+    bezeichnung: "Wasserschlitze seitlich: Abstand zum Stoss zweier Teillängen des Laufprofils unten",
+    bereich: "cover_technik",
+    einheit: "mm",
+    herkunft: "Ci40-Bearbeitung 14/28/29 «Abstand Verbindung» 140 (Export 18.12.2026)",
+    wert: "140",
   },
 ];
 
 /** Schlüssel der Vorgaben für seitliche Wasserschlitze. */
 export const WASSERSCHLITZ_START = "cover.wasserschlitz_start";
 export const WASSERSCHLITZ_ABSTAND_MAX = "cover.wasserschlitz_abstand_max";
+export const WASSERSCHLITZ_ABSTAND_STOSS = "cover.wasserschlitz_abstand_stoss";
 
 /** Schlüssel der Vorgaben für die Höhen: Element = Höhe − Abzug Element, Glas = Element − Abzug Glas. */
 export const ABZUG_ELEMENT_HOEHE = "cover.abzug_element_hoehe";

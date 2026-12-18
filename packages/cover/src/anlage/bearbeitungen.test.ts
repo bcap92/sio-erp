@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { REFERENZ_WASSERSCHLITZE } from "../referenz/wasserschlitze";
-import { anlageBearbeitungen, wasserschlitzLagen } from "./bearbeitungen";
+import { anlageBearbeitungen, wasserschlitzLagen, wasserschlitzLagenTeile } from "./bearbeitungen";
 import { leereAusfuehrung, type AnlageEingabe } from "./index";
 
-const R = { start: 1400, abstandMax: 8000 };
+const R = { start: 1400, abstandMax: 8000, abstandStoss: 1400 };
 
 describe("Wasserschlitze seitlich", () => {
   it("trifft alle Laufprofile unten aus R1 und R2 (auf 0.1 mm)", () => {
@@ -22,6 +22,14 @@ describe("Wasserschlitze seitlich", () => {
 
   it("kurzes Profil: ein Schlitz in der Mitte", () => {
     expect(wasserschlitzLagen(7000, R)).toEqual([3500]);
+  });
+
+  it("Teillängen: jedes Stück für sich, am Stoss Abstand Stoss", () => {
+    // 6000 + 4000: Stück 1 von 140 bis 5860 (8 Abstände à 715), Stück 2 von 6140 bis 9860 (5 Abstände à 744)
+    const l = wasserschlitzLagenTeile([60000, 40000], { ...R, abstandStoss: 1400 });
+    expect(l.slice(0, 2)).toEqual([1400, 8550]);
+    expect(l.filter((x) => x < 60000).at(-1)).toBe(58600);
+    expect(l.filter((x) => x > 60000)).toEqual([61400, 68840, 76280, 83720, 91160, 98600]);
   });
 
   it("Anzahl von Hand: gleichmässig zwischen erstem und letztem", () => {

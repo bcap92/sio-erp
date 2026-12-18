@@ -8,6 +8,7 @@ import { db } from "@/lib/db";
 import { aktuelleSitzung } from "@/lib/sitzung";
 import { anlageLoeschen, anlageSpeichern } from "./anlage";
 import { auswahlSpeichern } from "./auswahl";
+import { bearbeitungsartSpeichern, ci40BearbeitungsartenUebernehmen } from "./bearbeitungsarten";
 import { ci40TeileUebernehmen, coverTeilSetzen, systemSpeichern } from "./produktstamm";
 
 export interface CoverStatus {
@@ -145,3 +146,27 @@ export async function auswahlSichern(v: CoverStatus, form: FormData): Promise<Co
   return { meldung: id ? "Gespeichert." : "Hinzugefügt.", versuch };
 }
 
+
+/** Bearbeitungsarten aus Ci40 übernehmen (vorhandene bleiben). */
+export async function ci40BearbeitungsartenEinspielen(v: CoverStatus): Promise<CoverStatus> {
+  const w = await wer();
+  if (!w) return { fehler: "Nicht angemeldet." };
+  const versuch = (v.versuch ?? 0) + 1;
+  const r = await ci40BearbeitungsartenUebernehmen(db as unknown as Db, w);
+  revalidatePath("/cover/bearbeitungsarten");
+  if (!r.ok) return { fehler: r.fehler, versuch };
+  return { meldung: `${r.wert.angelegt} Bearbeitungsarten übernommen, ${r.wert.unveraendert} schon vorhanden.`, versuch };
+}
+
+/** Werte einer Bearbeitungsart speichern (Felder «wert_<code>», «aktiv»). */
+export async function bearbeitungsartSichern(v: CoverStatus, form: FormData): Promise<CoverStatus> {
+  const w = await wer();
+  if (!w) return { fehler: "Nicht angemeldet." };
+  const versuch = (v.versuch ?? 0) + 1;
+  const werte: Record<string, string> = {};
+  for (const [k, x] of form.entries()) if (k.startsWith("wert_") && typeof x === "string") werte[k.slice(5)] = x;
+  const r = await bearbeitungsartSpeichern(db as unknown as Db, w, text(form, "id"), werte, form.get("aktiv") === "1");
+  revalidatePath("/cover/bearbeitungsarten");
+  if (!r.ok) return { fehler: r.fehler, versuch };
+  return { meldung: "Gespeichert.", versuch };
+}

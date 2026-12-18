@@ -120,3 +120,23 @@ export const coverAuswahl = pgTable(
   },
   (t) => [uniqueIndex("cover_auswahl_kategorie_bezeichnung_idx").on(t.kategorie, t.bezeichnung)],
 );
+
+/**
+ * Bearbeitungsarten (C4): Stamm der Bearbeitungen an Laufprofil, GRP und Glas mit Eigenschaften und NC-Code-Vorlagen
+ * je Maschine. Startwerte aus Ci40 (Knopf «Aus Ci40 übernehmen»), danach von SIO verwaltet.
+ */
+export const coverBearbeitungsart = pgTable("cover_bearbeitungsart", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  nummer: text("nummer").notNull().unique(),
+  name: text("name").notNull(),
+  beschreibung: text("beschreibung"),
+  /** laufprofil, grp, glas */
+  ziel: text("ziel").notNull(),
+  /** übrige Angaben (Ebene, Lage, Aufspannung, Zeit, Rollenplan) wie Bearbeitungsart in @sio/cover */
+  angaben: jsonb("angaben").notNull(),
+  eigenschaften: jsonb("eigenschaften").notNull(),
+  nc: jsonb("nc").notNull(),
+  aktiv: boolean("aktiv").notNull().default(true),
+  geaendertVon: text("geaendert_von").references(() => user.id, { onDelete: "set null" }),
+  geaendertAm: timestamp("geaendert_am", { withTimezone: true }).notNull().defaultNow(),
+});
