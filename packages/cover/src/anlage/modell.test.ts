@@ -21,6 +21,8 @@ describe("anlageModell (Darstellung)", () => {
     expect(m.koerper.filter((k) => k.art === "glas")).toHaveLength(2);
     expect(m.koerper.filter((k) => k.art === "fluegel")).toHaveLength(1);
     expect(m.koerper.filter((k) => k.art === "wand")).toHaveLength(1);
+    // je Paneel ein GRP oben und unten
+    expect(m.koerper.filter((k) => k.art === "grp").map((k) => `${k.seite}.${k.paneel}${k.lage}`)).toEqual(["1.1unten", "1.1oben", "1.2unten", "1.2oben", "2.1unten", "2.1oben"]);
     expect(m.pfeile.map((p) => [p.seite, p.paneel])).toEqual([[1, 2], [2, 1]]);
     // Paneel 2 schiebt nach links: Pfeil zeigt gegen die Laufrichtung der Seite (−x)
     const p = m.pfeile[0]!;

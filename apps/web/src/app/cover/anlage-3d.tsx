@@ -1,15 +1,15 @@
 "use client";
 
-import { anlageModell, type AnlageEingabe, type DarstellungsMasse } from "@sio/cover";
+import { anlageModell, type AnlageEingabe, type DarstellungsMasse, type GrpLage } from "@sio/cover";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 /**
  * 3D-Ansicht einer COVER-Anlage (three.js), wie das Layout in Ci40: Elemente anklicken wählt sie aus
- * (Seite über die Profile, Paneel über das Glas). Nur Darstellung der Eingaben, siehe anlageModell.
+ * (Seite über die Profile, Paneel über das Glas, GRP oben/unten über die Leiste am Glas). Nur Darstellung der Eingaben, siehe anlageModell.
  * Maus: links ziehen = drehen, rechts ziehen = verschieben, Rad = zoomen, Klick = auswählen.
  */
 
-export type Auswahl = { seite: number; paneel?: number } | null;
+export type Auswahl = { seite: number; paneel?: number; grp?: GrpLage } | null;
 type Ansicht = "3d" | "oben" | "vorne";
 
 interface Szene {
@@ -47,6 +47,8 @@ async function szeneErstellen(behaelter: HTMLDivElement, wahl: { aktuell: ((a: A
     glas: glasArt(0xc9d6de, 0.45),
     fluegel: glasArt(0xf2b5b3, 0.55),
     gewaehlt: glasArt(0x60a5fa, 0.6),
+    grp: new THREE.MeshStandardMaterial({ color: 0xa1a1aa, metalness: 0.2, roughness: 0.5 }),
+    grpGewaehlt: new THREE.MeshStandardMaterial({ color: 0xf97316, metalness: 0.3, roughness: 0.4 }),
     wand: new THREE.MeshStandardMaterial({ color: 0xd6d3d1, roughness: 0.9 }),
     kante: new THREE.LineBasicMaterial({ color: 0xffffff }),
     boden: new THREE.MeshStandardMaterial({ color: 0xe7e5e4, roughness: 1 }),
@@ -54,7 +56,7 @@ async function szeneErstellen(behaelter: HTMLDivElement, wahl: { aktuell: ((a: A
 
   const gruppe = new THREE.Group();
   scene.add(gruppe);
-  let waehlbar: { netz: InstanceType<typeof THREE.Mesh>; art: string; seite: number; paneel?: number }[] = [];
+  let waehlbar: { netz: InstanceType<typeof THREE.Mesh>; art: string; seite: number; paneel?: number; lage?: GrpLage }[] = [];
   let auswahl: Auswahl = null;
   let mitte = new THREE.Vector3();
   let radius = 3000;
@@ -97,7 +99,7 @@ async function szeneErstellen(behaelter: HTMLDivElement, wahl: { aktuell: ((a: A
     strahl.setFromCamera(zeiger, kamera);
     const treffer = strahl.intersectObjects(waehlbar.map((w) => w.netz), false)[0];
     const w = treffer ? waehlbar.find((x) => x.netz === treffer.object) : undefined;
-    wahl.aktuell(w ? (w.paneel ? { seite: w.seite, paneel: w.paneel } : { seite: w.seite }) : null);
+    wahl.aktuell(w ? (w.lage && w.paneel ? { seite: w.seite, paneel: w.paneel, grp: w.lage } : w.paneel ? { seite: w.seite, paneel: w.paneel } : { seite: w.seite }) : null);
   };
   renderer.domElement.addEventListener("pointerdown", runter);
   renderer.domElement.addEventListener("pointerup", hoch);
@@ -105,8 +107,12 @@ async function szeneErstellen(behaelter: HTMLDivElement, wahl: { aktuell: ((a: A
   const markieren = (a: Auswahl) => {
     auswahl = a;
     for (const w of waehlbar) {
+      if (w.art === "grp") {
+        w.netz.material = a !== null && a.seite === w.seite && a.paneel === w.paneel && a.grp === w.lage ? stoff.grpGewaehlt : stoff.grp;
+        continue;
+      }
       const istPaneel = w.art === "glas" || w.art === "fluegel";
-      const gewaehlt = a !== null && w.seite === a.seite && (istPaneel ? a.paneel === w.paneel : a.paneel === undefined);
+      const gewaehlt = a !== null && a.grp === undefined && w.seite === a.seite && (istPaneel ? a.paneel === w.paneel : a.paneel === undefined);
       w.netz.material = istPaneel ? (gewaehlt ? stoff.gewaehlt : w.art === "fluegel" ? stoff.fluegel : stoff.glas) : gewaehlt ? stoff.profilGewaehlt : stoff.profil;
     }
   };
@@ -172,7 +178,7 @@ async function szeneErstellen(behaelter: HTMLDivElement, wahl: { aktuell: ((a: A
         s.position.set(k.mitte.x, k.mitte.y, k.mitte.z + schrift * 1.2);
         gruppe.add(s);
       }
-      if (k.art !== "wand") waehlbar.push({ netz, art: k.art, seite: k.seite, ...(k.paneel ? { paneel: k.paneel } : {}) });
+      if (k.art !== "wand") waehlbar.push({ netz, art: k.art, seite: k.seite, ...(k.paneel ? { paneel: k.paneel } : {}), ...(k.lage ? { lage: k.lage } : {}) });
       gruppe.add(netz);
     }
     for (const p of m.pfeile) {
@@ -289,7 +295,7 @@ export function Anlage3d({
         </div>
       </div>
       <p className="text-xs text-neutral-500">
-        {onWahl ? "Klick auf Glas wählt das Paneel, Klick auf ein Profil die Seite. " : ""}
+        {onWahl ? "Klick auf Glas wählt das Paneel, Klick auf die Leiste oben/unten am Glas das GRP, Klick auf ein Profil die Seite. " : ""}
         Linke Maustaste drehen, rechte verschieben, Rad zoomen. Blau = Schieberichtung, rot = Öffnungsflügel. Profile laufen noch über die ganze Seite, Breiten ohne Abzüge.
         {ersatz.length > 0 && ` Fehlt im Produktstamm, im Bild geschätzt: ${ersatz.join(", ")}.`}
       </p>

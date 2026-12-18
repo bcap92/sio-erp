@@ -9,6 +9,9 @@ import {
   eckenOhneRegel,
   stossKorrektur,
   paneelBreiten,
+  anlageGlas,
+  type GlasRegeln,
+  type GrpEnde,
   AUSFUEHRUNG_AUSWAHL,
   AUSFUEHRUNG_SCHALTER,
   PANEEL_AUSWAHL,
@@ -311,6 +314,7 @@ export function AnlageFormular({
   regeln,
   auswahl: optionen,
   artikel = {},
+  glasRegeln = null,
 }: {
   projektId: string;
   systeme: SystemOption[];
@@ -319,6 +323,8 @@ export function AnlageFormular({
   auswahl: AuswahlOption[];
   /** Artikel der gespeicherten Zusatzbauteile */
   artikel?: ArtikelTexte;
+  /** Regeln für Glas- und GRP-Masse (Anzeige beim angewählten GRP); null = Vorgabe fehlt */
+  glasRegeln?: GlasRegeln | null;
 }) {
   const [status, aktion, laeuft] = useActionState(anlageSichern, leer);
   const [loeschStatus, loeschen, loeschLaeuft] = useActionState(anlageEntfernen, leer);
@@ -385,6 +391,15 @@ export function AnlageFormular({
     const s = eingabe.seiten[i];
     return s ? paneelBreiten(seiteGlasLaenge(eingabe.seiten, i, regeln), s.paneele) : null;
   };
+
+  const glas = useMemo(() => {
+    if (!glasRegeln) return null;
+    try {
+      return anlageGlas(eingabe, glasRegeln);
+    } catch {
+      return null;
+    }
+  }, [eingabe, glasRegeln]);
 
   const si = auswahl ? auswahl.seite - 1 : -1;
   const seite = si >= 0 ? seiten[si] : undefined;
@@ -615,7 +630,19 @@ export function AnlageFormular({
             </>
           )}
 
-          {seite && paneel && (
+          {seite && paneel && auswahl?.grp && (
+            <GrpEigenschaften
+              seite={si + 1}
+              paneel={pk + 1}
+              lage={auswahl.grp}
+              masse={glas?.[si]?.paneele?.[pk] ?? null}
+              offen={glasRegeln ? (glas?.[si]?.offen ?? []) : ["Vorgabewerte für Glas und GRP fehlen."]}
+              farbe={optionen.find((o) => o.id === ausfuehrung.wahl[auswahl.grp === "oben" ? "oberflaecheGrpOben" : "oberflaecheGrpUnten"])?.bezeichnung ?? null}
+              waehlen={setAuswahl}
+            />
+          )}
+
+          {seite && paneel && !auswahl?.grp && (
             <>
               <div className="flex items-center justify-between">
                 <h3 className="text-base font-semibold tracking-tight">{`Seite ${si + 1}, Paneel ${pk + 1}`}</h3>
@@ -687,6 +714,14 @@ export function AnlageFormular({
                   ))}
                 </div>
               </div>
+              <div className="flex flex-wrap items-center gap-2 border-t border-neutral-200 pt-3 text-sm">
+                <span className="font-semibold">GRP</span>
+                {(["oben", "unten"] as const).map((l) => (
+                  <button key={l} type="button" data-neutral className="text-sm" onClick={() => setAuswahl({ seite: si + 1, paneel: pk + 1, grp: l })}>
+                    {`GRP ${l}`}
+                  </button>
+                ))}
+              </div>
               <div className="flex flex-col gap-3 border-t border-neutral-200 pt-3" data-paneel-zusatz>
                 <h4 className="text-sm font-semibold">Zusatzbauteile</h4>
                 <Zusatzbauteile liste={paneel.zusatz} lage="paneel" setzen={(f) => paneelAendern(si, pk, (x) => ({ ...x, zusatz: f(x.zusatz) }))} />
@@ -718,6 +753,64 @@ export function AnlageFormular({
         Eingaben nach Ci40, Bedeutung teils noch zu bestätigen (offene Frage 35). Breiten ohne Abzüge für Profile, Fugen und Ecken: die folgen mit der Massberechnung (C3).
       </p>
     </form>
+  );
+}
+
+const winkelText = (e: GrpEnde | null) => (e ? `${eigenschaftText("grad", e.winkel)}°` : "offen");
+
+/** Eigenschaften eines angewählten GRP wie in Ci40: Länge innen/aussen und Schnittwinkel (nur Anzeige, gerechnet aus Vorgaben). */
+function GrpEigenschaften({
+  seite,
+  paneel,
+  lage,
+  masse,
+  offen,
+  farbe,
+  waehlen,
+}: {
+  seite: number;
+  paneel: number;
+  lage: "oben" | "unten";
+  masse: { grp: number | null; grpAussen: number | null; grpLinks: GrpEnde | null; grpRechts: GrpEnde | null } | null;
+  offen: string[];
+  farbe: string | null;
+  waehlen: (a: Auswahl) => void;
+}) {
+  const zeilen: [string, string][] = [
+    ["Lage", lage === "oben" ? "oben" : "unten"],
+    ["Farbe", farbe ?? "–"],
+    ["Länge innen", masse?.grp != null ? mmText(masse.grp) : "offen"],
+    ["Länge aussen", masse?.grpAussen != null ? mmText(masse.grpAussen) : "offen"],
+    ["Winkel links", winkelText(masse?.grpLinks ?? null)],
+    ["Winkel rechts", winkelText(masse?.grpRechts ?? null)],
+  ];
+  const hinweis = offen.filter((t) => t.startsWith(`Paneel ${paneel}:`) || !t.startsWith("Paneel "));
+  return (
+    <div className="flex flex-col gap-3" data-grp-eigenschaften>
+      <div className="flex items-center justify-between">
+        <h3 className="text-base font-semibold tracking-tight">{`Seite ${seite}, Paneel ${paneel}, GRP ${lage}`}</h3>
+        <button type="button" data-neutral className="text-sm" onClick={() => waehlen({ seite, paneel, grp: lage === "oben" ? "unten" : "oben" })}>
+          {lage === "oben" ? "GRP unten" : "GRP oben"}
+        </button>
+      </div>
+      <table className="text-sm">
+        <tbody>
+          {zeilen.map(([k, v]) => (
+            <tr key={k} className="border-b border-neutral-100">
+              <td className="py-1 pr-3 text-neutral-500">{k}</td>
+              <td className="py-1 text-right tabular-nums" data-grp-wert={k}>{v}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {hinweis.map((t) => <p key={t} className="text-xs text-amber-700">{t}</p>)}
+      <p className="text-xs text-neutral-500">
+        Nur zur Kontrolle, gerechnet aus den Vorgabewerten (Glasbreite + Überstand je Ende; aussen = innen + GRP-Tiefe am Schnitt / tan Winkel). Oben und unten sind gleich lang.
+      </p>
+      <button type="button" data-neutral className="self-start text-sm" onClick={() => waehlen({ seite, paneel })}>
+        ‹ zum Paneel
+      </button>
+    </div>
   );
 }
 

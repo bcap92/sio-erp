@@ -28,6 +28,7 @@ const ZEHNTEL_MM = /^-?\d+(\.\d)?$/;
 function wertPruefen(wert: string, einheit: string | null): string | null {
   if (!DEZIMAL.test(wert)) return "Wert: Zahl erwartet (Dezimalpunkt).";
   if (einheit === "mm" && !ZEHNTEL_MM.test(wert)) return "Masse in mm höchstens auf 0.1 mm genau.";
+  if (einheit === "grad" && !ZEHNTEL_MM.test(wert)) return "Winkel höchstens auf 0.1° genau.";
   return null;
 }
 
@@ -99,13 +100,22 @@ export async function vorgabeWertLesen(db: Db, schluessel: string, stichtag: str
  * Wirft, wenn die Vorgabe fehlt, nicht in mm geführt wird oder genauer als 0,1 mm ist.
  */
 export async function vorgabeMassLesen(db: Db, schluessel: string, stichtag: string = heute()): Promise<number> {
+  return zehntelLesen(db, schluessel, "mm", stichtag);
+}
+
+/** Winkel-Vorgabe (Einheit grad) in Zehntelgrad. */
+export async function vorgabeWinkelLesen(db: Db, schluessel: string, stichtag: string = heute()): Promise<number> {
+  return zehntelLesen(db, schluessel, "grad", stichtag);
+}
+
+async function zehntelLesen(db: Db, schluessel: string, einheit: "mm" | "grad", stichtag: string): Promise<number> {
   const [d] = await db.select({ einheit: vorgabe.einheit }).from(vorgabe).where(eq(vorgabe.schluessel, schluessel)).limit(1);
   if (!d) throw new Error(`Vorgabe ${schluessel} fehlt.`);
-  if (d.einheit !== "mm") throw new Error(`Vorgabe ${schluessel} ist kein Mass in mm.`);
+  if (d.einheit !== einheit) throw new Error(`Vorgabe ${schluessel} ist kein Wert in ${einheit}.`);
   const w = await vorgabeWertLesen(db, schluessel, stichtag);
   const m = /^(-?)(\d+)(?:\.(\d+))?$/.exec(w);
   const nachkomma = (m?.[3] ?? "").replace(/0+$/, "");
-  if (!m || nachkomma.length > 1) throw new Error(`Vorgabe ${schluessel}: ${w} ist genauer als 0,1 mm.`);
+  if (!m || nachkomma.length > 1) throw new Error(`Vorgabe ${schluessel}: ${w} ist genauer als 0,1 ${einheit}.`);
   const zehntel = Number(m[2]) * 10 + Number(nachkomma || "0");
   return m[1] === "-" ? -zehntel : zehntel;
 }

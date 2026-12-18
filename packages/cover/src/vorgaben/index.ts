@@ -86,11 +86,62 @@ export const COVER_VORGABEN: Ci40Vorgabewert[] = [
     herkunft: "Burak 18.12.2026 (R1 und R2: Element − 35, Glas 8 und 10 mm)",
     wert: "35",
   },
+  {
+    schluessel: "cover.grp_fluegel_winkel",
+    bezeichnung: "GRP-Schnitt am Öffnungsflügel zur schrägen Fuge (Nachbar = 180° minus Wert)",
+    bereich: "cover_technik",
+    einheit: "grad",
+    herkunft: "Burak 18.12.2026 (R2: alle Flügel 95°/85°)",
+    wert: "95",
+  },
+  {
+    schluessel: "cover.grp_fluegel_ueberstand",
+    bezeichnung: "Überstand GRP über das Glas am Flügel, Ende zur schrägen Fuge (innen gemessen)",
+    bereich: "cover_technik",
+    einheit: "mm",
+    herkunft: "Burak 18.12.2026 (R2: 1.74, auf 0.1 mm)",
+    wert: "1.7",
+  },
+  {
+    schluessel: "cover.grp_fluegel_nachbar_ueberstand",
+    bezeichnung: "Überstand GRP über das Glas am Nachbarn des Flügels, Ende zur schrägen Fuge (innen gemessen)",
+    bereich: "cover_technik",
+    einheit: "mm",
+    herkunft: "Burak 18.12.2026 (R2: 0.26, auf 0.1 mm)",
+    wert: "0.3",
+  },
+  {
+    schluessel: "cover.grp_ecke90_ueberstand",
+    bezeichnung: "GRP an der 90°-Ecke (Gehrung 45°): Ende innen gegenüber der Glaskante, negativ = kürzer",
+    bereich: "cover_technik",
+    einheit: "mm",
+    herkunft: "Burak 18.12.2026 (R2: −1.5 innen; Zeichnung: aussen +20.6, Glas 22.1 kürzer als GRP aussen)",
+    wert: "-1.5",
+  },
+  {
+    schluessel: "cover.grp_schnitt_tiefe",
+    bezeichnung: "GRP: Tiefe am Gehrungsschnitt (Länge aussen = innen + Tiefe / tan Schnittwinkel)",
+    bereich: "cover_technik",
+    einheit: "mm",
+    herkunft: "Burak 18.12.2026 (90°-Ecke: innen −1.5, aussen +20.6 → 22.1)",
+    wert: "22.1",
+  },
 ];
 
 /** Schlüssel der Vorgaben für die Höhen: Element = Höhe − Abzug Element, Glas = Element − Abzug Glas. */
 export const ABZUG_ELEMENT_HOEHE = "cover.abzug_element_hoehe";
 export const ABZUG_GLAS_HOEHE = "cover.abzug_glas_hoehe";
+
+/** Schlüssel der Vorgaben für die schräge Fuge zwischen Öffnungsflügel und Nachbar. */
+export const GRP_FLUEGEL_WINKEL = "cover.grp_fluegel_winkel";
+export const GRP_FLUEGEL_UEBERSTAND = "cover.grp_fluegel_ueberstand";
+export const GRP_FLUEGEL_NACHBAR_UEBERSTAND = "cover.grp_fluegel_nachbar_ueberstand";
+
+/** Schlüssel der Vorgabe «GRP an der 90°-Ecke»: Ende innen gegenüber der Glaskante (negativ = kürzer). */
+export const GRP_ECKE_90_UEBERSTAND = "cover.grp_ecke90_ueberstand";
+
+/** Schlüssel der Vorgabe «GRP: Tiefe am Gehrungsschnitt» (Differenz aussen–innen bei 45°). */
+export const GRP_SCHNITT_TIEFE = "cover.grp_schnitt_tiefe";
 
 /** Schlüssel der Vorgabe «Rundungswert Glas bestellt». */
 export const GLAS_RUNDUNG = "cover.glas_rundung";
