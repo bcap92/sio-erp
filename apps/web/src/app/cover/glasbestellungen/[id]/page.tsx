@@ -13,6 +13,12 @@ import { GlasStatusKnopf } from "../formulare";
 
 export const dynamic = "force-dynamic";
 
+function jeAnlage(scheiben: GlasPosition["scheiben"]): [string, GlasPosition["scheiben"]][] {
+  const m = new Map<string, GlasPosition["scheiben"]>();
+  for (const s of scheiben) m.set(s.anlage, [...(m.get(s.anlage) ?? []), s]);
+  return [...m];
+}
+
 /** Kleine Zeichnung der Scheibe mit Bohrungen (ab linker Kante und Unterkante, Ansicht innen). */
 function Zeichnung({ p }: { p: GlasPosition }) {
   const h = 120;
@@ -89,7 +95,7 @@ export default async function Glasbestellung({ params }: { params: Promise<{ id:
                   {p.bohrungen.length === 0 ? "–" : p.bohrungen.map((bo, i) => <div key={i}>{bo.name}: X {bo.x === null ? "?" : mmText(bo.x)} / Z {bo.z === null ? "?" : mmText(bo.z)}</div>)}
                 </td>
                 <td className="pr-3 text-xs">
-                  {[...Map.groupBy(p.scheiben, (s) => s.anlage)].map(([a, l]) => <div key={a}><span className="font-medium">{a}:</span> {l.map((s) => s.name).join(", ")}</div>)}
+                  {jeAnlage(p.scheiben).map(([a, l]) => <div key={a}><span className="font-medium">{a}:</span> {l.map((s) => s.name).join(", ")}</div>)}
                 </td>
                 <td className="py-2 pr-5"><Zeichnung p={p} /></td>
               </tr>
