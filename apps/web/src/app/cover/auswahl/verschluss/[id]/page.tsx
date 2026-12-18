@@ -21,7 +21,7 @@ export default async function VerschlussSeite({ params }: { params: Promise<{ id
   const { id } = await params;
   const v = (await auswahlListe(db as unknown as Db)).find((e) => e.id === id && e.kategorie === "verschluss");
   if (!v) notFound();
-  const arten = (await bearbeitungsarten(db as unknown as Db)).map((b) => ({ nummer: b.nummer, name: b.name, aktiv: b.aktiv }));
+  const arten = (await bearbeitungsarten(db as unknown as Db)).map((b) => ({ nummer: b.nummer, name: b.name, aktiv: b.aktiv, glas: b.ziel === "glas" }));
   return (
     <Rahmen sitzung={sitzung}>
       <Seitenkopf
@@ -46,7 +46,7 @@ export default async function VerschlussSeite({ params }: { params: Promise<{ id
           />
         )}
         <p className="mt-2 text-xs text-neutral-500">
-          Die Lagen werden noch nicht gerechnet: wie Griff und festes Mass gemessen werden, ist offene Frage 49.
+          Bearbeitungen am Glas (Bohrbilder Drehgriff, ARCOS, Junior Office) macht der Glaslieferant: sie kommen mit Zeichnung in die Glasbestellung, nicht in den Maschinenjob. Bearbeitungen am Laufprofil (Ausschnitte) kommen in den Job. Die Lagen werden noch nicht gerechnet (offene Frage 49).
         </p>
       </Karte>
     </Rahmen>

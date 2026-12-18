@@ -18,7 +18,7 @@ export function VerschlussBearbeitungen({
 }: {
   id: string;
   liste: VerschlussBearbeitung[];
-  arten: { nummer: string; name: string; aktiv: boolean }[];
+  arten: { nummer: string; name: string; aktiv: boolean; glas: boolean }[];
   vorlagen: { id: number; name: string; bearbeitungen: VerschlussBearbeitung[] }[];
   bearbeiten: boolean;
 }) {
@@ -28,13 +28,14 @@ export function VerschlussBearbeitungen({
   // neue Schlüssel nach Übernehmen/Entfernen, damit das Massfeld den neuen Wert zeigt
   const [stand, setStand] = useState(0);
   const name = new Map(arten.map((a) => [a.nummer, a.name]));
+  const amGlas = new Set(arten.filter((a) => a.glas).map((a) => a.nummer));
   const setze = (i: number, t: Partial<VerschlussBearbeitung>) => setZeilen(zeilen.map((z, k) => (k === i ? { ...z, ...t } : z)));
   if (!bearbeiten)
     return (
       <ul className="text-sm" data-verschluss-liste>
         {zeilen.length === 0 && <li className="text-neutral-500">Keine Bearbeitungen.</li>}
         {zeilen.map((z, i) => (
-          <li key={i}>{`${z.nummer} ${name.get(z.nummer) ?? "?"} · ${z.lage} · X ${z.x === "fest" ? `${(z.xMass ?? 0) / 10} mm` : VERSCHLUSS_X_TEXT[z.x]} · Z ${VERSCHLUSS_Z_TEXT[z.z]}${z.zweiterFluegel ? " · 2. Flügel" : ""}${z.nurLpUnten ? ` · ${LP_UNTEN_TEXT[z.nurLpUnten]}` : ""}`}</li>
+          <li key={i}>{`${z.nummer} ${name.get(z.nummer) ?? "?"} · ${amGlas.has(z.nummer) ? "Glas (Glasbestellung)" : `Laufprofil ${z.lage}`} · X ${z.x === "fest" ? `${(z.xMass ?? 0) / 10} mm` : VERSCHLUSS_X_TEXT[z.x]} · Z ${VERSCHLUSS_Z_TEXT[z.z]}${z.zweiterFluegel ? " · 2. Flügel" : ""}${z.nurLpUnten ? ` · ${LP_UNTEN_TEXT[z.nurLpUnten]}` : ""}`}</li>
         ))}
       </ul>
     );
@@ -67,6 +68,7 @@ export function VerschlussBearbeitungen({
         <thead>
           <tr className="text-left">
             <th>Bearbeitung</th>
+            <th>Wo</th>
             <th>Profil</th>
             <th>Lage X</th>
             <th>Mass (mm)</th>
@@ -87,6 +89,7 @@ export function VerschlussBearbeitungen({
                   ))}
                 </select>
               </td>
+              <td className="text-xs" data-wo>{amGlas.has(z.nummer) ? "Glas (Glasbestellung)" : "Laufprofil (Job)"}</td>
               <td>
                 <select aria-label="Profil" value={z.lage} onChange={(e) => setze(i, { lage: e.target.value as "oben" | "unten" })}>
                   <option value="oben">oben</option>
