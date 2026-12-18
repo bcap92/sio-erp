@@ -27,36 +27,77 @@ export interface WasserschlitzRegeln {
   abstandStoss: number;
 }
 
-export type BearbeitungArt = "wasserschlitz" | "modul" | "montageloch";
+export type BearbeitungArt = "wasserschlitz" | "modul" | "alu_modul" | "montageloch";
 
 export const BEARBEITUNG_TEXT: Record<BearbeitungArt, string> = {
   wasserschlitz: "Wasserschlitz seitlich",
   modul: "Modul",
+  alu_modul: "Alu-Modul",
   montageloch: "Montageloch",
 };
 
 /**
- * Module und Montagelöcher bei Schiebepaneelen (Burak 18.12.2026, aus R1):
- * - je Schiebepaneel ein Modul im Laufprofil oben, Abstand «Modul ab Paneelkante» nach der Glaskante in
- *   Schieberichtung; keines, wenn der Nachbar in Schieberichtung ein Öffnungsflügel ist,
- * - am Seitenende, von dem die Paneele wegschieben, ein Modul «Modul ab Seitenende» ab dem Ende,
- * - Montageloch oben «Versatz Montageloch» neben jedem Modul zur Paneelmitte hin, Montageloch unten an der
- *   Modulstelle (nur wenn in der Ausführung eingeschaltet).
- * Module am Öffnungsflügel und an festen Paneelen: noch ohne Regel (offene Frage 47).
+ * Module und Montagelöcher (Laufprofil oben), Lagen in Zehntelmillimetern ab Seitenanfang aussen.
+ *
+ * Schiebepaneele (Burak 18.12.2026, aus R1; Ci40-Regel):
+ * - je Schiebepaneel ein Modul «Modul ab Paneelkante» nach der Glaskante in Schieberichtung; keines, wenn der
+ *   Nachbar in Schieberichtung ein Öffnungsflügel ist; schiebt das Paneel gegen das Seitenende (Ecke), sitzt das
+ *   Modul «Modul ab Seitenende» vor dem Ende,
+ * - am Seitenende, von dem die Paneele wegschieben, ein Modul: an der Ecke «Modul ab Seitenende» (200), am
+ *   Wandende (Anfang der ersten / Ende der letzten Seite) «Modul ab Wandende» (130, R2 V1/V2),
+ * - Montageloch oben «Versatz Montageloch» neben jedem Modul zur Paneelmitte hin, unten an der Modulstelle.
+ *
+ * Öffnungsflügel am Wandende (Burak 18.12.2026: Ci40-Regel, Masse als Vorgaben; Masse aus R1/R2, 9 Flügel):
+ * - Drehpunkt: von AVOR eingegeben (ab Glaskante des Flügels am Seitenende) oder «Drehpunkt ab Seitenende» (130),
+ * - Alu-Modul am Drehpunkt, Montageloch oben zum Seitenende hin,
+ * - 2. Modul «Modul 2 ab Drehpunkt» (149) zur Seitenmitte hin, nur wenn die Öffnungseinheit (Flügel plus die
+ *   Paneele, die zu ihm schieben, auch über Ecken) mindestens «Modul 2 ab Paneele» hat; Montageloch zur Mitte hin,
+ * - Ausschnitt (Leitteil) «Ausschnitt ab Glaskante» (24) innerhalb der inneren Glaskante des Flügels; Alu-Modul
+ *   «Modul 3 ab Ausschnitt» (64.7) davon zum Seitenende hin, Montageloch zum Seitenende hin.
+ * Flügel mitten in der Anlage oder an einer Ecke und feste Paneele: noch ohne Regel (offene Frage 47).
  */
+export interface FluegelModulRegeln {
+  /** Vorgabe cover.drehpunkt_abstand_ende (130 mm) */
+  drehpunktAbstandEnde: number;
+  /** Vorgabe cover.modul2_abstand_drehpunkt (149 mm) */
+  modul2AbstandDrehpunkt: number;
+  /** Vorgabe cover.modul2_ab_paneele (4, Anzahl) */
+  modul2AbPaneele: number;
+  /** Vorgabe cover.ausschnitt_abstand_glaskante (24 mm) */
+  ausschnittAbstandGlaskante: number;
+  /** Vorgabe cover.modul3_abstand_ausschnitt (64.7 mm) */
+  modul3AbstandAusschnitt: number;
+}
+
 export interface ModulRegeln {
   /** Vorgabe cover.modul_abstand_kante (26 mm) */
   abstandKante: number;
-  /** Vorgabe cover.modul_abstand_ende (200 mm) */
+  /** Vorgabe cover.modul_abstand_ende (200 mm), an der Ecke */
   abstandEnde: number;
+  /** Vorgabe cover.modul_abstand_wandende (130 mm) */
+  abstandWandende: number;
   /** Vorgabe cover.montageloch_versatz (40 mm) */
   versatzMontageloch: number;
+  /** null = Vorgaben für den Öffnungsflügel fehlen */
+  fluegel: FluegelModulRegeln | null;
+}
+
+export interface FluegelLage {
+  /** Paneel-Index auf der Seite */
+  paneel: number;
+  drehpunkt: number;
+  ausschnitt: number;
+  /** Paneele der Öffnungseinheit, Flügel mitgezählt */
+  paneeleEinheit: number;
 }
 
 export interface SeiteModule {
   module: number[];
+  /** Lagen der Module, die Alu-Module sind (Teilmenge von module) */
+  aluModule: number[];
   montagelochOben: number[];
   montagelochUnten: number[];
+  fluegel: FluegelLage[];
   offen: string[];
 }
 
@@ -76,17 +117,59 @@ export function paneelGlasKanten(a: AnlageEingabe, i: number, regeln: AnlageRege
   });
 }
 
+/** Paneele der Öffnungseinheit: Flügel plus alle anschliessenden Paneele, die zu ihm schieben (über Ecken). */
+function paneeleEinheit(a: AnlageEingabe, i: number, k: number, d: 1 | -1): number {
+  const liste = a.seiten.flatMap((s) => s.paneele);
+  let pos = a.seiten.slice(0, i).reduce((n, s) => n + s.paneele.length, 0) + k;
+  const zu = d === 1 ? "links" : "rechts";
+  let n = 1;
+  for (pos += d; pos >= 0 && pos < liste.length; pos += d) {
+    const q = liste[pos]!;
+    if (q.fluegel || q.bewegung !== zu) break;
+    n++;
+  }
+  return n;
+}
+
+interface Modul {
+  x: number;
+  /** Richtung des Montagelochs oben ab Modul */
+  richtung: 1 | -1;
+  alu?: boolean;
+}
+
 /** Module und Montagelöcher je Seite (Lagen ab Seitenanfang aussen, Zehntelmillimeter). */
 export function anlageModule(a: AnlageEingabe, regeln: AnlageRegeln, m: ModulRegeln): SeiteModule[] {
+  const n = a.seiten.length;
   return a.seiten.map((s, i) => {
     const offen: string[] = [];
     const kanten = paneelGlasKanten(a, i, regeln);
-    const module: { x: number; richtung: 1 | -1 }[] = [];
-    if (!kanten) return { module: [], montagelochOben: [], montagelochUnten: [], offen: ["Paneele nicht aufteilbar: keine Module gerechnet."] };
+    const module: Modul[] = [];
+    const fluegel: FluegelLage[] = [];
+    if (!kanten) return { module: [], aluModule: [], montagelochOben: [], montagelochUnten: [], fluegel: [], offen: ["Paneele nicht aufteilbar: keine Module gerechnet."] };
     const p = s.paneele;
+    const L = s.laenge;
     p.forEach((q, k) => {
       if (q.fluegel) {
-        offen.push(`Paneel ${k + 1}: Module am Öffnungsflügel noch ohne Regel (offene Frage 47).`);
+        const d: 1 | -1 | null = i === 0 && k === 0 ? 1 : i === n - 1 && k === p.length - 1 ? -1 : null;
+        if (d === null) {
+          offen.push(`Paneel ${k + 1}: Öffnungsflügel nicht am Wandende – Module noch ohne Regel (offene Frage 47).`);
+          return;
+        }
+        const f = m.fluegel;
+        if (!f) {
+          offen.push(`Paneel ${k + 1}: Vorgaben für Module am Öffnungsflügel fehlen.`);
+          return;
+        }
+        const [gl, gr] = kanten[k]!;
+        const dp = q.drehpunktX ?? null;
+        const drehpunkt = d === 1 ? (dp !== null ? gl + dp : f.drehpunktAbstandEnde) : dp !== null ? gr - dp : L - f.drehpunktAbstandEnde;
+        const ausschnitt = (d === 1 ? gr : gl) - d * f.ausschnittAbstandGlaskante;
+        const einheit = paneeleEinheit(a, i, k, d);
+        fluegel.push({ paneel: k, drehpunkt, ausschnitt, paneeleEinheit: einheit });
+        module.push({ x: drehpunkt, richtung: d === 1 ? -1 : 1, alu: true });
+        if (einheit >= f.modul2AbPaneele) module.push({ x: drehpunkt + d * f.modul2AbstandDrehpunkt, richtung: d });
+        module.push({ x: ausschnitt - d * f.modul3AbstandAusschnitt, richtung: d === 1 ? -1 : 1, alu: true });
         return;
       }
       if (q.bewegung === "fest") {
@@ -97,18 +180,23 @@ export function anlageModule(a: AnlageEingabe, regeln: AnlageRegeln, m: ModulReg
       const nachbar = p[rechts ? k + 1 : k - 1];
       if (nachbar?.fluegel) return;
       const [l, r] = kanten[k]!;
-      module.push(rechts ? { x: r + m.abstandKante, richtung: -1 } : { x: l - m.abstandKante, richtung: 1 });
+      if (rechts && k === p.length - 1) module.push({ x: L - (i < n - 1 ? m.abstandEnde : m.abstandWandende), richtung: -1 });
+      else if (!rechts && k === 0) module.push({ x: i > 0 ? m.abstandEnde : m.abstandWandende, richtung: 1 });
+      else module.push(rechts ? { x: r + m.abstandKante, richtung: -1 } : { x: l - m.abstandKante, richtung: 1 });
     });
     // Seitenende, von dem weggeschoben wird
-    if (p.length && p[0]!.bewegung === "rechts" && !p[0]!.fluegel) module.push({ x: m.abstandEnde, richtung: 1 });
+    const erst = p[0];
+    if (erst && erst.bewegung === "rechts" && !erst.fluegel) module.push({ x: i === 0 ? m.abstandWandende : m.abstandEnde, richtung: 1 });
     const letzt = p[p.length - 1];
-    if (letzt && letzt.bewegung === "links" && !letzt.fluegel) module.push({ x: s.laenge - m.abstandEnde, richtung: -1 });
+    if (letzt && letzt.bewegung === "links" && !letzt.fluegel) module.push({ x: L - (i === n - 1 ? m.abstandWandende : m.abstandEnde), richtung: -1 });
     module.sort((x, y) => x.x - y.x);
     const af = a.ausfuehrung;
     return {
       module: module.map((x) => x.x),
+      aluModule: module.filter((x) => x.alu).map((x) => x.x),
       montagelochOben: af.montageloecherOben ? module.map((x) => x.x + x.richtung * m.versatzMontageloch) : [],
       montagelochUnten: af.montageloecherUnten ? module.map((x) => x.x) : [],
+      fluegel,
       offen,
     };
   });
@@ -123,6 +211,8 @@ export interface ProfilBearbeitung {
 export interface SeiteBearbeitungen {
   unten: ProfilBearbeitung[];
   oben: ProfilBearbeitung[];
+  /** Drehpunkt und Ausschnitt der Öffnungsflügel am Wandende */
+  fluegel: FluegelLage[];
   /** Hinweise, was (noch) nicht gerechnet ist */
   offen: string[];
 }
@@ -194,7 +284,8 @@ export function anlageBearbeitungen(
     const oben: ProfilBearbeitung[] = [];
     const m = mod?.[i];
     if (m) {
-      for (const x of m.module) oben.push({ art: "modul", x });
+      const alu = new Set(m.aluModule);
+      for (const x of m.module) oben.push({ art: alu.has(x) ? "alu_modul" : "modul", x });
       for (const x of m.montagelochOben) oben.push({ art: "montageloch", x });
       for (const x of m.montagelochUnten) unten.push({ art: "montageloch", x });
       offen.push(...m.offen);
@@ -202,6 +293,6 @@ export function anlageBearbeitungen(
     } else if (!module) offen.push("Vorgaben für Module fehlen.");
     unten.sort((x, y) => x.x - y.x);
     oben.sort((x, y) => x.x - y.x);
-    return { unten, oben, offen };
+    return { unten, oben, fluegel: m?.fluegel ?? [], offen };
   });
 }

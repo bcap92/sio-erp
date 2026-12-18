@@ -38,6 +38,9 @@ export function BearbeitungenKarte({
       });
     }),
   );
+  const fluegel = b.flatMap((s, i) =>
+    s.fluegel.map((f) => `Seite ${i + 1}, Paneel ${f.paneel + 1}: Drehpunkt ${mm(f.drehpunkt)}, Ausschnitt ${mm(f.ausschnitt)}, Öffnungseinheit ${f.paneeleEinheit} Paneele`),
+  );
   const offen = [...new Set(b.flatMap((s, i) => s.offen.map((o) => `Seite ${i + 1}: ${o}`)))];
   return (
     <Karte titel="Bearbeitungen (vorläufig)">
@@ -57,13 +60,18 @@ export function BearbeitungenKarte({
       ) : (
         <p className="text-sm text-neutral-500">Keine Bearbeitungen gerechnet. Seitliche Wasserschlitze kommen, wenn die Entwässerung in der Auswahlliste mit «Wasserschlitze» markiert ist.</p>
       )}
+      {fluegel.length > 0 && (
+        <ul className="mt-2 text-xs text-neutral-600" data-fluegel>
+          {fluegel.map((o) => <li key={o}>Öffnungsflügel {o}</li>)}
+        </ul>
+      )}
       {offen.length > 0 && (
         <ul className="mt-2 text-xs text-amber-700">
           {offen.map((o) => <li key={o}>{o}</li>)}
         </ul>
       )}
       <p className="mt-2 text-xs text-neutral-500">
-        Wasserschlitze: erster und letzter je Start ab Profilende, dazwischen gleichmässig mit höchstens dem grössten Abstand (Vorgaben). Module bei Schiebepaneelen 26 mm nach der Glaskante in Schieberichtung, am Seitenende 200 mm; Montageloch oben 40 mm daneben, unten an der Modulstelle (Vorgaben). Module am Öffnungsflügel, Verschluss- und Eckbearbeitungen folgen.
+        Wasserschlitze: erster und letzter je Start ab Profilende, dazwischen gleichmässig mit höchstens dem grössten Abstand (Vorgaben). Module bei Schiebepaneelen 26 mm nach der Glaskante in Schieberichtung, am Seitenende 200 mm (Ecke) bzw. 130 mm (Wand); Öffnungsflügel am Wandende: Alu-Modul am Drehpunkt, 2. Modul 149 mm daneben (ab 4 Paneelen), Alu-Modul 64.7 mm vor dem Ausschnitt; Montageloch oben 40 mm daneben, unten an der Modulstelle (alles Vorgaben). Verschluss- und Eckbearbeitungen folgen.
       </p>
     </Karte>
   );
