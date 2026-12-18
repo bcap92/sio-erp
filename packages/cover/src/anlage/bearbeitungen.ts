@@ -27,7 +27,7 @@ export interface WasserschlitzRegeln {
   abstandStoss: number;
 }
 
-export type BearbeitungArt = "wasserschlitz" | "modul" | "alu_modul" | "montageloch" | "scharnierbohrung" | "oeffnung_anschlag" | "ausschnitt";
+export type BearbeitungArt = "wasserschlitz" | "modul" | "alu_modul" | "montageloch" | "scharnierbohrung" | "oeffnung_anschlag" | "ausschnitt" | "eckwinkel" | "eckniete";
 
 export const BEARBEITUNG_TEXT: Record<BearbeitungArt, string> = {
   wasserschlitz: "Wasserschlitz seitlich",
@@ -37,6 +37,8 @@ export const BEARBEITUNG_TEXT: Record<BearbeitungArt, string> = {
   scharnierbohrung: "Bohrung Scharnierverschluss",
   oeffnung_anschlag: "Öffnung Anschlag",
   ausschnitt: "Ausschnitt / Leitteil",
+  eckwinkel: "Eckwinkel",
+  eckniete: "Niete zu Eckverbindung",
 };
 
 /**
@@ -112,6 +114,27 @@ export interface ScharnierRegeln {
   paneeleJeBohrung: number;
   /** Vorgabe cover.oeffnung_anschlag_abstand (90 mm) */
   anschlagAbstand: number;
+}
+
+/**
+ * Eckverbindung (Burak 18.12.2026: nur an 90°-Ecken; R2 alle 90°-Ecken, R1 65° ohne): im Laufprofil oben und
+ * unten Eckwinkel «Eckwinkel ab Ecke» (53.1) und Niete «Niete ab Ecke» (13.0) ab dem Profilende an der Ecke.
+ */
+export interface EckRegeln {
+  /** Vorgabe cover.eckwinkel_abstand (53.1 mm) */
+  eckwinkelAbstand: number;
+  /** Vorgabe cover.eckniete_abstand (13.0 mm) */
+  ecknieteAbstand: number;
+}
+
+/** Eckbearbeitungen einer Seite der Länge laenge (gleich oben und unten). */
+export function eckBearbeitungen(a: AnlageEingabe, i: number, r: EckRegeln): ProfilBearbeitung[] {
+  const s = a.seiten[i]!;
+  const rechtwinklig = (k: number | null | undefined) => k != null && Math.abs(k) === 900;
+  const liste: ProfilBearbeitung[] = [];
+  if (i > 0 && rechtwinklig(a.seiten[i - 1]!.winkelNaechste)) liste.push({ art: "eckwinkel", x: r.eckwinkelAbstand }, { art: "eckniete", x: r.ecknieteAbstand });
+  if (rechtwinklig(s.winkelNaechste) && i < a.seiten.length - 1) liste.push({ art: "eckwinkel", x: s.laenge - r.eckwinkelAbstand }, { art: "eckniete", x: s.laenge - r.ecknieteAbstand });
+  return liste;
 }
 
 /** Bearbeitungen eines Öffnungsflügels (gleich oben und unten). */
@@ -292,6 +315,7 @@ export function anlageBearbeitungen(
   regeln: WasserschlitzRegeln | null,
   mitWasserschlitzen: (entwaesserungId: string) => boolean,
   module: { regeln: AnlageRegeln; modul: ModulRegeln; scharnier?: ScharnierRegeln | null } | null = null,
+  ecken: EckRegeln | null = null,
 ): SeiteBearbeitungen[] {
   const zuschnitt = anlageZuschnitt(a, breiten);
   const mod = module ? anlageModule(a, module.regeln, module.modul) : null;
@@ -333,6 +357,12 @@ export function anlageBearbeitungen(
         }
       if (s.anzahlModuleOben != null || s.anzahlMontageloecherOben != null || s.anzahlMontageloecherUnten != null) offen.push("Anzahl Module/Montagelöcher von Hand wird noch nicht berücksichtigt.");
     } else if (!module) offen.push("Vorgaben für Module fehlen.");
+    const eck = ecken ? eckBearbeitungen(a, i, ecken) : [];
+    if (!ecken && a.seiten.some((q) => q.winkelNaechste != null && Math.abs(q.winkelNaechste) === 900)) offen.push("Vorgaben für Eckwinkel fehlen.");
+    for (const b of eck) {
+      oben.push(b);
+      unten.push({ ...b });
+    }
     unten.sort((x, y) => x.x - y.x);
     oben.sort((x, y) => x.x - y.x);
     return { unten, oben, fluegel: m?.fluegel ?? [], offen };
