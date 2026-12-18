@@ -1,6 +1,8 @@
-import { boolean, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, uniqueIndex, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, date, index, integer, jsonb, pgEnum, pgTable, primaryKey, text, uniqueIndex, timestamp, uuid } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { user } from "./auth";
-import { artikel } from "./material";
+import { kontakt } from "./kontakte";
+import { artikel, bestellStatusEnum } from "./material";
 import { projekt } from "./projekte";
 
 /**
@@ -142,3 +144,56 @@ export const coverBearbeitungsart = pgTable("cover_bearbeitungsart", {
   geaendertVon: text("geaendert_von").references(() => user.id, { onDelete: "set null" }),
   geaendertAm: timestamp("geaendert_am", { withTimezone: true }).notNull().defaultNow(),
 });
+
+/**
+ * Glasbestellung (Ci40 «Einkauf → Glas»): Scheiben aus COVER-Anlagen an einen Glaslieferanten, mit Bohrbildern
+ * der Verschlüsse und Zeichnung im PDF. Nummer aus der gemeinsamen Belegfolge. Status wie Materialbestellung.
+ */
+export const coverGlasbestellung = pgTable(
+  "cover_glasbestellung",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    nummer: integer("nummer").notNull().unique().default(sql`nextval('beleg_nummer_seq')`),
+    lieferantId: uuid("lieferant_id")
+      .notNull()
+      .references(() => kontakt.id, { onDelete: "restrict" }),
+    status: bestellStatusEnum("status").notNull().default("entwurf"),
+    datum: date("datum").notNull(),
+    liefertermin: date("liefertermin"),
+    bemerkung: text("bemerkung"),
+    erstelltVon: text("erstellt_von").references(() => user.id, { onDelete: "set null" }),
+    erstelltAm: timestamp("erstellt_am", { withTimezone: true }).notNull().defaultNow(),
+    bestelltAm: timestamp("bestellt_am", { withTimezone: true }),
+  },
+  (t) => [index("cover_glasbestellung_status_idx").on(t.status)],
+);
+
+/**
+ * Bestellte Scheiben (eine Zeile je Scheibe). Masse und Bohrungen als Stand bei der Bestellung, damit spätere
+ * Änderungen an der Anlage die Bestellung nicht verändern; daten = GlasScheibe aus @sio/cover plus Glastyp-Text.
+ */
+export const coverGlasbestellungScheibe = pgTable(
+  "cover_glasbestellung_scheibe",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    bestellungId: uuid("bestellung_id")
+      .notNull()
+      .references(() => coverGlasbestellung.id, { onDelete: "cascade" }),
+    anlageId: uuid("anlage_id")
+      .notNull()
+      .references(() => coverAnlage.id, { onDelete: "restrict" }),
+    seite: integer("seite").notNull(),
+    paneel: integer("paneel").notNull(),
+    glastypId: uuid("glastyp_id")
+      .notNull()
+      .references(() => artikel.id, { onDelete: "restrict" }),
+    breite: integer("breite").notNull(),
+    hoehe: integer("hoehe").notNull(),
+    daten: jsonb("daten").notNull(),
+  },
+  (t) => [
+    uniqueIndex("cover_glasbestellung_scheibe_idx").on(t.bestellungId, t.anlageId, t.seite, t.paneel),
+    index("cover_glasbestellung_scheibe_anlage_idx").on(t.anlageId),
+    check("cover_glasbestellung_scheibe_werte", sql`${t.seite} > 0 and ${t.paneel} > 0 and ${t.breite} > 0 and ${t.hoehe} > 0`),
+  ],
+);

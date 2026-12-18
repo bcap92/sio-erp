@@ -5,3 +5,4 @@ export * from "./vorgaben";
 export * from "./produktstamm";
 export * from "./anlage";
 export * from "./bearbeitung";
+export * from "./einkauf";
