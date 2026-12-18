@@ -66,3 +66,17 @@ V1, V2: gerade Front mit 9 Paneelen, Öffnungsflügel links bzw. rechts. Glas 8 
   (Gehrung 45°) weicht das GRP ab: Regel offen (Frage 44).
 - Höhen (Burak 18.12.2026): AVOR gibt die Höhe wie im Ci40-Feld «Höhe» ein; Element = Höhe − 8 (cover.abzug_element_hoehe),
   Glas = Element − 35 (cover.abzug_glas_hoehe). R1: 2190 → 2182 → 2147; R2 V1: 2246 → 2238 → 2203.
+
+### GRP an Ecken mit beliebigem Knick (Stand 18.12.2026)
+Ci40-Regel (Ecke, Gehrung unter 90°), nachgerechnet mit Ci40-Eigenschaften GRP 2:
+- Gehrung = (180° − Knick) / 2
+- Ende innen über Glaskante = Glasabstand 2.0 / sin(Gehrung) − Rückmass 4.3 / tan(Gehrung)
+- Länge aussen = innen + Tiefe 23.5 / tan(Gehrung)
+
+| Anlage | Gehrung | Glas | innen Ci40 / neu | aussen Ci40 / neu |
+|---|---|---|---|---|
+| R2 L1 9R | 45° | 683.96 | 683.45 / 683.5 | 706.95 / 707.0 |
+| R1 Seitenteil 9R | 57.5° | 635.63 | 636.24 / 636.2 | 651.22 / 651.2 |
+| R1 Vorderfront 8R | 57.5° | 795.91 | 796.53 / 796.5 | 811.50 / 811.5 |
+
+Ecken nach aussen (Gehrung über 90°) brauchen in Ci40 die Glasdicke und sind ohne Referenz: noch offen.

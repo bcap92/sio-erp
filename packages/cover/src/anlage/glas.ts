@@ -2,8 +2,9 @@
  * Glas- und GRP-Masse je Paneel (C3). Nur Regeln, die Burak bestätigt hat und die die Referenzanlagen R1/R2 treffen:
  * Glasbreite aus der Aufteilung (seiteGlasLaenge), Glas bestellt ganze mm (ab Rundungswert auf-, sonst abrunden),
  * GRP = Glas + Überstand je Ende. Zwischen Öffnungsflügel und Nachbar eine schräge Fuge (R2: 95°/85°, Burak 18.12.2026),
- * auf der Seite gegen die Schieberichtung (links schiebend: rechts). An der 90°-Ecke Gehrung 45°, innen 1.5 mm kürzer
- * als das Glas (aussen + 20.6). Andere Ecken: Schnitt noch ohne Regel.
+ * auf der Seite gegen die Schieberichtung (links schiebend: rechts). An einer Ecke nach innen Gehrung (180° − Knick) / 2,
+ * Ende innen = Glasabstand / sin(Gehrung) − Rückmass / tan(Gehrung) (Ci40-Regel; R2 45°: −1.5, R1 57.5°: −0.39).
+ * Ecken nach aussen: Schnitt noch ohne Regel.
  */
 import { paneelBreiten, seiteGlasLaenge, type AnlageEingabe, type AnlageRegeln } from "./index";
 
@@ -19,8 +20,9 @@ export interface GlasRegeln extends AnlageRegeln {
   /** Überstand GRP am Flügel bzw. Nachbarn zur schrägen Fuge, Zehntelmillimeter */
   grpFluegelUeberstand: number;
   grpFluegelNachbarUeberstand: number;
-  /** GRP-Ende an der 90°-Ecke innen gegenüber der Glaskante, Zehntelmillimeter (Vorgabe cover.grp_ecke90_ueberstand, −15) */
-  grpEcke90Ueberstand: number;
+  /** GRP an der Ecke: Glasabstand und Rückmass, Zehntelmillimeter (Vorgaben cover.grp_ecke_glasabstand 20, cover.grp_ecke_rueckmass 43) */
+  grpEckeGlasabstand: number;
+  grpEckeRueckmass: number;
   /** Tiefe des GRP am Gehrungsschnitt, Zehntelmillimeter (Vorgabe cover.grp_schnitt_tiefe, 235) */
   grpSchnittTiefe: number;
 }
@@ -73,6 +75,18 @@ export function grpAussenLaenge(innen: number, links: GrpEnde, rechts: GrpEnde, 
   return Math.round(innen + zu(links.winkel) + zu(rechts.winkel));
 }
 
+/**
+ * GRP-Ende an einer Ecke nach innen (Knick 0 < k < 180°, Zehntelgrad): Gehrung (180° − Knick) / 2,
+ * Überstand innen über die Glaskante = Glasabstand / sin(Gehrung) − Rückmass / tan(Gehrung), auf 0.1 mm.
+ * Ecke nach aussen oder gerade: null (noch ohne Regel).
+ */
+export function grpEckeEnde(knick: number, regeln: Pick<GlasRegeln, "grpEckeGlasabstand" | "grpEckeRueckmass">): GrpEnde | null {
+  if (!(knick > 0 && knick < 1800)) return null;
+  const winkel = (1800 - knick) / 2;
+  const w = (winkel / 10) * (Math.PI / 180);
+  return { winkel: Math.round(winkel), ueberstand: Math.round(regeln.grpEckeGlasabstand / Math.sin(w) - regeln.grpEckeRueckmass / Math.tan(w)) };
+}
+
 export function anlageGlas(a: AnlageEingabe, regeln: GlasRegeln): SeiteGlas[] {
   return a.seiten.map((s, i) => {
     const b = paneelBreiten(seiteGlasLaenge(a.seiten, i, regeln), s.paneele);
@@ -96,8 +110,7 @@ export function anlageGlas(a: AnlageEingabe, regeln: GlasRegeln): SeiteGlas[] {
         seite === "links" ? (k === 0 && i > 0 ? a.seiten[i - 1]!.winkelNaechste : null) : k === n - 1 && i < a.seiten.length - 1 ? s.winkelNaechste : null;
       const ende = (seite: "links" | "rechts"): GrpEnde | null => {
         const knick = ecke(seite);
-        if (knick === 900) return { winkel: 450, ueberstand: regeln.grpEcke90Ueberstand };
-        if (knick !== null) return null;
+        if (knick !== null) return grpEckeEnde(knick, regeln);
         const f = fuge.get(seite === "rechts" ? k : k - 1);
         if (!f) return normal;
         // Flügel ist links der Fuge, wenn er links schiebt
@@ -106,7 +119,7 @@ export function anlageGlas(a: AnlageEingabe, regeln: GlasRegeln): SeiteGlas[] {
       };
       const grpLinks = ende("links");
       const grpRechts = ende("rechts");
-      if (!grpLinks || !grpRechts) offen.push(`Paneel ${k + 1}: GRP-Schnitt an einer Ecke, die nicht 90° hat, noch ohne Regel.`);
+      if (!grpLinks || !grpRechts) offen.push(`Paneel ${k + 1}: GRP-Schnitt an einer Ecke nach aussen noch ohne Regel.`);
       const grp = grpLinks && grpRechts ? breite + grpLinks.ueberstand + grpRechts.ueberstand : null;
       return {
         breite,

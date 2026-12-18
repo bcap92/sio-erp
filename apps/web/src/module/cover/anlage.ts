@@ -1,4 +1,4 @@
-import { GRP_SCHNITT_TIEFE, GRP_ECKE_90_UEBERSTAND, GRP_FLUEGEL_NACHBAR_UEBERSTAND, GRP_FLUEGEL_UEBERSTAND, GRP_FLUEGEL_WINKEL, ABZUG_ECKE_90, ABZUG_ELEMENT_HOEHE, ABZUG_GLAS_HOEHE, GLAS_RUNDUNG, type GlasRegeln, GRP_UEBERSTAND, LUFT_WANDENDE, KORREKTUR_JE_STOSS, PANEEL_MAX_BREITE, anlageAusJson, leereAusfuehrung, zusatzArtikelIds, anlageKurztext, anlagePruefen, type AnlageEingabe, type AnlageRegeln } from "@sio/cover";
+import { GRP_SCHNITT_TIEFE, GRP_ECKE_GLASABSTAND, GRP_ECKE_RUECKMASS, GRP_FLUEGEL_NACHBAR_UEBERSTAND, GRP_FLUEGEL_UEBERSTAND, GRP_FLUEGEL_WINKEL, ABZUG_ECKE_90, ABZUG_ELEMENT_HOEHE, ABZUG_GLAS_HOEHE, GLAS_RUNDUNG, type GlasRegeln, GRP_UEBERSTAND, LUFT_WANDENDE, KORREKTUR_JE_STOSS, PANEEL_MAX_BREITE, anlageAusJson, leereAusfuehrung, zusatzArtikelIds, anlageKurztext, anlagePruefen, type AnlageEingabe, type AnlageRegeln } from "@sio/cover";
 import { coverAnlage, coverSystem, coverSystemGlas, coverTeil, protokoll, type Db } from "@sio/db";
 import { darf } from "@sio/rechte";
 import { and, asc, eq, inArray } from "drizzle-orm";
@@ -98,13 +98,10 @@ export async function glasRegeln(db: Db): Promise<{ ok: true; regeln: GlasRegeln
   if (fluegel === null) return { ok: false, fehlt: "Überstand GRP am Flügel" };
   const nachbar = await lesen(GRP_FLUEGEL_NACHBAR_UEBERSTAND);
   if (nachbar === null) return { ok: false, fehlt: "Überstand GRP am Nachbarn des Flügels" };
-  let ecke90: number | null;
-  try {
-    ecke90 = await vorgabeMassLesen(db, GRP_ECKE_90_UEBERSTAND);
-  } catch {
-    ecke90 = null;
-  }
-  if (ecke90 === null) return { ok: false, fehlt: "GRP an der 90°-Ecke" };
+  const eckeAbstand = await lesen(GRP_ECKE_GLASABSTAND);
+  if (eckeAbstand === null) return { ok: false, fehlt: "GRP an der Ecke: Glasabstand" };
+  const eckeRueck = await lesen(GRP_ECKE_RUECKMASS);
+  if (eckeRueck === null) return { ok: false, fehlt: "GRP an der Ecke: Rückmass" };
   let winkel: number | null;
   try {
     winkel = await vorgabeWinkelLesen(db, GRP_FLUEGEL_WINKEL);
@@ -116,7 +113,7 @@ export async function glasRegeln(db: Db): Promise<{ ok: true; regeln: GlasRegeln
   if (tiefe === null) return { ok: false, fehlt: "GRP: Tiefe am Gehrungsschnitt" };
   return {
     ok: true,
-    regeln: { ...r.regeln, glasRundung: rundung, abzugElementHoehe: element, abzugGlasHoehe: glas, grpFluegelWinkel: winkel, grpFluegelUeberstand: fluegel, grpFluegelNachbarUeberstand: nachbar, grpEcke90Ueberstand: ecke90, grpSchnittTiefe: tiefe },
+    regeln: { ...r.regeln, glasRundung: rundung, abzugElementHoehe: element, abzugGlasHoehe: glas, grpFluegelWinkel: winkel, grpFluegelUeberstand: fluegel, grpFluegelNachbarUeberstand: nachbar, grpEckeGlasabstand: eckeAbstand, grpEckeRueckmass: eckeRueck, grpSchnittTiefe: tiefe },
   };
 }
 

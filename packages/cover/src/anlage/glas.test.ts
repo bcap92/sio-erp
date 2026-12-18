@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { anlageGlas, anlageHoehen, glasBestellt, grpAussenLaenge, type GlasRegeln } from "./glas";
+import { anlageGlas, anlageHoehen, glasBestellt, grpAussenLaenge, grpEckeEnde, type GlasRegeln } from "./glas";
 import { leereAusfuehrung } from "./ausfuehrung";
 import type { AnlageEingabe, PaneelEingabe } from "./index";
 
-const R: GlasRegeln = { paneelMaxBreite: 8000, korrekturJeStoss: 3, grpUeberstand: 10, luftWandende: 15, abzugEcke90: 275, glasRundung: 7, abzugElementHoehe: 80, abzugGlasHoehe: 350, grpFluegelWinkel: 950, grpFluegelUeberstand: 17, grpFluegelNachbarUeberstand: 3, grpEcke90Ueberstand: -15, grpSchnittTiefe: 235 };
+const R: GlasRegeln = { paneelMaxBreite: 8000, korrekturJeStoss: 3, grpUeberstand: 10, luftWandende: 15, abzugEcke90: 275, glasRundung: 7, abzugElementHoehe: 80, abzugGlasHoehe: 350, grpFluegelWinkel: 950, grpFluegelUeberstand: 17, grpFluegelNachbarUeberstand: 3, grpEckeGlasabstand: 20, grpEckeRueckmass: 43, grpSchnittTiefe: 235 };
 const fest: PaneelEingabe = { bewegung: "fest", fixBreite: null, fluegel: false, oeffnet: null };
 const fluegel: PaneelEingabe = { bewegung: "links", fixBreite: null, fluegel: true, oeffnet: "innen" };
 const seite = (laenge: number, paneele: PaneelEingabe[], winkelNaechste: number | null) => ({
@@ -56,7 +56,7 @@ describe("anlageGlas", () => {
     // an der Ecke: 45°, innen 1.5 kürzer (Glas-XML 3L: 529.3 = 529.8 − 1.5 + 1.0; 9R: 683.45)
     expect(st!.paneele![2]).toMatchObject({ grp: st!.paneele![2]!.breite - 15 + 10, grpRechts: { winkel: 450, ueberstand: -15 } });
     expect(fr!.paneele![0]).toMatchObject({ grpLinks: { winkel: 450 } });
-    expect(anlageGlas({ ...a, seiten: [{ ...a.seiten[0]!, winkelNaechste: 650 }, a.seiten[1]!] }, R)[0]!.paneele![2]!.grp).toBeNull();
+    expect(anlageGlas({ ...a, seiten: [{ ...a.seiten[0]!, winkelNaechste: -900 }, a.seiten[1]!] }, R)[0]!.paneele![2]!.grp).toBeNull();
     expect(fr!.paneele![3]!.grp).toBe(fr!.paneele![3]!.breite + 20); // Glas-XML: 685.96 = 683.96 + 2.0
     // aussen: gerade Enden gleich wie innen (Ci40 GRP 2: innen = aussen 685.96), Ecke + 23.5
     expect(fr!.paneele![3]!.grpAussen).toBe(fr!.paneele![3]!.grp);
@@ -71,5 +71,18 @@ describe("anlageGlas", () => {
     const na = grpAussenLaenge(g, { winkel: 850, ueberstand: 0 }, { winkel: 900, ueberstand: 0 }, 235);
     expect(fl).toBe(g - 21); // 23.5 / tan 95° = −2.06
     expect(na).toBe(g + 21);
+  });
+  it("GRP an der Ecke mit beliebigem Knick (Ci40-Regel): R2 45° und R1 57.5° (Ci40-Eigenschaften GRP 2)", () => {
+    expect(grpEckeEnde(900, R)).toEqual({ winkel: 450, ueberstand: -15 });
+    expect(grpEckeEnde(650, R)).toEqual({ winkel: 575, ueberstand: -4 }); // 2.0/sin − 4.3/tan = −0.37 (Ci40 −0.39)
+    expect(grpEckeEnde(0, R)).toBeNull();
+    expect(grpEckeEnde(-650, R)).toBeNull();
+    // R1 Seitenteil 9R: Glas 635.63, Ci40 innen 636.24 / aussen 651.22
+    const ecke = grpEckeEnde(650, R)!;
+    const innen = 6356 + 10 + ecke.ueberstand;
+    expect(innen).toBe(6362);
+    expect(grpAussenLaenge(innen, { winkel: 900, ueberstand: 10 }, ecke, 235)).toBe(6512);
+    // R1 Vorderfront 8R: Glas 795.91, Ci40 innen 796.53 / aussen 811.5
+    expect(grpAussenLaenge(7959 + 10 + ecke.ueberstand, ecke, { winkel: 900, ueberstand: 10 }, 235)).toBe(8115);
   });
 });
