@@ -1,4 +1,4 @@
-import { OEFFNUNG_ANSCHLAG_ABSTAND, SCHARNIER_BOHRUNG_ABSTAND, SCHARNIER_PANEELE_JE_BOHRUNG, type ScharnierRegeln, AUSSCHNITT_ABSTAND_GLASKANTE, DREHPUNKT_ABSTAND_ENDE, MODUL2_ABSTAND_DREHPUNKT, MODUL2_AB_PANEELE, MODUL3_ABSTAND_AUSSCHNITT, MODUL_ABSTAND_WANDENDE, MODUL_ABSTAND_ENDE, MODUL_ABSTAND_KANTE, MONTAGELOCH_VERSATZ, type ModulRegeln, WASSERSCHLITZ_ABSTAND_STOSS, WASSERSCHLITZ_ABSTAND_MAX, WASSERSCHLITZ_START, type WasserschlitzRegeln, GRP_SCHNITT_TIEFE, GRP_ECKE_RUECKMASS, GRP_FLUEGEL_NACHBAR_UEBERSTAND, GRP_FLUEGEL_UEBERSTAND, GRP_FLUEGEL_WINKEL, ABZUG_ECKE_MASS, ECKE_GLASABSTAND, GLAS_FASE, ABZUG_ELEMENT_HOEHE, ABZUG_GLAS_HOEHE, GLAS_RUNDUNG, type GlasRegeln, GRP_UEBERSTAND, LUFT_WANDENDE, KORREKTUR_JE_STOSS, PANEEL_MAX_BREITE, anlageAusJson, leereAusfuehrung, zusatzArtikelIds, anlageKurztext, anlagePruefen, type AnlageEingabe, type AnlageRegeln } from "@sio/cover";
+import { ECKNIETE_ABSTAND, ECKWINKEL_ABSTAND, type EckRegeln, OEFFNUNG_ANSCHLAG_ABSTAND, SCHARNIER_BOHRUNG_ABSTAND, SCHARNIER_PANEELE_JE_BOHRUNG, type ScharnierRegeln, AUSSCHNITT_ABSTAND_GLASKANTE, DREHPUNKT_ABSTAND_ENDE, MODUL2_ABSTAND_DREHPUNKT, MODUL2_AB_PANEELE, MODUL3_ABSTAND_AUSSCHNITT, MODUL_ABSTAND_WANDENDE, MODUL_ABSTAND_ENDE, MODUL_ABSTAND_KANTE, MONTAGELOCH_VERSATZ, type ModulRegeln, WASSERSCHLITZ_ABSTAND_STOSS, WASSERSCHLITZ_ABSTAND_MAX, WASSERSCHLITZ_START, type WasserschlitzRegeln, GRP_SCHNITT_TIEFE, GRP_ECKE_RUECKMASS, GRP_FLUEGEL_NACHBAR_UEBERSTAND, GRP_FLUEGEL_UEBERSTAND, GRP_FLUEGEL_WINKEL, ABZUG_ECKE_MASS, ECKE_GLASABSTAND, GLAS_FASE, ABZUG_ELEMENT_HOEHE, ABZUG_GLAS_HOEHE, GLAS_RUNDUNG, type GlasRegeln, GRP_UEBERSTAND, LUFT_WANDENDE, KORREKTUR_JE_STOSS, PANEEL_MAX_BREITE, anlageAusJson, leereAusfuehrung, zusatzArtikelIds, anlageKurztext, anlagePruefen, type AnlageEingabe, type AnlageRegeln } from "@sio/cover";
 import { coverAnlage, coverSystem, coverSystemGlas, coverTeil, protokoll, type Db } from "@sio/db";
 import { darf } from "@sio/rechte";
 import { and, asc, eq, inArray } from "drizzle-orm";
@@ -140,6 +140,17 @@ export async function scharnierRegeln(db: Db): Promise<ScharnierRegeln | null> {
     const t = (await vorgabeWertLesen(db, SCHARNIER_PANEELE_JE_BOHRUNG)).trim();
     const paneeleJeBohrung = /^\d+$/.test(t) && Number(t) > 0 ? Number(t) : null;
     return bohrungAbstand === null || anschlagAbstand === null || paneeleJeBohrung === null ? null : { bohrungAbstand, paneeleJeBohrung, anschlagAbstand };
+  } catch {
+    return null;
+  }
+}
+
+/** Regeln für Eckwinkel und Niete an 90°-Ecken; null, wenn eine Vorgabe fehlt. */
+export async function eckRegeln(db: Db): Promise<EckRegeln | null> {
+  try {
+    const eckwinkelAbstand = await vorgabeMassLesen(db, ECKWINKEL_ABSTAND);
+    const ecknieteAbstand = await vorgabeMassLesen(db, ECKNIETE_ABSTAND);
+    return eckwinkelAbstand === null || ecknieteAbstand === null ? null : { eckwinkelAbstand, ecknieteAbstand };
   } catch {
     return null;
   }
