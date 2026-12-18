@@ -4,7 +4,7 @@ Neues All-in-One-System der SIO AG (Schweiz). Ersetzt HBS Produktion, COVER Inno
 Entwickelt von Burak mit Claude; Sprache im Team und in der Oberfläche: Deutsch (Schweiz, kein ß, CHF).
 
 ## Architektur in einem Satz
-Web-App (TypeScript, Next.js, PostgreSQL) in der Schweizer Cloud (Exoscale CH) plus SIO Agent
+Web-App (TypeScript, Next.js, PostgreSQL) in Docker auf dem eigenen SIO-Server (ADR 0009) plus SIO Agent
 (.NET-Windows-Dienst) im Firmennetz, der Maschinen, Serverordner und Logikal anbindet.
 Details: `docs/architektur.md`, Entscheide: `docs/adr/`.
 
