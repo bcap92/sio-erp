@@ -8,6 +8,16 @@ import { paneelBreiten, seiteGlasLaenge, type AnlageEingabe, type AnlageRegeln }
 export interface GlasRegeln extends AnlageRegeln {
   /** Nachkommawert in Zehntelmillimetern, ab dem auf ganze mm aufgerundet wird (Vorgabe cover.glas_rundung, 0.7) */
   glasRundung: number;
+  /** Elementhöhe = Höhe − dieser Wert (Vorgabe cover.abzug_element_hoehe), Zehntelmillimeter */
+  abzugElementHoehe: number;
+  /** Glashöhe = Elementhöhe − dieser Wert (Vorgabe cover.abzug_glas_hoehe), Zehntelmillimeter */
+  abzugGlasHoehe: number;
+}
+
+/** Element- und Glashöhe aus der eingegebenen Höhe (wie Ci40-Feld «Höhe», Burak 18.12.2026). */
+export function anlageHoehen(hoehe: number, regeln: Pick<GlasRegeln, "abzugElementHoehe" | "abzugGlasHoehe">): { element: number; glas: number } {
+  const element = hoehe - regeln.abzugElementHoehe;
+  return { element, glas: element - regeln.abzugGlasHoehe };
 }
 
 export interface PaneelGlas {

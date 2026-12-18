@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { anlageGlas, glasBestellt, type GlasRegeln } from "./glas";
+import { anlageGlas, anlageHoehen, glasBestellt, type GlasRegeln } from "./glas";
 import { leereAusfuehrung } from "./ausfuehrung";
 import type { AnlageEingabe, PaneelEingabe } from "./index";
 
-const R: GlasRegeln = { paneelMaxBreite: 8000, korrekturJeStoss: 3, grpUeberstand: 10, luftWandende: 15, abzugEcke90: 275, glasRundung: 7 };
+const R: GlasRegeln = { paneelMaxBreite: 8000, korrekturJeStoss: 3, grpUeberstand: 10, luftWandende: 15, abzugEcke90: 275, glasRundung: 7, abzugElementHoehe: 80, abzugGlasHoehe: 350 };
 const fest: PaneelEingabe = { bewegung: "fest", fixBreite: null, fluegel: false, oeffnet: null };
 const fluegel: PaneelEingabe = { bewegung: "links", fixBreite: null, fluegel: true, oeffnet: "innen" };
 const seite = (laenge: number, paneele: PaneelEingabe[], winkelNaechste: number | null) => ({
@@ -14,6 +14,13 @@ describe("Glas bestellt", () => {
   it("ab ,7 aufrunden, sonst abrunden (R1, R2)", () => {
     // R1 795.91 → 796, 635.63 → 635; R2 529.8 → 530, 683.4 → 683, 536.47 → 536, 697.84 → 698, 707.07 → 707
     expect([7959, 6356, 5298, 6834, 6365, 6978, 7071].map((b) => glasBestellt(b, 7))).toEqual([7960, 6350, 5300, 6830, 6360, 6980, 7070]);
+  });
+});
+
+describe("Höhen", () => {
+  it("Element = Höhe − 8, Glas = Element − 35 (R1: 2190/2182/2147, R2 V1: 2246/2238/2203)", () => {
+    expect(anlageHoehen(21900, R)).toEqual({ element: 21820, glas: 21470 });
+    expect(anlageHoehen(22460, R)).toEqual({ element: 22380, glas: 22030 });
   });
 });
 

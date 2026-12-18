@@ -70,7 +70,27 @@ export const COVER_VORGABEN: Ci40Vorgabewert[] = [
     herkunft: "Ci40-Vorgabe 81; bestätigt durch R1 und R2 (alle Glasbreiten)",
     wert: "0.7",
   },
+  {
+    schluessel: "cover.abzug_element_hoehe",
+    bezeichnung: "Elementhöhe = eingegebene Höhe (wie Ci40) minus diesen Wert",
+    bereich: "cover_technik",
+    einheit: "mm",
+    herkunft: "Burak 18.12.2026 (R1: 2190 → 2182, R2 V1: 2246 → 2238)",
+    wert: "8",
+  },
+  {
+    schluessel: "cover.abzug_glas_hoehe",
+    bezeichnung: "Glashöhe = Elementhöhe minus diesen Wert",
+    bereich: "cover_technik",
+    einheit: "mm",
+    herkunft: "Burak 18.12.2026 (R1 und R2: Element − 35, Glas 8 und 10 mm)",
+    wert: "35",
+  },
 ];
+
+/** Schlüssel der Vorgaben für die Höhen: Element = Höhe − Abzug Element, Glas = Element − Abzug Glas. */
+export const ABZUG_ELEMENT_HOEHE = "cover.abzug_element_hoehe";
+export const ABZUG_GLAS_HOEHE = "cover.abzug_glas_hoehe";
 
 /** Schlüssel der Vorgabe «Rundungswert Glas bestellt». */
 export const GLAS_RUNDUNG = "cover.glas_rundung";

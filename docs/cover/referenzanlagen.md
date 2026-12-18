@@ -64,3 +64,5 @@ V1, V2: gerade Front mit 9 Paneelen, Öffnungsflügel links bzw. rechts. Glas 8 
 - Glas bestellt: ganze mm, ab ,7 aufgerundet (cover.glas_rundung); trifft R1 und R2.
 - GRP = Glas + 2.0 bei normalen Paneelen (Glas-XML R2). Am Öffnungsflügel (Schnitt 95°), am Nachbarn (85°) und an der Ecke
   (Gehrung 45°) weicht das GRP ab: Regel offen (Frage 44).
+- Höhen (Burak 18.12.2026): AVOR gibt die Höhe wie im Ci40-Feld «Höhe» ein; Element = Höhe − 8 (cover.abzug_element_hoehe),
+  Glas = Element − 35 (cover.abzug_glas_hoehe). R1: 2190 → 2182 → 2147; R2 V1: 2246 → 2238 → 2203.
