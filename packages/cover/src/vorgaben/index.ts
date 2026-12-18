@@ -203,7 +203,7 @@ export const COVER_VORGABEN: Ci40Vorgabewert[] = [
     bezeichnung: "Öffnungsflügel am Wandende: Drehpunkt (Scharnierverschluss) ab Seitenende, wenn AVOR keinen Drehpunkt eingibt",
     bereich: "cover_technik",
     einheit: "mm",
-    herkunft: "R2 alle 8 Flügel 130 mm (R1 113.5, offene Frage 47)",
+    herkunft: "R2 alle 8 Flügel 130 mm (R1 113.5 von Hand verschoben, Burak 18.12.2026)",
     wert: "130",
   },
   {

@@ -114,14 +114,14 @@ describe("Module bei Schiebepaneelen und am Öffnungsflügel (Burak 18.12.2026, 
     expect(f!.montagelochUnten).toEqual(f!.module);
   });
 
-  it("R1 (Ecke 65°, Flügel rechts, Einheit über die Ecke 10 Paneele): mit Drehpunkt von Hand 111.0 ab Glaskante wie Ci40 6291.5", () => {
+  it("R1 (Ecke 65°, Flügel rechts, Einheit über die Ecke 10 Paneele): Drehpunkt in Ci40 von Hand verschoben (Burak 18.12.), hier ebenso von Hand 111.0 ab Glaskante = 6291.5", () => {
     const a: AnlageEingabe = {
       hoehe: 21900,
       seiten: [seite(12930, rechts(2), 650), seite(64050, [...rechts(7), p("rechts", true, 1110)])],
       ausfuehrung: af,
     };
     const [s, f] = anlageModule(a, regeln, M);
-    // Seitenteil: Ci40 erstes Modul 210 statt 130 am Wandende (offene Frage 47), Rest
+    // Seitenteil: erstes Modul in Ci40 von Hand auf 210 verschoben (Burak 18.12.), Regel 130
     gleich(s!.module.slice(1), [663.21, 1093], "R1 Seitenteil");
     gleich(f!.module, [200, 840.26, 1638.44, 2436.62, 3234.79, 4032.97, 4831.15, 5695.32, 6142.5, 6291.5], "R1 Front");
     gleich(f!.montagelochOben, [240, 800.26, 1598.44, 2396.62, 3194.79, 3992.97, 4791.15, 5735.32, 6102.5, 6331.5], "R1 Front Montageloch");
