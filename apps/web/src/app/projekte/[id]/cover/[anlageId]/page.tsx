@@ -1,4 +1,4 @@
-import { AUSFUEHRUNG_AUSWAHL, AUSFUEHRUNG_SCHALTER, PANEEL_AUSWAHL, PANEEL_MASSE, SEITE_MASSE, SEITE_SCHALTER, SEITE_ZAEHLER, ZUSATZ_LAGEN, type SeiteEingabe, type Zusatzbauteil, aufteilLaenge, eigenschaftText, paneelBreiten, stossKorrektur } from "@sio/cover";
+import { AUSFUEHRUNG_AUSWAHL, AUSFUEHRUNG_SCHALTER, PANEEL_AUSWAHL, PANEEL_MASSE, SEITE_MASSE, SEITE_SCHALTER, SEITE_ZAEHLER, ZUSATZ_LAGEN, type SeiteEingabe, type Zusatzbauteil, eigenschaftText, paneelBreiten, seiteGlasLaenge, stossKorrektur } from "@sio/cover";
 import type { Db } from "@sio/db";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -123,7 +123,7 @@ export default async function Anlage({ params }: { params: Promise<{ id: string;
                     <td className="pr-4">{[s.anordnungUnten && `Anordnung ${texte.get(s.anordnungUnten) ?? "?"}`, s.entwaesserung && `Entwässerung ${texte.get(s.entwaesserung) ?? "?"}`].filter(Boolean).join(", ") || "–"}</td>
                     <td>
                       {(() => {
-                        const b = regeln.ok ? paneelBreiten(aufteilLaenge(s.laenge, s.paneele.length, stossKorrektur(s, regeln.regeln), regeln.regeln.grpUeberstand), s.paneele) : null;
+                        const b = regeln.ok ? paneelBreiten(seiteGlasLaenge(s, i, a.eingabe.seiten.length, regeln.regeln), s.paneele) : null;
                         return s.paneele
                           .map((q, k) => `${BEWEGUNG[q.bewegung]}${b ? ` ${eigenschaftText("mm", b[k]!)}` : ""}${q.fixBreite !== null ? " fix" : ""}${q.fluegel ? ` (Flügel ${q.oeffnet === "aussen" ? "aussen" : "innen"})` : ""}${(() => {
                             const d = [

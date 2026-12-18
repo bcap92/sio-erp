@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { anlageAusJson, leereAusfuehrung, anlageKurztext, anlagePruefen, anlageSkizze, aufteilLaenge, grpLaenge, paneelAnzahlAutomatisch, paneelBreiten, type AnlageEingabe, type PaneelEingabe } from "./index";
+import { anlageAusJson, leereAusfuehrung, anlageKurztext, anlagePruefen, anlageSkizze, aufteilLaenge, grpLaenge, seiteGlasLaenge, paneelAnzahlAutomatisch, paneelBreiten, type AnlageEingabe, type PaneelEingabe } from "./index";
 
 /** Höchstbreite 800 mm (Vorgabe cover.paneel_max_breite, Burak 17.12.2026) */
-const R = { paneelMaxBreite: 8000, korrekturJeStoss: 0, grpUeberstand: 0 };
+const R = { paneelMaxBreite: 8000, korrekturJeStoss: 0, grpUeberstand: 0, luftWandende: 0 };
 const pruefen = (a: AnlageEingabe) => anlagePruefen(a, R);
 
 const fest: PaneelEingabe = { bewegung: "fest", fixBreite: null, fluegel: false, oeffnet: null };
@@ -21,7 +21,7 @@ const u: AnlageEingabe = {
 
 describe("anlagePruefen", () => {
   it("nimmt eine vollständige Anlage an", () => {
-    expect(anlagePruefen(u, { paneelMaxBreite: 20000, korrekturJeStoss: 0, grpUeberstand: 0 })).toEqual([]);
+    expect(anlagePruefen(u, { paneelMaxBreite: 20000, korrekturJeStoss: 0, grpUeberstand: 0, luftWandende: 0 })).toEqual([]);
   });
 
   it("meldet fehlende Werte mit Seite und Paneel", () => {
@@ -158,18 +158,21 @@ describe("Paneelaufteilung", () => {
     expect(aufteilLaenge(10000, 1, 3, 0)).toBe(10000);
     const seite = { laenge: 32009, winkelNaechste: null, wandLinks: null, wandRechts: null, wandabstand: null, korrekturJeStoss: null, aufteilung: "anzahl" as const,
       paneele: Array.from({ length: 4 }, () => ({ bewegung: "fest" as const, fixBreite: null, fluegel: false, oeffnet: null })) };
-    expect(anlagePruefen({ hoehe: 1000, ausfuehrung: leereAusfuehrung(), seiten: [seite] }, { paneelMaxBreite: 8000, korrekturJeStoss: 3, grpUeberstand: 0 })).toEqual([]);
+    expect(anlagePruefen({ hoehe: 1000, ausfuehrung: leereAusfuehrung(), seiten: [seite] }, { paneelMaxBreite: 8000, korrekturJeStoss: 3, grpUeberstand: 0, luftWandende: 0 })).toEqual([]);
     expect(anlagePruefen({ hoehe: 1000, ausfuehrung: leereAusfuehrung(), seiten: [seite] }, R)[0]).toContain("800.3 mm");
   });
 
-  it("Glasbreite gerade Seite: GRP plus Korrektur ergeben die Seitenlänge, bündig an beiden Enden (Burak 17.12.2026)", () => {
-    // R2 V1: Seite 6387 mm, 9 Paneele, Korrektur 8 × 0.3 = 2.4, Überstand GRP 1.0 (Glas-XML: GRP = Glas + 2.0)
-    // -> Glas 707.4; Ci40 gab 707.07 aus und liess an jedem Ende 1.5 mm frei (Summe GRP + 2.4 = 6384)
-    const glas = paneelBreiten(aufteilLaenge(63870, 9, 3, 10), Array.from({ length: 9 }, () => ({ fixBreite: null })))!;
-    expect(glas).toEqual(Array(9).fill(7074));
-    expect(glas.reduce((a, b) => a + grpLaenge(b, 10), 0) + 8 * 3).toBe(63870);
-    const v2 = paneelBreiten(aufteilLaenge(63040, 9, 3, 10), Array.from({ length: 9 }, () => ({ fixBreite: null })))!;
-    expect(v2.reduce((a, b) => a + grpLaenge(b, 10), 0) + 8 * 3).toBe(63040);
+  it("Glasbreite gerade Seite: GRP + Korrektur + 1.5 mm Luft je Wandende = Seitenlänge (Burak 18.12.2026, R2 V1/V2)", () => {
+    // Überstand GRP 1.0 (Glas-XML: GRP = Glas + 2.0), Korrektur 8 × 0.3 = 2.4, Luft 2 × 1.5
+    const regeln = { korrekturJeStoss: 3, grpUeberstand: 10, luftWandende: 15 };
+    const paneele = Array.from({ length: 9 }, () => ({ bewegung: "fest" as const, fixBreite: null, fluegel: false, oeffnet: null }));
+    const v1 = paneelBreiten(seiteGlasLaenge({ laenge: 63870, korrekturJeStoss: null, paneele }, 0, 1, regeln), paneele)!;
+    expect(v1.reduce((a, b) => a + b, 0)).toBe(63636); // Ci40 9 × 707.07 = 6363.63
+    expect(v1.reduce((a, b) => a + grpLaenge(b, 10), 0) + 8 * 3 + 2 * 15).toBe(63870);
+    const v2 = paneelBreiten(seiteGlasLaenge({ laenge: 63040, korrekturJeStoss: null, paneele }, 0, 1, regeln), paneele)!;
+    expect(v2.reduce((a, b) => a + b, 0)).toBe(62806); // Ci40 9 × 697.84 = 6280.56
+    // Ecke: nur das Wandende bekommt Luft
+    expect(seiteGlasLaenge({ laenge: 63870, korrekturJeStoss: null, paneele }, 0, 2, regeln)).toBe(63870 - 24 - 180 - 15);
     // automatische Anzahl rechnet mit Glasbreite: 9 × 800 Glas + 9 × 2 GRP + 8 × 0.3 = 7220.4 mm
     expect(paneelAnzahlAutomatisch(72204, [], 8000, 3, 10)).toBe(9);
     expect(paneelAnzahlAutomatisch(72205, [], 8000, 3, 10)).toBe(10);
@@ -178,7 +181,7 @@ describe("Paneelaufteilung", () => {
   it("Korrektur je Stoss je Seite übersteuerbar (Burak 17.12.2026)", () => {
     const seite = (korrekturJeStoss: number | null) => ({ laenge: 32009, winkelNaechste: null, wandLinks: null, wandRechts: null, wandabstand: null, korrekturJeStoss, aufteilung: "anzahl" as const,
       paneele: Array.from({ length: 4 }, () => ({ bewegung: "fest" as const, fixBreite: null, fluegel: false, oeffnet: null })) });
-    const regeln = { paneelMaxBreite: 8000, korrekturJeStoss: 3, grpUeberstand: 0 };
+    const regeln = { paneelMaxBreite: 8000, korrekturJeStoss: 3, grpUeberstand: 0, luftWandende: 0 };
     expect(anlagePruefen({ hoehe: 1000, ausfuehrung: leereAusfuehrung(), seiten: [seite(null)] }, regeln)).toEqual([]); // Vorgabe 0.3
     expect(anlagePruefen({ hoehe: 1000, ausfuehrung: leereAusfuehrung(), seiten: [seite(0)] }, regeln)[0]).toContain("800.3 mm"); // eigener Wert 0
     expect(anlagePruefen({ hoehe: 1000, ausfuehrung: leereAusfuehrung(), seiten: [seite(-1)] }, regeln)[0]).toContain("Korrektur je Stoss");

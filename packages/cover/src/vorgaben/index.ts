@@ -46,7 +46,18 @@ export const COVER_VORGABEN: Ci40Vorgabewert[] = [
     herkunft: "Burak 17.12.2026 (GRP an den Enden bündig); 1.0 mm aus Glas-XML R2 (GRP = Glas + 2.0)",
     wert: "1.0",
   },
+  {
+    schluessel: "cover.luft_wandende",
+    bezeichnung: "Luft am Ende der Anlage zwischen Laufprofil-Ende und GRP (je Ende, nicht an Ecken)",
+    bereich: "cover_technik",
+    einheit: "mm",
+    herkunft: "Burak 18.12.2026 (wie Ci40; Glas-XML R2 V1/V2)",
+    wert: "1.5",
+  },
 ];
+
+/** Schlüssel der Vorgabe «Luft am Wandende» (je Ende einer Anlage, nicht an Ecken). */
+export const LUFT_WANDENDE = "cover.luft_wandende";
 
 /** Schlüssel der Vorgabe «Überstand GRP» je Ende. */
 export const GRP_UEBERSTAND = "cover.grp_ueberstand";

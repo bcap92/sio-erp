@@ -99,6 +99,8 @@ export interface AnlageRegeln {
   korrekturJeStoss: number;
   /** Überstand GRP über das Glas je Ende in Zehntelmillimetern (Vorgabe cover.grp_ueberstand) */
   grpUeberstand: number;
+  /** Luft je Ende der Anlage (erste Seite links, letzte Seite rechts) in Zehntelmillimetern (Vorgabe cover.luft_wandende) */
+  luftWandende: number;
 }
 
 /**
@@ -124,6 +126,20 @@ export function paneelAnzahlAutomatisch(laenge: number, fixBreiten: number[], ma
  */
 export function aufteilLaenge(laenge: number, anzahlPaneele: number, korrekturJeStoss: number, grpUeberstand: number): number {
   return laenge - Math.max(0, anzahlPaneele - 1) * korrekturJeStoss - anzahlPaneele * 2 * grpUeberstand;
+}
+
+/**
+ * Glaslänge einer Seite zum Aufteilen: an den Enden der Anlage (erste Seite links, letzte Seite rechts) bleibt je
+ * die Luft am Wandende frei (Burak 18.12.2026, wie Ci40). Ecken: noch ohne Abzug (offene Frage 44).
+ */
+export function seiteGlasLaenge(
+  s: Pick<SeiteEingabe, "laenge" | "korrekturJeStoss" | "paneele">,
+  index: number,
+  anzahlSeiten: number,
+  regeln: Pick<AnlageRegeln, "korrekturJeStoss" | "grpUeberstand" | "luftWandende">,
+): number {
+  const enden = (index === 0 ? 1 : 0) + (index === anzahlSeiten - 1 ? 1 : 0);
+  return aufteilLaenge(s.laenge - enden * regeln.luftWandende, s.paneele.length, stossKorrektur(s, regeln), regeln.grpUeberstand);
 }
 
 /** Länge GRP eines Paneels: Glasbreite + 2 × Überstand. */
@@ -262,26 +278,27 @@ export function anlagePruefen(a: AnlageEingabe, regeln: AnlageRegeln): string[] 
         f.push(...zusatzPruefen(p.zusatzbauteile, pn));
       });
       const fixOk = s.paneele.every((p) => p.fixBreite === null || (ganz(p.fixBreite) && p.fixBreite > 0));
-      if (fixOk && korrekturOk && ganz(s.laenge) && s.laenge > 0) aufteilungPruefen(s, n, regeln, f);
+      if (fixOk && korrekturOk && ganz(s.laenge) && s.laenge > 0) aufteilungPruefen(s, i, a.seiten.length, n, regeln, f);
     }
   });
   return f;
 }
 
-function aufteilungPruefen(s: SeiteEingabe, n: string, regeln: AnlageRegeln, f: string[]) {
+function aufteilungPruefen(s: SeiteEingabe, index: number, anzahlSeiten: number, n: string, regeln: AnlageRegeln, f: string[]) {
+  const enden = (index === 0 ? 1 : 0) + (index === anzahlSeiten - 1 ? 1 : 0);
   const fix = s.paneele.filter((p) => p.fixBreite !== null).map((p) => p.fixBreite!);
   if (s.aufteilung !== "automatisch" && s.aufteilung !== "anzahl") {
     f.push(`${n}: Aufteilung ungültig.`);
     return;
   }
   if (s.aufteilung === "automatisch") {
-    const soll = paneelAnzahlAutomatisch(s.laenge, fix, regeln.paneelMaxBreite, stossKorrektur(s, regeln), regeln.grpUeberstand);
+    const soll = paneelAnzahlAutomatisch(s.laenge - enden * regeln.luftWandende, fix, regeln.paneelMaxBreite, stossKorrektur(s, regeln), regeln.grpUeberstand);
     if (s.paneele.length !== soll) {
       f.push(`${n}: bei automatischer Aufteilung gehören ${soll} Paneele dazu, erfasst sind ${s.paneele.length}.`);
       return;
     }
   }
-  const b = paneelBreiten(aufteilLaenge(s.laenge, s.paneele.length, stossKorrektur(s, regeln), regeln.grpUeberstand), s.paneele);
+  const b = paneelBreiten(seiteGlasLaenge(s, index, anzahlSeiten, regeln), s.paneele);
   if (!b) {
     f.push(
       fix.length === s.paneele.length
