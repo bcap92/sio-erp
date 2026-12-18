@@ -57,3 +57,4 @@ export function eigenschaftWertPruefen(w: string): string | null {
   if (/[\r\n]/.test(w)) return "Wert ohne Zeilenumbruch.";
   return null;
 }
+export * from "./verschluss";

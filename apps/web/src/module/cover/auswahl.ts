@@ -1,8 +1,9 @@
-import { anlageAuswahlIds, auswahlKategorie, type AnlageEingabe, type AuswahlKategorie } from "@sio/cover";
+import { anlageAuswahlIds, auswahlKategorie, verschlussBearbeitungenPruefen, type AnlageEingabe, type AuswahlKategorie, type VerschlussBearbeitung } from "@sio/cover";
 import { coverAuswahl, protokoll, type Db } from "@sio/db";
 import { and, asc, eq, inArray, ne } from "drizzle-orm";
 import type { Ausfuehrend, Ergebnis } from "../../lib/typen";
 import { artikelKurz, artikelNachNummer } from "../material/artikel";
+import { bearbeitungsarten } from "./bearbeitungsarten";
 import { darfProduktstammBearbeiten } from "./produktstamm";
 
 /**
@@ -27,6 +28,8 @@ export interface AuswahlEintrag {
   standard: boolean;
   /** nur Entwässerung: Laufprofil unten bekommt seitliche Wasserschlitze */
   wasserschlitze: boolean;
+  /** nur Verschluss: Bohrbilder im Glas am Öffnungsflügel / 2. Flügel (für die Glasbestellung) */
+  bearbeitungen: VerschlussBearbeitung[];
 }
 
 /** Alle Einträge (auch inaktive), nach Kategorie, Reihenfolge und Bezeichnung. */
@@ -44,8 +47,34 @@ export async function auswahlListe(db: Db): Promise<AuswahlEintrag[]> {
       aktiv: e.aktiv,
       standard: e.standard,
       wasserschlitze: e.wasserschlitze,
+      bearbeitungen: (e.bearbeitungen as VerschlussBearbeitung[] | null) ?? [],
     };
   });
+}
+
+/**
+ * Bohrbilder eines Verschlusses speichern (ganze Liste ersetzt). Jede Zeile muss eine vorhandene Bearbeitungsart
+ * mit Ziel Glas nennen (Stamm /cover/bearbeitungsarten); sie gehen in die Glasbestellung.
+ */
+export async function verschlussBearbeitungenSpeichern(db: Db, wer: Ausfuehrend, id: string, roh: unknown): Promise<Ergebnis<{ anzahl: number }>> {
+  if (!darfProduktstammBearbeiten(wer.rollen)) return KEIN_RECHT;
+  if (!UUID.test(id)) return { ok: false, fehler: "Verschluss nicht gefunden." };
+  const [alt] = await db.select().from(coverAuswahl).where(eq(coverAuswahl.id, id));
+  if (!alt || alt.kategorie !== "verschluss") return { ok: false, fehler: "Verschluss nicht gefunden." };
+  const nummern = new Set((await bearbeitungsarten(db)).filter((b) => b.ziel === "glas").map((b) => b.nummer));
+  const p = verschlussBearbeitungenPruefen(roh, nummern);
+  if (!p.ok) return { ok: false, fehler: p.fehler.join(" ") };
+  await db.transaction(async (tx) => {
+    await tx.update(coverAuswahl).set({ bearbeitungen: p.liste, geaendertVon: wer.id, geaendertAm: new Date() }).where(eq(coverAuswahl.id, id));
+    await tx.insert(protokoll).values({
+      benutzerId: wer.id,
+      aktion: "cover_verschluss_bearbeitungen",
+      objektTyp: "cover_auswahl",
+      objektId: id,
+      details: { bezeichnung: alt.bezeichnung, anzahl: p.liste.length },
+    });
+  });
+  return { ok: true, wert: { anzahl: p.liste.length } };
 }
 
 export interface AuswahlEingabe {

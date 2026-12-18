@@ -1,0 +1,134 @@
+[
+ {
+  "ci40Id": 1,
+  "name": "Verschluss Typ h, Bed m Drehknopf 2-seitig",
+  "bearbeitungen": [
+   {
+    "nummer": "116",
+    "x": "griff",
+    "xMass": null,
+    "z": "griff",
+    "zweiterFluegel": false
+   }
+  ]
+ },
+ {
+  "ci40Id": 2,
+  "name": "Verschluss Typ f ARCOS Studio Alu Drückerpaar",
+  "bearbeitungen": [
+   {
+    "nummer": "128",
+    "x": "fest",
+    "xMass": 220,
+    "z": "griff",
+    "zweiterFluegel": true
+   },
+   {
+    "nummer": "129",
+    "x": "fest",
+    "xMass": 600,
+    "z": "griff",
+    "zweiterFluegel": false
+   }
+  ]
+ },
+ {
+  "ci40Id": 6,
+  "name": "Verschluss Typ f ARCOS Studio Alu Drückerpaar",
+  "bearbeitungen": [
+   {
+    "nummer": "128",
+    "x": "fest",
+    "xMass": 220,
+    "z": "griff",
+    "zweiterFluegel": true
+   },
+   {
+    "nummer": "129",
+    "x": "fest",
+    "xMass": 600,
+    "z": "griff",
+    "zweiterFluegel": false
+   }
+  ]
+ },
+ {
+  "ci40Id": 7,
+  "name": "Verschluss Typ d, Bed m Drehknopf 2-seitig",
+  "bearbeitungen": [
+   {
+    "nummer": "116",
+    "x": "griff",
+    "xMass": null,
+    "z": "griff",
+    "zweiterFluegel": false
+   }
+  ]
+ },
+ {
+  "ci40Id": 8,
+  "name": "Verschluss Typ e JuniorOffice, Alu-Drückerpaar",
+  "bearbeitungen": [
+   {
+    "nummer": "115",
+    "x": "fest",
+    "xMass": 570,
+    "z": "griff",
+    "zweiterFluegel": true
+   },
+   {
+    "nummer": "115",
+    "x": "fest",
+    "xMass": 570,
+    "z": "griff",
+    "zweiterFluegel": false
+   }
+  ]
+ },
+ {
+  "ci40Id": 12,
+  "name": "Verschluss Typ g, Bed m Drehknopf 1-seitig",
+  "bearbeitungen": [
+   {
+    "nummer": "116",
+    "x": "griff",
+    "xMass": null,
+    "z": "griff",
+    "zweiterFluegel": false
+   }
+  ]
+ },
+ {
+  "ci40Id": 13,
+  "name": "Verschluss Typ c, Bed m Drehknopf 1-seitig",
+  "bearbeitungen": [
+   {
+    "nummer": "116",
+    "x": "griff",
+    "xMass": null,
+    "z": "griff",
+    "zweiterFluegel": false
+   }
+  ]
+ },
+ {
+  "ci40Id": 14,
+  "name": "Verschluss Typ k JuniorOffice, Alu-Drückerpaar",
+  "bearbeitungen": [
+   {
+    "nummer": "115",
+    "x": "fest",
+    "xMass": 570,
+    "z": "griff",
+    "zweiterFluegel": true
+   },
+   {
+    "nummer": "115",
+    "x": "fest",
+    "xMass": 570,
+    "z": "griff",
+    "zweiterFluegel": false
+   }
+  ]
+ }
+]

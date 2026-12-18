@@ -211,6 +211,13 @@
       "when": 1797604708973,
       "tag": "0029_cover_bearbeitungsart",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1797606747057,
+      "tag": "0030_cover_verschluss_bearbeitungen",
+      "breakpoints": true
     }
   ]
 }
