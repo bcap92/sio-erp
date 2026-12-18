@@ -43,8 +43,8 @@ export const COVER_VORGABEN: Ci40Vorgabewert[] = [
     bezeichnung: "Überstand GRP über das Glas, je Ende (GRP = Glas + 2 × Überstand)",
     bereich: "cover_technik",
     einheit: "mm",
-    herkunft: "Burak 17.12.2026 (GRP an den Enden bündig; wie Ci40-Vorgabe 6)",
-    wert: "1.5",
+    herkunft: "Burak 17.12.2026 (GRP an den Enden bündig); 1.0 mm aus Glas-XML R2 (GRP = Glas + 2.0)",
+    wert: "1.0",
   },
 ];
 

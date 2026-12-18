@@ -163,16 +163,16 @@ describe("Paneelaufteilung", () => {
   });
 
   it("Glasbreite gerade Seite: GRP plus Korrektur ergeben die Seitenlänge, bündig an beiden Enden (Burak 17.12.2026)", () => {
-    // R2 V1: Seite 6387 mm, 9 Paneele, Korrektur 8 × 0.3 = 2.4, Überstand GRP 1.5 -> Glas 706.4 (Ci40 gab 707.07 aus)
-    const glas = paneelBreiten(aufteilLaenge(63870, 9, 3, 15), Array.from({ length: 9 }, () => ({ fixBreite: null })))!;
-    expect(glas).toEqual(Array(9).fill(7064));
-    expect(glas.reduce((a, b) => a + grpLaenge(b, 15), 0) + 8 * 3).toBe(63870);
-    // R2 V2: 6304 mm -> 697.18 (gerundet auf 0.1: erste Paneele 697.2, Rest 697.1)
-    const v2 = paneelBreiten(aufteilLaenge(63040, 9, 3, 15), Array.from({ length: 9 }, () => ({ fixBreite: null })))!;
-    expect(v2.reduce((a, b) => a + grpLaenge(b, 15), 0) + 8 * 3).toBe(63040);
-    // automatische Anzahl rechnet mit Glasbreite: 9 × 800 Glas + 9 × 3 GRP + 8 × 0.3 = 7229.4 mm
-    expect(paneelAnzahlAutomatisch(72294, [], 8000, 3, 15)).toBe(9);
-    expect(paneelAnzahlAutomatisch(72295, [], 8000, 3, 15)).toBe(10);
+    // R2 V1: Seite 6387 mm, 9 Paneele, Korrektur 8 × 0.3 = 2.4, Überstand GRP 1.0 (Glas-XML: GRP = Glas + 2.0)
+    // -> Glas 707.4; Ci40 gab 707.07 aus und liess an jedem Ende 1.5 mm frei (Summe GRP + 2.4 = 6384)
+    const glas = paneelBreiten(aufteilLaenge(63870, 9, 3, 10), Array.from({ length: 9 }, () => ({ fixBreite: null })))!;
+    expect(glas).toEqual(Array(9).fill(7074));
+    expect(glas.reduce((a, b) => a + grpLaenge(b, 10), 0) + 8 * 3).toBe(63870);
+    const v2 = paneelBreiten(aufteilLaenge(63040, 9, 3, 10), Array.from({ length: 9 }, () => ({ fixBreite: null })))!;
+    expect(v2.reduce((a, b) => a + grpLaenge(b, 10), 0) + 8 * 3).toBe(63040);
+    // automatische Anzahl rechnet mit Glasbreite: 9 × 800 Glas + 9 × 2 GRP + 8 × 0.3 = 7220.4 mm
+    expect(paneelAnzahlAutomatisch(72204, [], 8000, 3, 10)).toBe(9);
+    expect(paneelAnzahlAutomatisch(72205, [], 8000, 3, 10)).toBe(10);
   });
 
   it("Korrektur je Stoss je Seite übersteuerbar (Burak 17.12.2026)", () => {
