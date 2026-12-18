@@ -1,0 +1,1 @@
+ALTER TABLE "cover_auswahl" ADD COLUMN "bearbeitungen" jsonb DEFAULT '[]'::jsonb NOT NULL;

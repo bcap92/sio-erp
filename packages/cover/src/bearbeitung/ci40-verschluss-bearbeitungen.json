@@ -1,0 +1,1037 @@
+[
+ {
+  "ci40Id": 1,
+  "name": "Verschluss Typ h, Bed m Drehknopf 2-seitig",
+  "bearbeitungen": [
+   {
+    "nummer": "116",
+    "x": "griff",
+    "xMass": null,
+    "z": "griff",
+    "zweiterFluegel": false,
+    "lage": "oben",
+    "nurLpUnten": null
+   },
+   {
+    "nummer": "2",
+    "x": "ausschnitt",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": "aufgesetzt"
+   },
+   {
+    "nummer": "4",
+    "x": "ausschnitt",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "oben",
+    "nurLpUnten": null
+   },
+   {
+    "nummer": "8",
+    "x": "ausschnitt",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": "versenkt"
+   },
+   {
+    "nummer": "4",
+    "x": "ausschnitt2",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "oben",
+    "nurLpUnten": null
+   },
+   {
+    "nummer": "8",
+    "x": "ausschnitt2",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": "versenkt"
+   },
+   {
+    "nummer": "2",
+    "x": "ausschnitt2",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": "aufgesetzt"
+   }
+  ]
+ },
+ {
+  "ci40Id": 2,
+  "name": "Verschluss Typ f ARCOS Studio Alu Drückerpaar",
+  "bearbeitungen": [
+   {
+    "nummer": "128",
+    "x": "fest",
+    "xMass": 220,
+    "z": "griff",
+    "zweiterFluegel": true,
+    "lage": "unten",
+    "nurLpUnten": null
+   },
+   {
+    "nummer": "2",
+    "x": "ausschnitt",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": "aufgesetzt"
+   },
+   {
+    "nummer": "4",
+    "x": "ausschnitt",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "oben",
+    "nurLpUnten": null
+   },
+   {
+    "nummer": "8",
+    "x": "ausschnitt",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": "versenkt"
+   },
+   {
+    "nummer": "4",
+    "x": "ausschnitt2",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "oben",
+    "nurLpUnten": null
+   },
+   {
+    "nummer": "8",
+    "x": "ausschnitt2",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": "versenkt"
+   },
+   {
+    "nummer": "2",
+    "x": "ausschnitt2",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": "aufgesetzt"
+   },
+   {
+    "nummer": "129",
+    "x": "fest",
+    "xMass": 600,
+    "z": "griff",
+    "zweiterFluegel": false,
+    "lage": "oben",
+    "nurLpUnten": null
+   }
+  ]
+ },
+ {
+  "ci40Id": 3,
+  "name": "Verschluss Typ a, Bed m INOX-Seil",
+  "bearbeitungen": [
+   {
+    "nummer": "2",
+    "x": "ausschnitt",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": "aufgesetzt"
+   },
+   {
+    "nummer": "8",
+    "x": "ausschnitt",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": "versenkt"
+   },
+   {
+    "nummer": "8",
+    "x": "ausschnitt2",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": "versenkt"
+   },
+   {
+    "nummer": "2",
+    "x": "ausschnitt2",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": "aufgesetzt"
+   },
+   {
+    "nummer": "4",
+    "x": "ausschnitt",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "oben",
+    "nurLpUnten": null
+   },
+   {
+    "nummer": "4",
+    "x": "ausschnitt2",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "oben",
+    "nurLpUnten": null
+   }
+  ]
+ },
+ {
+  "ci40Id": 4,
+  "name": "Verschluss Typ b, Bed m INOX Seil",
+  "bearbeitungen": [
+   {
+    "nummer": "1",
+    "x": "ausschnitt",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": "aufgesetzt"
+   },
+   {
+    "nummer": "3",
+    "x": "ausschnitt",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "oben",
+    "nurLpUnten": null
+   },
+   {
+    "nummer": "8",
+    "x": "ausschnitt",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": "versenkt"
+   },
+   {
+    "nummer": "1",
+    "x": "ausschnitt2",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": "aufgesetzt"
+   },
+   {
+    "nummer": "8",
+    "x": "ausschnitt2",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": "versenkt"
+   },
+   {
+    "nummer": "3",
+    "x": "ausschnitt2",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "oben",
+    "nurLpUnten": null
+   }
+  ]
+ },
+ {
+  "ci40Id": 5,
+  "name": "Verschluss Typ m, CNS-Verschl unten m Druckfeder",
+  "bearbeitungen": [
+   {
+    "nummer": "141",
+    "x": "griff",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": null
+   },
+   {
+    "nummer": "2",
+    "x": "ausschnitt",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": "aufgesetzt"
+   },
+   {
+    "nummer": "4",
+    "x": "ausschnitt",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "oben",
+    "nurLpUnten": null
+   },
+   {
+    "nummer": "8",
+    "x": "ausschnitt",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": "versenkt"
+   },
+   {
+    "nummer": "4",
+    "x": "ausschnitt2",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "oben",
+    "nurLpUnten": null
+   },
+   {
+    "nummer": "8",
+    "x": "ausschnitt2",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": "versenkt"
+   },
+   {
+    "nummer": "2",
+    "x": "ausschnitt2",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": "aufgesetzt"
+   }
+  ]
+ },
+ {
+  "ci40Id": 6,
+  "name": "Verschluss Typ f ARCOS Studio Alu Drückerpaar",
+  "bearbeitungen": [
+   {
+    "nummer": "128",
+    "x": "fest",
+    "xMass": 220,
+    "z": "griff",
+    "zweiterFluegel": true,
+    "lage": "unten",
+    "nurLpUnten": null
+   },
+   {
+    "nummer": "1",
+    "x": "ausschnitt",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": "aufgesetzt"
+   },
+   {
+    "nummer": "3",
+    "x": "ausschnitt",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "oben",
+    "nurLpUnten": null
+   },
+   {
+    "nummer": "8",
+    "x": "ausschnitt",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": "versenkt"
+   },
+   {
+    "nummer": "1",
+    "x": "ausschnitt2",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": "aufgesetzt"
+   },
+   {
+    "nummer": "8",
+    "x": "ausschnitt2",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": "versenkt"
+   },
+   {
+    "nummer": "3",
+    "x": "ausschnitt2",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "oben",
+    "nurLpUnten": null
+   },
+   {
+    "nummer": "129",
+    "x": "fest",
+    "xMass": 600,
+    "z": "griff",
+    "zweiterFluegel": false,
+    "lage": "oben",
+    "nurLpUnten": null
+   }
+  ]
+ },
+ {
+  "ci40Id": 7,
+  "name": "Verschluss Typ d, Bed m Drehknopf 2-seitig",
+  "bearbeitungen": [
+   {
+    "nummer": "116",
+    "x": "griff",
+    "xMass": null,
+    "z": "griff",
+    "zweiterFluegel": false,
+    "lage": "oben",
+    "nurLpUnten": null
+   },
+   {
+    "nummer": "1",
+    "x": "ausschnitt",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": "aufgesetzt"
+   },
+   {
+    "nummer": "3",
+    "x": "ausschnitt",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "oben",
+    "nurLpUnten": null
+   },
+   {
+    "nummer": "8",
+    "x": "ausschnitt",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": "versenkt"
+   },
+   {
+    "nummer": "1",
+    "x": "ausschnitt2",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": "aufgesetzt"
+   },
+   {
+    "nummer": "8",
+    "x": "ausschnitt2",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": "versenkt"
+   },
+   {
+    "nummer": "3",
+    "x": "ausschnitt2",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "oben",
+    "nurLpUnten": null
+   }
+  ]
+ },
+ {
+  "ci40Id": 8,
+  "name": "Verschluss Typ e JuniorOffice, Alu-Drückerpaar",
+  "bearbeitungen": [
+   {
+    "nummer": "115",
+    "x": "fest",
+    "xMass": 570,
+    "z": "griff",
+    "zweiterFluegel": true,
+    "lage": "unten",
+    "nurLpUnten": null
+   },
+   {
+    "nummer": "1",
+    "x": "ausschnitt",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": "aufgesetzt"
+   },
+   {
+    "nummer": "3",
+    "x": "ausschnitt",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "oben",
+    "nurLpUnten": null
+   },
+   {
+    "nummer": "8",
+    "x": "ausschnitt",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": "versenkt"
+   },
+   {
+    "nummer": "1",
+    "x": "ausschnitt2",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": "aufgesetzt"
+   },
+   {
+    "nummer": "8",
+    "x": "ausschnitt2",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": "versenkt"
+   },
+   {
+    "nummer": "3",
+    "x": "ausschnitt2",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "oben",
+    "nurLpUnten": null
+   },
+   {
+    "nummer": "115",
+    "x": "fest",
+    "xMass": 570,
+    "z": "griff",
+    "zweiterFluegel": false,
+    "lage": "oben",
+    "nurLpUnten": null
+   }
+  ]
+ },
+ {
+  "ci40Id": 10,
+  "name": "Verschluss Typ l, CNS-Verschl unten m Druckfeder",
+  "bearbeitungen": [
+   {
+    "nummer": "141",
+    "x": "griff",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": null
+   },
+   {
+    "nummer": "1",
+    "x": "ausschnitt",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": "aufgesetzt"
+   },
+   {
+    "nummer": "3",
+    "x": "ausschnitt",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "oben",
+    "nurLpUnten": null
+   },
+   {
+    "nummer": "8",
+    "x": "ausschnitt",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": "versenkt"
+   },
+   {
+    "nummer": "1",
+    "x": "ausschnitt2",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": "aufgesetzt"
+   },
+   {
+    "nummer": "8",
+    "x": "ausschnitt2",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": "versenkt"
+   },
+   {
+    "nummer": "3",
+    "x": "ausschnitt2",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "oben",
+    "nurLpUnten": null
+   }
+  ]
+ },
+ {
+  "ci40Id": 11,
+  "name": "Verschluss Typ i, oben m Schnur, unten m Riegel",
+  "bearbeitungen": [
+   {
+    "nummer": "1",
+    "x": "ausschnitt",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": "aufgesetzt"
+   },
+   {
+    "nummer": "3",
+    "x": "ausschnitt",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "oben",
+    "nurLpUnten": null
+   },
+   {
+    "nummer": "8",
+    "x": "ausschnitt",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": "versenkt"
+   },
+   {
+    "nummer": "1",
+    "x": "ausschnitt2",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": "aufgesetzt"
+   },
+   {
+    "nummer": "8",
+    "x": "ausschnitt2",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": "versenkt"
+   },
+   {
+    "nummer": "3",
+    "x": "ausschnitt2",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "oben",
+    "nurLpUnten": null
+   }
+  ]
+ },
+ {
+  "ci40Id": 12,
+  "name": "Verschluss Typ g, Bed m Drehknopf 1-seitig",
+  "bearbeitungen": [
+   {
+    "nummer": "116",
+    "x": "griff",
+    "xMass": null,
+    "z": "griff",
+    "zweiterFluegel": false,
+    "lage": "oben",
+    "nurLpUnten": null
+   },
+   {
+    "nummer": "2",
+    "x": "ausschnitt",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": "aufgesetzt"
+   },
+   {
+    "nummer": "4",
+    "x": "ausschnitt",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "oben",
+    "nurLpUnten": null
+   },
+   {
+    "nummer": "8",
+    "x": "ausschnitt",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": "versenkt"
+   },
+   {
+    "nummer": "4",
+    "x": "ausschnitt2",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "oben",
+    "nurLpUnten": null
+   },
+   {
+    "nummer": "8",
+    "x": "ausschnitt2",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": "versenkt"
+   },
+   {
+    "nummer": "2",
+    "x": "ausschnitt2",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": "aufgesetzt"
+   }
+  ]
+ },
+ {
+  "ci40Id": 13,
+  "name": "Verschluss Typ c, Bed m Drehknopf 1-seitig",
+  "bearbeitungen": [
+   {
+    "nummer": "116",
+    "x": "griff",
+    "xMass": null,
+    "z": "griff",
+    "zweiterFluegel": false,
+    "lage": "oben",
+    "nurLpUnten": null
+   },
+   {
+    "nummer": "1",
+    "x": "ausschnitt",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": "aufgesetzt"
+   },
+   {
+    "nummer": "3",
+    "x": "ausschnitt",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "oben",
+    "nurLpUnten": null
+   },
+   {
+    "nummer": "8",
+    "x": "ausschnitt",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": "versenkt"
+   },
+   {
+    "nummer": "1",
+    "x": "ausschnitt2",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": "aufgesetzt"
+   },
+   {
+    "nummer": "8",
+    "x": "ausschnitt2",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": "versenkt"
+   },
+   {
+    "nummer": "3",
+    "x": "ausschnitt2",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "oben",
+    "nurLpUnten": null
+   }
+  ]
+ },
+ {
+  "ci40Id": 14,
+  "name": "Verschluss Typ k JuniorOffice, Alu-Drückerpaar",
+  "bearbeitungen": [
+   {
+    "nummer": "115",
+    "x": "fest",
+    "xMass": 570,
+    "z": "griff",
+    "zweiterFluegel": true,
+    "lage": "unten",
+    "nurLpUnten": null
+   },
+   {
+    "nummer": "2",
+    "x": "ausschnitt",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": "aufgesetzt"
+   },
+   {
+    "nummer": "4",
+    "x": "ausschnitt",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "oben",
+    "nurLpUnten": null
+   },
+   {
+    "nummer": "8",
+    "x": "ausschnitt",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": "versenkt"
+   },
+   {
+    "nummer": "4",
+    "x": "ausschnitt2",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "oben",
+    "nurLpUnten": null
+   },
+   {
+    "nummer": "8",
+    "x": "ausschnitt2",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": "versenkt"
+   },
+   {
+    "nummer": "2",
+    "x": "ausschnitt2",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": "aufgesetzt"
+   },
+   {
+    "nummer": "115",
+    "x": "fest",
+    "xMass": 570,
+    "z": "griff",
+    "zweiterFluegel": false,
+    "lage": "oben",
+    "nurLpUnten": null
+   }
+  ]
+ },
+ {
+  "ci40Id": 15,
+  "name": "Verschluss Typ c für Verschluss f",
+  "bearbeitungen": [
+   {
+    "nummer": "2",
+    "x": "ausschnitt",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": "aufgesetzt"
+   },
+   {
+    "nummer": "4",
+    "x": "ausschnitt",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "oben",
+    "nurLpUnten": null
+   },
+   {
+    "nummer": "8",
+    "x": "ausschnitt",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": "versenkt"
+   },
+   {
+    "nummer": "4",
+    "x": "ausschnitt2",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "oben",
+    "nurLpUnten": null
+   },
+   {
+    "nummer": "8",
+    "x": "ausschnitt2",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": "versenkt"
+   },
+   {
+    "nummer": "2",
+    "x": "ausschnitt2",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": "aufgesetzt"
+   }
+  ]
+ },
+ {
+  "ci40Id": 16,
+  "name": "Verschluss Typ l, CNS-Verschl unten m Druckfeder",
+  "bearbeitungen": [
+   {
+    "nummer": "146",
+    "x": "griff",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": null
+   },
+   {
+    "nummer": "2",
+    "x": "ausschnitt",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": "aufgesetzt"
+   },
+   {
+    "nummer": "4",
+    "x": "ausschnitt",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "oben",
+    "nurLpUnten": null
+   },
+   {
+    "nummer": "8",
+    "x": "ausschnitt",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": "versenkt"
+   },
+   {
+    "nummer": "4",
+    "x": "ausschnitt2",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "oben",
+    "nurLpUnten": null
+   },
+   {
+    "nummer": "8",
+    "x": "ausschnitt2",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": "versenkt"
+   },
+   {
+    "nummer": "2",
+    "x": "ausschnitt2",
+    "xMass": null,
+    "z": "null",
+    "zweiterFluegel": false,
+    "lage": "unten",
+    "nurLpUnten": "aufgesetzt"
+   }
+  ]
+ }
+]

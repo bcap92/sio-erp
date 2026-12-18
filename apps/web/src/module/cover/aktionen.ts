@@ -7,7 +7,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { aktuelleSitzung } from "@/lib/sitzung";
 import { anlageLoeschen, anlageSpeichern } from "./anlage";
-import { auswahlSpeichern } from "./auswahl";
+import { auswahlSpeichern, verschlussBearbeitungenSpeichern } from "./auswahl";
 import { bearbeitungsartSpeichern, ci40BearbeitungsartenUebernehmen } from "./bearbeitungsarten";
 import { ci40TeileUebernehmen, coverTeilSetzen, systemSpeichern } from "./produktstamm";
 
@@ -146,6 +146,24 @@ export async function auswahlSichern(v: CoverStatus, form: FormData): Promise<Co
   return { meldung: id ? "Gespeichert." : "Hinzugefügt.", versuch };
 }
 
+/** Bearbeitungen eines Verschlusses speichern (Liste als JSON im Feld «liste»). */
+export async function verschlussBearbeitungenSichern(v: CoverStatus, form: FormData): Promise<CoverStatus> {
+  const w = await wer();
+  if (!w) return { fehler: "Nicht angemeldet." };
+  const versuch = (v.versuch ?? 0) + 1;
+  let roh: unknown;
+  try {
+    roh = JSON.parse(text(form, "liste"));
+  } catch {
+    return { fehler: "Liste ungültig.", versuch };
+  }
+  const id = text(form, "id");
+  const r = await verschlussBearbeitungenSpeichern(db as unknown as Db, w, id, roh);
+  revalidatePath("/cover/auswahl");
+  revalidatePath(`/cover/auswahl/verschluss/${id}`);
+  if (!r.ok) return { fehler: r.fehler, versuch };
+  return { meldung: `Gespeichert (${r.wert.anzahl} Bearbeitungen).`, versuch };
+}
 
 /** Bearbeitungsarten aus Ci40 übernehmen (vorhandene bleiben). */
 export async function ci40BearbeitungsartenEinspielen(v: CoverStatus): Promise<CoverStatus> {

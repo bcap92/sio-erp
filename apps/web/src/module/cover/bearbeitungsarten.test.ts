@@ -1,7 +1,8 @@
-import { CI40_BEARBEITUNGSARTEN } from "@sio/cover";
-import { user, type Db } from "@sio/db";
+import { CI40_BEARBEITUNGSARTEN, CI40_VERSCHLUSS_VORLAGEN } from "@sio/cover";
+import { coverAuswahl, user, type Db } from "@sio/db";
 import { testDatenbank } from "@sio/db/test";
 import { beforeEach, describe, expect, it } from "vitest";
+import { auswahlListe, verschlussBearbeitungenSpeichern } from "./auswahl";
 import { bearbeitungsartSpeichern, bearbeitungsarten, ci40BearbeitungsartenUebernehmen } from "./bearbeitungsarten";
 
 function ok<T>(e: { ok: true; wert: T } | { ok: false; fehler: string }): T {
@@ -39,5 +40,30 @@ describe("COVER-Bearbeitungsarten", () => {
     const neu = (await bearbeitungsarten(db)).find((x) => x.nummer === "14")!;
     expect(neu.aktiv).toBe(false);
     expect(neu.eigenschaften.find((e) => e.code === "distanceBetween")?.wert).toBe("750");
+  });
+});
+
+describe("Bearbeitungen je Verschluss", () => {
+  let db: Db;
+  const avor = { id: "avor", rollen: ["auftragsabwicklung"] as const };
+  const ws = { id: "ws", rollen: ["werkstatt"] as const };
+
+  beforeEach(async () => {
+    db = await testDatenbank();
+    for (const id of ["avor", "ws"]) await db.insert(user).values({ id, name: `Person ${id}`, email: `${id}@beispiel.ch` });
+  });
+
+  it("Ci40-Vorlage speichern, nur mit Materialrecht, nur Verschluss, Nummern aus dem Stamm", async () => {
+    const [v] = await db.insert(coverAuswahl).values({ kategorie: "verschluss", bezeichnung: "Drehgriff" }).returning();
+    const [o] = await db.insert(coverAuswahl).values({ kategorie: "oberflaeche", bezeichnung: "RAL 9016" }).returning();
+    const arcos = CI40_VERSCHLUSS_VORLAGEN.find((x) => x.ci40Id === 2)!.bearbeitungen;
+    expect(await verschlussBearbeitungenSpeichern(db, avor, v!.id, arcos)).toMatchObject({ ok: false, fehler: expect.stringMatching(/gibt es nicht/) });
+    ok(await ci40BearbeitungsartenUebernehmen(db, avor));
+    expect((await verschlussBearbeitungenSpeichern(db, ws, v!.id, arcos)).ok).toBe(false);
+    expect((await verschlussBearbeitungenSpeichern(db, avor, o!.id, arcos)).ok).toBe(false);
+    expect(ok(await verschlussBearbeitungenSpeichern(db, avor, v!.id, arcos))).toEqual({ anzahl: arcos.length });
+    const e = (await auswahlListe(db)).find((x) => x.id === v!.id)!;
+    expect(e.bearbeitungen).toEqual(arcos);
+    expect((await auswahlListe(db)).find((x) => x.id === o!.id)!.bearbeitungen).toEqual([]);
   });
 });
