@@ -28,7 +28,7 @@ export interface AuswahlEintrag {
   standard: boolean;
   /** nur Entwässerung: Laufprofil unten bekommt seitliche Wasserschlitze */
   wasserschlitze: boolean;
-  /** nur Verschluss: Bearbeitungen am Öffnungsflügel / 2. Flügel */
+  /** nur Verschluss: Bohrbilder im Glas am Öffnungsflügel / 2. Flügel (für die Glasbestellung) */
   bearbeitungen: VerschlussBearbeitung[];
 }
 
@@ -53,15 +53,15 @@ export async function auswahlListe(db: Db): Promise<AuswahlEintrag[]> {
 }
 
 /**
- * Bearbeitungen eines Verschlusses speichern (ganze Liste ersetzt). Jede Zeile muss eine vorhandene Bearbeitungsart
- * nennen (Stamm /cover/bearbeitungsarten).
+ * Bohrbilder eines Verschlusses speichern (ganze Liste ersetzt). Jede Zeile muss eine vorhandene Bearbeitungsart
+ * mit Ziel Glas nennen (Stamm /cover/bearbeitungsarten); sie gehen in die Glasbestellung.
  */
 export async function verschlussBearbeitungenSpeichern(db: Db, wer: Ausfuehrend, id: string, roh: unknown): Promise<Ergebnis<{ anzahl: number }>> {
   if (!darfProduktstammBearbeiten(wer.rollen)) return KEIN_RECHT;
   if (!UUID.test(id)) return { ok: false, fehler: "Verschluss nicht gefunden." };
   const [alt] = await db.select().from(coverAuswahl).where(eq(coverAuswahl.id, id));
   if (!alt || alt.kategorie !== "verschluss") return { ok: false, fehler: "Verschluss nicht gefunden." };
-  const nummern = new Set((await bearbeitungsarten(db)).map((b) => b.nummer));
+  const nummern = new Set((await bearbeitungsarten(db)).filter((b) => b.ziel === "glas").map((b) => b.nummer));
   const p = verschlussBearbeitungenPruefen(roh, nummern);
   if (!p.ok) return { ok: false, fehler: p.fehler.join(" ") };
   await db.transaction(async (tx) => {

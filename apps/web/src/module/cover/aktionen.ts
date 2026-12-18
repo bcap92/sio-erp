@@ -162,7 +162,7 @@ export async function verschlussBearbeitungenSichern(v: CoverStatus, form: FormD
   revalidatePath("/cover/auswahl");
   revalidatePath(`/cover/auswahl/verschluss/${id}`);
   if (!r.ok) return { fehler: r.fehler, versuch };
-  return { meldung: `Gespeichert (${r.wert.anzahl} Bearbeitungen).`, versuch };
+  return { meldung: `Gespeichert (${r.wert.anzahl} Bohrbilder).`, versuch };
 }
 
 /** Bearbeitungsarten aus Ci40 übernehmen (vorhandene bleiben). */

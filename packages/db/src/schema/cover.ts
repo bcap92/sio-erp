@@ -115,7 +115,7 @@ export const coverAuswahl = pgTable(
     standard: boolean("standard").notNull().default(false),
     /** nur Entwässerung: Laufprofil unten bekommt seitliche Wasserschlitze (Bearbeitung C4) */
     wasserschlitze: boolean("wasserschlitze").notNull().default(false),
-    /** nur Verschluss: Bearbeitungen am Öffnungsflügel / 2. Flügel (VerschlussBearbeitung[], C4) */
+    /** nur Verschluss: Bohrbilder im Glas am Öffnungsflügel / 2. Flügel (VerschlussBearbeitung[], für die Glasbestellung) */
     bearbeitungen: jsonb("bearbeitungen").notNull().default([]),
     geaendertVon: text("geaendert_von").references(() => user.id, { onDelete: "set null" }),
     geaendertAm: timestamp("geaendert_am", { withTimezone: true }).notNull().defaultNow(),

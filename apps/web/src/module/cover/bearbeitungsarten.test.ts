@@ -53,14 +53,15 @@ describe("Bearbeitungen je Verschluss", () => {
     for (const id of ["avor", "ws"]) await db.insert(user).values({ id, name: `Person ${id}`, email: `${id}@beispiel.ch` });
   });
 
-  it("Ci40-Vorlage speichern, nur mit Materialrecht, nur Verschluss, Nummern aus dem Stamm", async () => {
+  it("Ci40-Vorlage speichern, nur mit Materialrecht, nur Verschluss, nur Bearbeitungsarten am Glas", async () => {
     const [v] = await db.insert(coverAuswahl).values({ kategorie: "verschluss", bezeichnung: "Drehgriff" }).returning();
     const [o] = await db.insert(coverAuswahl).values({ kategorie: "oberflaeche", bezeichnung: "RAL 9016" }).returning();
     const arcos = CI40_VERSCHLUSS_VORLAGEN.find((x) => x.ci40Id === 2)!.bearbeitungen;
-    expect(await verschlussBearbeitungenSpeichern(db, avor, v!.id, arcos)).toMatchObject({ ok: false, fehler: expect.stringMatching(/gibt es nicht/) });
+    expect(await verschlussBearbeitungenSpeichern(db, avor, v!.id, arcos)).toMatchObject({ ok: false, fehler: expect.stringMatching(/keine Bearbeitungsart am Glas/) });
     ok(await ci40BearbeitungsartenUebernehmen(db, avor));
     expect((await verschlussBearbeitungenSpeichern(db, ws, v!.id, arcos)).ok).toBe(false);
     expect((await verschlussBearbeitungenSpeichern(db, avor, o!.id, arcos)).ok).toBe(false);
+    expect((await verschlussBearbeitungenSpeichern(db, avor, v!.id, [{ nummer: "3", x: "griff", z: "griff" }])).ok).toBe(false);
     expect(ok(await verschlussBearbeitungenSpeichern(db, avor, v!.id, arcos))).toEqual({ anzahl: arcos.length });
     const e = (await auswahlListe(db)).find((x) => x.id === v!.id)!;
     expect(e.bearbeitungen).toEqual(arcos);

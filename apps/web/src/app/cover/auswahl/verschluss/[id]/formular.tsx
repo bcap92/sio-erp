@@ -1,12 +1,12 @@
 "use client";
 
-import { LP_UNTEN_TEXT, VERSCHLUSS_X_TEXT, VERSCHLUSS_Z_TEXT, type VerschlussBearbeitung, type VerschlussX, type VerschlussZ } from "@sio/cover";
+import { VERSCHLUSS_X_TEXT, VERSCHLUSS_Z_TEXT, type VerschlussBearbeitung, type VerschlussX, type VerschlussZ } from "@sio/cover";
 import { useActionState, useState } from "react";
 import { Status } from "@/components/status";
 import { verschlussBearbeitungenSichern, type CoverStatus } from "@/module/cover/aktionen";
 
 const leer: CoverStatus = {};
-const neueZeile = (nummer: string): VerschlussBearbeitung => ({ nummer, x: "ausschnitt", xMass: null, z: "null", zweiterFluegel: false, lage: "oben", nurLpUnten: null });
+const neueZeile = (nummer: string): VerschlussBearbeitung => ({ nummer, x: "griff", xMass: null, z: "griff", zweiterFluegel: false });
 
 /** Liste der Bearbeitungen eines Verschlusses bearbeiten (wird als Ganzes gespeichert). */
 export function VerschlussBearbeitungen({
@@ -18,7 +18,7 @@ export function VerschlussBearbeitungen({
 }: {
   id: string;
   liste: VerschlussBearbeitung[];
-  arten: { nummer: string; name: string; aktiv: boolean; glas: boolean }[];
+  arten: { nummer: string; name: string; aktiv: boolean }[];
   vorlagen: { id: number; name: string; bearbeitungen: VerschlussBearbeitung[] }[];
   bearbeiten: boolean;
 }) {
@@ -28,14 +28,13 @@ export function VerschlussBearbeitungen({
   // neue Schlüssel nach Übernehmen/Entfernen, damit das Massfeld den neuen Wert zeigt
   const [stand, setStand] = useState(0);
   const name = new Map(arten.map((a) => [a.nummer, a.name]));
-  const amGlas = new Set(arten.filter((a) => a.glas).map((a) => a.nummer));
   const setze = (i: number, t: Partial<VerschlussBearbeitung>) => setZeilen(zeilen.map((z, k) => (k === i ? { ...z, ...t } : z)));
   if (!bearbeiten)
     return (
       <ul className="text-sm" data-verschluss-liste>
         {zeilen.length === 0 && <li className="text-neutral-500">Keine Bearbeitungen.</li>}
         {zeilen.map((z, i) => (
-          <li key={i}>{`${z.nummer} ${name.get(z.nummer) ?? "?"} · ${amGlas.has(z.nummer) ? "Glas (Glasbestellung)" : `Laufprofil ${z.lage}`} · X ${z.x === "fest" ? `${(z.xMass ?? 0) / 10} mm` : VERSCHLUSS_X_TEXT[z.x]} · Z ${VERSCHLUSS_Z_TEXT[z.z]}${z.zweiterFluegel ? " · 2. Flügel" : ""}${z.nurLpUnten ? ` · ${LP_UNTEN_TEXT[z.nurLpUnten]}` : ""}`}</li>
+          <li key={i}>{`${z.nummer} ${name.get(z.nummer) ?? "?"} · X ${z.x === "fest" ? `${(z.xMass ?? 0) / 10} mm` : VERSCHLUSS_X_TEXT[z.x]} · Z ${VERSCHLUSS_Z_TEXT[z.z]}${z.zweiterFluegel ? " · 2. Flügel" : ""}`}</li>
         ))}
       </ul>
     );
@@ -67,14 +66,11 @@ export function VerschlussBearbeitungen({
       <table className="w-full text-sm">
         <thead>
           <tr className="text-left">
-            <th>Bearbeitung</th>
-            <th>Wo</th>
-            <th>Profil</th>
+            <th>Bohrbild</th>
             <th>Lage X</th>
             <th>Mass (mm)</th>
             <th>Lage Z</th>
             <th>2. Flügel</th>
-            <th>Bedingung</th>
             <th />
           </tr>
         </thead>
@@ -82,18 +78,11 @@ export function VerschlussBearbeitungen({
           {zeilen.map((z, i) => (
             <tr key={`${stand}-${i}`} data-zeile={i}>
               <td>
-                <select aria-label="Bearbeitung" value={z.nummer} onChange={(e) => setze(i, { nummer: e.target.value })} className="w-64">
+                <select aria-label="Bohrbild" value={z.nummer} onChange={(e) => setze(i, { nummer: e.target.value })} className="w-64">
                   {!name.has(z.nummer) && <option value={z.nummer}>{`${z.nummer} (fehlt im Stamm)`}</option>}
                   {arten.map((a) => (
                     <option key={a.nummer} value={a.nummer}>{`${a.nummer} ${a.name}${a.aktiv ? "" : " (inaktiv)"}`}</option>
                   ))}
-                </select>
-              </td>
-              <td className="text-xs" data-wo>{amGlas.has(z.nummer) ? "Glas (Glasbestellung)" : "Laufprofil (Job)"}</td>
-              <td>
-                <select aria-label="Profil" value={z.lage} onChange={(e) => setze(i, { lage: e.target.value as "oben" | "unten" })}>
-                  <option value="oben">oben</option>
-                  <option value="unten">unten</option>
                 </select>
               </td>
               <td>
@@ -126,13 +115,6 @@ export function VerschlussBearbeitungen({
               </td>
               <td>
                 <input type="checkbox" aria-label="2. Flügel" checked={z.zweiterFluegel} onChange={(e) => setze(i, { zweiterFluegel: e.target.checked })} />
-              </td>
-              <td>
-                <select aria-label="Bedingung" value={z.nurLpUnten ?? ""} onChange={(e) => setze(i, { nurLpUnten: (e.target.value || null) as VerschlussBearbeitung["nurLpUnten"] })}>
-                  <option value="">immer</option>
-                  <option value="aufgesetzt">{LP_UNTEN_TEXT.aufgesetzt}</option>
-                  <option value="versenkt">{LP_UNTEN_TEXT.versenkt}</option>
-                </select>
               </td>
               <td>
                 <button type="button" data-neutral className="text-sm" onClick={() => {

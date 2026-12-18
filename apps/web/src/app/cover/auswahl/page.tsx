@@ -37,12 +37,12 @@ export default async function CoverAuswahl() {
                 eintraege.map((e) => (
                   <div key={e.id} className="flex flex-wrap items-center gap-2">
                     <Eintrag e={e} mitArtikel={k.artikel} />
-                    {k.kategorie === "verschluss" && <Link href={`/cover/auswahl/verschluss/${e.id}`} className="text-sm" data-verschluss-link>{`Bearbeitungen (${e.bearbeitungen.length})`}</Link>}
+                    {k.kategorie === "verschluss" && <Link href={`/cover/auswahl/verschluss/${e.id}`} className="text-sm" data-verschluss-link>{`Bohrbilder (${e.bearbeitungen.length})`}</Link>}
                   </div>
                 ))
               ) : (
                 <ul className="text-sm">
-                  {eintraege.map((e) => <li key={e.id} className={e.aktiv ? "" : "text-neutral-400"}>{`${e.bezeichnung}${e.standard ? " (Standard)" : ""}${e.wasserschlitze ? " (Wasserschlitze)" : ""}${e.artikel ? ` · ${e.artikel.nummer} ${e.artikel.bezeichnung}` : ""}${e.aktiv ? "" : " (inaktiv)"}`}{k.kategorie === "verschluss" && <> · <Link href={`/cover/auswahl/verschluss/${e.id}`}>{`Bearbeitungen (${e.bearbeitungen.length})`}</Link></>}</li>)}
+                  {eintraege.map((e) => <li key={e.id} className={e.aktiv ? "" : "text-neutral-400"}>{`${e.bezeichnung}${e.standard ? " (Standard)" : ""}${e.wasserschlitze ? " (Wasserschlitze)" : ""}${e.artikel ? ` · ${e.artikel.nummer} ${e.artikel.bezeichnung}` : ""}${e.aktiv ? "" : " (inaktiv)"}`}{k.kategorie === "verschluss" && <> · <Link href={`/cover/auswahl/verschluss/${e.id}`}>{`Bohrbilder (${e.bearbeitungen.length})`}</Link></>}</li>)}
                 </ul>
               )}
               {bearbeiten && <NeuerEintrag kategorie={k.kategorie} mitArtikel={k.artikel} />}
