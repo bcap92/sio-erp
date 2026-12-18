@@ -4,7 +4,7 @@ import { anlageAusJson, anlagePruefen, type SeiteEingabe } from "./index";
 import { seiteDetailsPruefen, teillaengenSumme, zusatzArtikelIds, zusatzAusJson, zusatzPruefen } from "./seite";
 
 const ID = "0b7c4a2e-1f3d-4c5b-9a8e-7d6c5b4a3f21";
-const R = { paneelMaxBreite: 8000, korrekturJeStoss: 0, grpUeberstand: 0, luftWandende: 0, abzugEckeMass: 0, eckeGlasabstand: 0 };
+const R = { paneelMaxBreite: 8000, korrekturJeStoss: 0, grpUeberstand: 0, luftWandende: 0, abzugEckeMass: 0, eckeGlasabstand: 0, glasFase: 12 };
 const basis: SeiteEingabe = {
   laenge: 60000,
   winkelNaechste: null,

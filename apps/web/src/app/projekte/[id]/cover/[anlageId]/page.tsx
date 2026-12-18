@@ -44,6 +44,7 @@ export default async function Anlage({ params }: { params: Promise<{ id: string;
   const bearbeiten = darfAnlageBearbeiten(sitzung.rollen);
   const anlageSystem = (await systemeFuerAnlage(db as unknown as Db, true)).find((s) => s.id === a.systemId);
   const breiten = { unten: anlageSystem?.untenBreite ?? null, oben: anlageSystem?.obenBreite ?? null };
+  const glasstaerke = anlageSystem?.glastypen.find((g) => g.id === a.glastypId)?.glasstaerke ?? null;
 
   let inhalt: React.ReactNode;
   if (bearbeiten) {
@@ -126,7 +127,7 @@ export default async function Anlage({ params }: { params: Promise<{ id: string;
                     <td className="pr-4">{[s.anordnungUnten && `Anordnung ${texte.get(s.anordnungUnten) ?? "?"}`, s.entwaesserung && `Entwässerung ${texte.get(s.entwaesserung) ?? "?"}`].filter(Boolean).join(", ") || "–"}</td>
                     <td>
                       {(() => {
-                        const b = regeln.ok ? paneelBreiten(seiteGlasLaenge(a.eingabe.seiten, i, regeln.regeln), s.paneele) : null;
+                        const b = regeln.ok ? paneelBreiten(seiteGlasLaenge(a.eingabe.seiten, i, { ...regeln.regeln, glasstaerke }), s.paneele) : null;
                         return s.paneele
                           .map((q, k) => `${BEWEGUNG[q.bewegung]}${b ? ` ${eigenschaftText("mm", b[k]!)}` : ""}${q.fixBreite !== null ? " fix" : ""}${q.fluegel ? ` (Flügel ${q.oeffnet === "aussen" ? "aussen" : "innen"})` : ""}${(() => {
                             const d = [
@@ -181,7 +182,7 @@ export default async function Anlage({ params }: { params: Promise<{ id: string;
       {inhalt}
       <div className="mt-6 flex flex-col gap-6">
         <ZuschnittKarte eingabe={a.eingabe} breiten={breiten} namen={{ unten: "Laufprofil unten", oben: "Laufprofil oben" }} />
-        <GlasKarte eingabe={a.eingabe} regeln={await glasRegeln(db as unknown as Db)} />
+        <GlasKarte eingabe={a.eingabe} regeln={await glasRegeln(db as unknown as Db)} glasstaerke={glasstaerke} />
       </div>
     </Rahmen>
   );

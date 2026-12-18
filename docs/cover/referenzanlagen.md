@@ -81,3 +81,9 @@ Ci40-Regel (Ecke, Gehrung unter 90°), nachgerechnet mit Ci40-Eigenschaften GRP 
 | R1 Vorderfront 8R | 57.5° | 795.91 | 796.53 / 796.5 | 811.50 / 811.5 |
 
 Ecken nach aussen (Gehrung über 90°) brauchen in Ci40 die Glasdicke und sind ohne Referenz: noch offen.
+
+### Ecke nach aussen (Ci40-Test H3, Stand 18.12.2026)
+Knick −20° (Gehrung 100°), Glas 8 mm, Korrektur 0. Front 2500 / 4 Paneele, Seite 2600 / 4 Paneele.
+- GRP: gleiche Formel wie nach innen (2.0 / sin − 4.3 / tan): innen +2.8 (Ci40 +2.77), aussen − innen = 23.5 / tan 100° = −4.1 (Ci40 −4.15).
+- Glasabzug (Ci40-Formel aus CBLSide, Entscheid Burak: Ci40-Formel): −((26.7 − Glas + 2 × Fase 1.2) × tan 10° − (2.0 / cos 10° − 2.0)) = −3.7 mm (Glas wird länger). Ci40 zeigte Front −2.3, Seite −4.3 (Mittel −3.3): Glas 623.55 statt 623.21 bzw. 648.55 statt 648.71.
+- Die Glasstärke kommt aus dem Glastyp der Anlage; ohne Glasstärke bleibt die Ecke mit Hinweis offen.

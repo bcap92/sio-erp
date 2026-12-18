@@ -105,6 +105,10 @@ export interface AnlageRegeln {
   abzugEckeMass: number;
   /** Glasabstand an der Ecke, Zehntelmillimeter (Vorgabe cover.ecke_glasabstand, 20); auch für das GRP-Ende */
   eckeGlasabstand: number;
+  /** Fasenbreite Glas, Zehntelmillimeter (Vorgabe cover.glas_fase, 12); für den Glasabzug an Ecken nach aussen */
+  glasFase: number;
+  /** Glasstärke des gewählten Glastyps, Zehntelmillimeter (Produktstamm, nicht Vorgabe); null = unbekannt */
+  glasstaerke?: number | null;
 }
 
 /**
@@ -133,13 +137,23 @@ export function aufteilLaenge(laenge: number, anzahlPaneele: number, korrekturJe
 }
 
 type GlasSeite = Pick<SeiteEingabe, "laenge" | "korrekturJeStoss" | "paneele" | "winkelNaechste">;
-type GlasRegeln = Pick<AnlageRegeln, "korrekturJeStoss" | "grpUeberstand" | "luftWandende" | "abzugEckeMass" | "eckeGlasabstand">;
+type GlasRegeln = Pick<AnlageRegeln, "korrekturJeStoss" | "grpUeberstand" | "luftWandende" | "abzugEckeMass" | "eckeGlasabstand"> &
+  Partial<Pick<AnlageRegeln, "glasFase" | "glasstaerke">>;
 
 /**
  * Glasabzug je Seite an einer Ecke nach innen (Ci40-Regel, Burak 18.12.2026): Gehrung G = (180° − Knick) / 2,
- * Abzug = Eckmass / tan(G) + Glasabstand / sin(G) − Glasabstand. 90° → 27.5 (R2). null = Ecke nach aussen oder gerade.
+ * Abzug = Eckmass / tan(G) + Glasabstand / sin(G) − Glasabstand. 90° → 27.5 (R2).
+ * Ecke nach aussen (Ci40-Regel, G > 90°, d = G − 90°): Abzug = −((Eckmass − Glasstärke + 2 × Fase) × tan d − (Glasabstand / cos d − Glasabstand)),
+ * negativ = Glas wird länger (H3 −20°, Glas 8 mm: −3.7; Ci40 Front −2.3, Seite −4.3). null = gerade oder Glasstärke/Fase fehlt.
  */
-export function eckAbzug(knick: number, regeln: Pick<AnlageRegeln, "abzugEckeMass" | "eckeGlasabstand">): number | null {
+export function eckAbzug(knick: number, regeln: Pick<AnlageRegeln, "abzugEckeMass" | "eckeGlasabstand"> & Partial<Pick<AnlageRegeln, "glasFase" | "glasstaerke">>): number | null {
+  if (knick < 0 && knick > -1800) {
+    const t = regeln.glasstaerke;
+    if (t == null || t <= 0 || regeln.glasFase === undefined) return null;
+    const d = (-knick / 20) * (Math.PI / 180);
+    const g = regeln.eckeGlasabstand;
+    return Math.round(-((regeln.abzugEckeMass - t + 2 * regeln.glasFase) * Math.tan(d) - (g / Math.cos(d) - g)));
+  }
   if (!(knick > 0 && knick < 1800)) return null;
   const g = ((1800 - knick) / 20) * (Math.PI / 180);
   return Math.round(regeln.abzugEckeMass / Math.tan(g) + regeln.eckeGlasabstand / Math.sin(g) - regeln.eckeGlasabstand);
@@ -152,17 +166,17 @@ function knickeAnEnden(seiten: readonly GlasSeite[], i: number): [number | null,
 
 /**
  * Abzug an den Enden einer Seite vor dem Aufteilen (Burak 18.12.2026): am Ende der Anlage die Luft am Wandende,
- * an einer Ecke nach innen der Eckabzug (eckAbzug). Ecken nach aussen haben noch keine Regel (kein Abzug, siehe eckenOhneRegel).
+ * an einer Ecke der Eckabzug (eckAbzug). Ecke nach aussen ohne Glasstärke: kein Abzug, siehe eckenOhneRegel.
  */
 export function seiteAbzugEnden(seiten: readonly GlasSeite[], i: number, regeln: GlasRegeln): number {
   return knickeAnEnden(seiten, i).reduce<number>((summe, k) => summe + (k === null ? regeln.luftWandende : (eckAbzug(k, regeln) ?? 0)), 0);
 }
 
 /** Hinweise zu Ecken, für die es noch keine Regel gibt (Glasbreite dort zu gross, offene Frage 44). */
-export function eckenOhneRegel(seiten: readonly GlasSeite[]): string[] {
+export function eckenOhneRegel(seiten: readonly GlasSeite[], regeln?: Parameters<typeof eckAbzug>[1]): string[] {
   return seiten.slice(0, -1).flatMap((s, i) =>
-    s.winkelNaechste !== null && s.winkelNaechste !== 0 && !(s.winkelNaechste > 0 && s.winkelNaechste < 1800)
-      ? [`Ecke Seite ${i + 1}/${i + 2} (Knick ${s.winkelNaechste / 10}°): Ecke nach aussen, Glasabzug noch ohne Regel, Glas wird zu breit gerechnet (offene Frage 44).`]
+    s.winkelNaechste !== null && s.winkelNaechste !== 0 && (regeln ? eckAbzug(s.winkelNaechste, regeln) === null : !(s.winkelNaechste > 0 && s.winkelNaechste < 1800))
+      ? [`Ecke Seite ${i + 1}/${i + 2} (Knick ${s.winkelNaechste / 10}°): Glasabzug ohne Regel (Ecke nach aussen braucht die Glasstärke des Glastyps), Glas wird zu breit gerechnet.`]
       : [],
   );
 }
