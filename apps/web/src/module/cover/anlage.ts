@@ -1,10 +1,10 @@
-import { MODUL_ABSTAND_ENDE, MODUL_ABSTAND_KANTE, MONTAGELOCH_VERSATZ, type ModulRegeln, WASSERSCHLITZ_ABSTAND_STOSS, WASSERSCHLITZ_ABSTAND_MAX, WASSERSCHLITZ_START, type WasserschlitzRegeln, GRP_SCHNITT_TIEFE, GRP_ECKE_RUECKMASS, GRP_FLUEGEL_NACHBAR_UEBERSTAND, GRP_FLUEGEL_UEBERSTAND, GRP_FLUEGEL_WINKEL, ABZUG_ECKE_MASS, ECKE_GLASABSTAND, GLAS_FASE, ABZUG_ELEMENT_HOEHE, ABZUG_GLAS_HOEHE, GLAS_RUNDUNG, type GlasRegeln, GRP_UEBERSTAND, LUFT_WANDENDE, KORREKTUR_JE_STOSS, PANEEL_MAX_BREITE, anlageAusJson, leereAusfuehrung, zusatzArtikelIds, anlageKurztext, anlagePruefen, type AnlageEingabe, type AnlageRegeln } from "@sio/cover";
+import { AUSSCHNITT_ABSTAND_GLASKANTE, DREHPUNKT_ABSTAND_ENDE, MODUL2_ABSTAND_DREHPUNKT, MODUL2_AB_PANEELE, MODUL3_ABSTAND_AUSSCHNITT, MODUL_ABSTAND_WANDENDE, MODUL_ABSTAND_ENDE, MODUL_ABSTAND_KANTE, MONTAGELOCH_VERSATZ, type ModulRegeln, WASSERSCHLITZ_ABSTAND_STOSS, WASSERSCHLITZ_ABSTAND_MAX, WASSERSCHLITZ_START, type WasserschlitzRegeln, GRP_SCHNITT_TIEFE, GRP_ECKE_RUECKMASS, GRP_FLUEGEL_NACHBAR_UEBERSTAND, GRP_FLUEGEL_UEBERSTAND, GRP_FLUEGEL_WINKEL, ABZUG_ECKE_MASS, ECKE_GLASABSTAND, GLAS_FASE, ABZUG_ELEMENT_HOEHE, ABZUG_GLAS_HOEHE, GLAS_RUNDUNG, type GlasRegeln, GRP_UEBERSTAND, LUFT_WANDENDE, KORREKTUR_JE_STOSS, PANEEL_MAX_BREITE, anlageAusJson, leereAusfuehrung, zusatzArtikelIds, anlageKurztext, anlagePruefen, type AnlageEingabe, type AnlageRegeln } from "@sio/cover";
 import { coverAnlage, coverSystem, coverSystemGlas, coverTeil, protokoll, type Db } from "@sio/db";
 import { darf } from "@sio/rechte";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import type { Ausfuehrend, Ergebnis } from "../../lib/typen";
 import { artikelKurz, artikelNachNummer } from "../material/artikel";
-import { vorgabeMassLesen, vorgabeWinkelLesen } from "../material/vorgaben";
+import { vorgabeMassLesen, vorgabeWertLesen, vorgabeWinkelLesen } from "../material/vorgaben";
 import { projektLesen } from "../projekte/projekte";
 import { ausfuehrungAuswahlPruefen } from "./auswahl";
 import { systeme } from "./produktstamm";
@@ -97,16 +97,39 @@ export async function wasserschlitzRegeln(db: Db): Promise<WasserschlitzRegeln |
   }
 }
 
-/** Regeln für Module und Montagelöcher; null, wenn eine Vorgabe fehlt. */
+/**
+ * Regeln für Module und Montagelöcher; null, wenn eine Vorgabe der Schiebepaneele fehlt. Fehlt eine Vorgabe des
+ * Öffnungsflügels, rechnet die Seite die Schiebepaneele trotzdem und meldet den Flügel als offen.
+ */
 export async function modulRegeln(db: Db): Promise<ModulRegeln | null> {
+  const mass = async (k: string) => {
+    try {
+      return await vorgabeMassLesen(db, k);
+    } catch {
+      return null;
+    }
+  };
+  const abstandKante = await mass(MODUL_ABSTAND_KANTE);
+  const abstandEnde = await mass(MODUL_ABSTAND_ENDE);
+  const abstandWandende = await mass(MODUL_ABSTAND_WANDENDE);
+  const versatzMontageloch = await mass(MONTAGELOCH_VERSATZ);
+  if (abstandKante === null || abstandEnde === null || abstandWandende === null || versatzMontageloch === null) return null;
+  let modul2AbPaneele: number | null;
   try {
-    const abstandKante = await vorgabeMassLesen(db, MODUL_ABSTAND_KANTE);
-    const abstandEnde = await vorgabeMassLesen(db, MODUL_ABSTAND_ENDE);
-    const versatzMontageloch = await vorgabeMassLesen(db, MONTAGELOCH_VERSATZ);
-    return abstandKante === null || abstandEnde === null || versatzMontageloch === null ? null : { abstandKante, abstandEnde, versatzMontageloch };
+    const t = (await vorgabeWertLesen(db, MODUL2_AB_PANEELE)).trim();
+    modul2AbPaneele = /^\d+$/.test(t) ? Number(t) : null;
   } catch {
-    return null;
+    modul2AbPaneele = null;
   }
+  const drehpunktAbstandEnde = await mass(DREHPUNKT_ABSTAND_ENDE);
+  const modul2AbstandDrehpunkt = await mass(MODUL2_ABSTAND_DREHPUNKT);
+  const ausschnittAbstandGlaskante = await mass(AUSSCHNITT_ABSTAND_GLASKANTE);
+  const modul3AbstandAusschnitt = await mass(MODUL3_ABSTAND_AUSSCHNITT);
+  const fluegel =
+    drehpunktAbstandEnde === null || modul2AbstandDrehpunkt === null || modul2AbPaneele === null || ausschnittAbstandGlaskante === null || modul3AbstandAusschnitt === null
+      ? null
+      : { drehpunktAbstandEnde, modul2AbstandDrehpunkt, modul2AbPaneele, ausschnittAbstandGlaskante, modul3AbstandAusschnitt };
+  return { abstandKante, abstandEnde, abstandWandende, versatzMontageloch, fluegel };
 }
 
 /** Regeln für Glas- und GRP-Masse (Aufteilung plus Rundung Glas bestellt); fehlende Vorgabe wird gemeldet. */

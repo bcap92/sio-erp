@@ -190,12 +190,68 @@ export const COVER_VORGABEN: Ci40Vorgabewert[] = [
     herkunft: "Burak 18.12.2026 (Ci40-Regel, R1-Front)",
     wert: "40",
   },
+  {
+    schluessel: "cover.modul_abstand_wandende",
+    bezeichnung: "Modul oben am Wandende, von dem die Paneele wegschieben: Abstand ab Ende (an einer Ecke gilt «Modul ab Seitenende»)",
+    bereich: "cover_technik",
+    einheit: "mm",
+    herkunft: "Ci40-Regel (130 am Wandende, 200 an der Ecke); R2 V1/V2 130 mm",
+    wert: "130",
+  },
+  {
+    schluessel: "cover.drehpunkt_abstand_ende",
+    bezeichnung: "Öffnungsflügel am Wandende: Drehpunkt (Scharnierverschluss) ab Seitenende, wenn AVOR keinen Drehpunkt eingibt",
+    bereich: "cover_technik",
+    einheit: "mm",
+    herkunft: "R2 alle 8 Flügel 130 mm (R1 113.5, offene Frage 47)",
+    wert: "130",
+  },
+  {
+    schluessel: "cover.modul2_abstand_drehpunkt",
+    bezeichnung: "Öffnungsflügel: 2. Modul ab Drehpunkt zur Seitenmitte hin",
+    bereich: "cover_technik",
+    einheit: "mm",
+    herkunft: "R1 und R2 149 mm (Ci40-Code 296.4, offene Frage 47)",
+    wert: "149",
+  },
+  {
+    schluessel: "cover.modul2_ab_paneele",
+    bezeichnung: "Öffnungsflügel: 2. Modul nur, wenn die Öffnungseinheit mindestens so viele Paneele hat (Flügel mitgezählt)",
+    bereich: "cover_technik",
+    einheit: null,
+    herkunft: "Ci40-Regel (mehr als 3 Paneele); R2 3 Paneele ohne, 9 Paneele mit",
+    wert: "4",
+  },
+  {
+    schluessel: "cover.ausschnitt_abstand_glaskante",
+    bezeichnung: "Öffnungsflügel: Ausschnitt/Leitteil im Leitprofil ab innerer Glaskante des Flügels zum Seitenende hin",
+    bereich: "cover_technik",
+    einheit: "mm",
+    herkunft: "R1 und R2 alle 9 Flügel 24.0 mm",
+    wert: "24",
+  },
+  {
+    schluessel: "cover.modul3_abstand_ausschnitt",
+    bezeichnung: "Öffnungsflügel: Alu-Modul beim Ausschnitt, Abstand ab Ausschnitt zum Seitenende hin",
+    bereich: "cover_technik",
+    einheit: "mm",
+    herkunft: "R1 und R2 64.7 mm (Ci40-Code 65)",
+    wert: "64.7",
+  },
 ];
 
 /** Schlüssel der Vorgaben für Module und Montagelöcher bei Schiebepaneelen. */
 export const MODUL_ABSTAND_KANTE = "cover.modul_abstand_kante";
 export const MODUL_ABSTAND_ENDE = "cover.modul_abstand_ende";
 export const MONTAGELOCH_VERSATZ = "cover.montageloch_versatz";
+export const MODUL_ABSTAND_WANDENDE = "cover.modul_abstand_wandende";
+
+/** Schlüssel der Vorgaben für Module am Öffnungsflügel. */
+export const DREHPUNKT_ABSTAND_ENDE = "cover.drehpunkt_abstand_ende";
+export const MODUL2_ABSTAND_DREHPUNKT = "cover.modul2_abstand_drehpunkt";
+export const MODUL2_AB_PANEELE = "cover.modul2_ab_paneele";
+export const AUSSCHNITT_ABSTAND_GLASKANTE = "cover.ausschnitt_abstand_glaskante";
+export const MODUL3_ABSTAND_AUSSCHNITT = "cover.modul3_abstand_ausschnitt";
 
 /** Schlüssel der Vorgaben für seitliche Wasserschlitze. */
 export const WASSERSCHLITZ_START = "cover.wasserschlitz_start";
