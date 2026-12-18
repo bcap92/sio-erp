@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { REFERENZ_WASSERSCHLITZE } from "../referenz/wasserschlitze";
-import { anlageBearbeitungen, anlageModule, paneelGlasKanten, wasserschlitzLagen, wasserschlitzLagenTeile } from "./bearbeitungen";
+import { anlageBearbeitungen, anlageModule, fluegelBeschlaege, paneelGlasKanten, wasserschlitzLagen, wasserschlitzLagenTeile } from "./bearbeitungen";
 import { leereAusfuehrung, type AnlageEingabe } from "./index";
 
 const R = { start: 1400, abstandMax: 8000, abstandStoss: 1400 };
@@ -155,5 +155,34 @@ describe("Module bei Schiebepaneelen und am Öffnungsflügel (Burak 18.12.2026, 
     const b = anlageBearbeitungen(a, { unten: 410, oben: 410 }, null, () => false, { regeln, modul: M })[0]!;
     expect(b.oben.filter((x) => x.art === "alu_modul")).toHaveLength(2);
     expect(b.oben.filter((x) => x.art === "modul")).toHaveLength(9);
+  });
+
+  const S = { bohrungAbstand: 1800, paneeleJeBohrung: 6, anschlagAbstand: 900 };
+  const art = (l: { art: string; x: number }[], a: string) => l.filter((b) => b.art === a).map((b) => b.x);
+
+  it("Scharnierverschluss R2 L1: Seitenteil (3 Paneele) Bohrung 130, Anschlag 40, Ausschnitt 508.3; Front (9) 5895/6075, Anschlag 6165", () => {
+    const a: AnlageEingabe = { hoehe: 20000, seiten: [seite(16250, [p("links", true), ...links(2)], 900), seite(62050, [...rechts(8), p("rechts", true)])], ausfuehrung: af };
+    const [s, f] = anlageBearbeitungen(a, { unten: 410, oben: 410 }, null, () => false, { regeln, modul: M, scharnier: S });
+    expect(art(s!.oben, "scharnierbohrung")).toEqual([1300]);
+    expect(art(s!.oben, "oeffnung_anschlag")).toEqual([400]);
+    expect(Math.abs(art(s!.oben, "ausschnitt")[0]! - 5083)).toBeLessThanOrEqual(1);
+    expect(art(f!.oben, "scharnierbohrung")).toEqual([58950, 60750]);
+    expect(art(f!.oben, "oeffnung_anschlag")).toEqual([61650]);
+    expect(Math.abs(art(f!.oben, "ausschnitt")[0]! - 55425.4)).toBeLessThanOrEqual(1);
+    expect(art(f!.unten, "scharnierbohrung")).toEqual([58950, 60750]);
+  });
+
+  it("Scharnierverschluss R2 V1 (links): Bohrungen 130/310, Anschlag 40", () => {
+    const fl = { paneel: 0, drehpunkt: 1300, ausschnitt: 6856, paneeleEinheit: 9, innen: 1 as const };
+    const b = fluegelBeschlaege(fl, S);
+    expect(art(b, "scharnierbohrung")).toEqual([1300, 3100]);
+    expect(art(b, "oeffnung_anschlag")).toEqual([400]);
+    expect(art(fluegelBeschlaege({ ...fl, paneeleEinheit: 13 }, S), "scharnierbohrung")).toHaveLength(3);
+  });
+
+  it("ohne Vorgaben Scharnier: als offen gemeldet", () => {
+    const a: AnlageEingabe = { hoehe: 20000, seiten: [seite(63040, [...rechts(8), p("rechts", true)])], ausfuehrung: af };
+    const b = anlageBearbeitungen(a, { unten: 410, oben: 410 }, null, () => false, { regeln, modul: M })[0]!;
+    expect(b.offen.join()).toMatch(/Scharnierverschluss und Anschlag fehlen/);
   });
 });
