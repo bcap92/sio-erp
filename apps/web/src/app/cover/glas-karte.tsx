@@ -25,7 +25,8 @@ export function GlasKarte({ eingabe, regeln }: { eingabe: AnlageEingabe; regeln:
             <th className="pr-4">Paneel</th>
             <th className="pr-4 text-right">Glas gerechnet (mm)</th>
             <th className="pr-4 text-right">Glas bestellt (mm)</th>
-            <th className="text-right">GRP (mm)</th>
+            <th className="pr-4 text-right">GRP innen (mm)</th>
+            <th>Schnitt GRP</th>
           </tr>
         </thead>
         <tbody>
@@ -36,7 +37,8 @@ export function GlasKarte({ eingabe, regeln }: { eingabe: AnlageEingabe; regeln:
                 <td className="pr-4">{k + 1}</td>
                 <td className="pr-4 text-right">{mm(p.breite)}</td>
                 <td className="pr-4 text-right">{mm(p.bestellt)}</td>
-                <td className="text-right">{p.grp === null ? "offen" : mm(p.grp)}</td>
+                <td className="pr-4 text-right">{p.grp === null ? "offen" : mm(p.grp)}</td>
+                <td>{[p.grpLinks, p.grpRechts].map((e) => (e ? `${eigenschaftText("grad", e.winkel)}°` : "offen")).join(" / ")}</td>
               </tr>
             )),
           )}
@@ -48,7 +50,7 @@ export function GlasKarte({ eingabe, regeln }: { eingabe: AnlageEingabe; regeln:
         </ul>
       )}
       <p className="mt-2 text-xs text-neutral-500">
-        {`Glas = (Seite − ${mm(regeln.regeln.luftWandende)} Luft je Wandende − ${mm(regeln.regeln.abzugEcke90)} je 90°-Ecke − Korrektur je Stoss − Paneele × 2 × ${mm(regeln.regeln.grpUeberstand)} Überstand GRP) / Paneele. Bestellt ab ${mm(regeln.regeln.glasRundung)} aufgerundet. GRP = Glas + 2 × Überstand. Element = Höhe − ${mm(regeln.regeln.abzugElementHoehe)}, Glas = Element − ${mm(regeln.regeln.abzugGlasHoehe)}.`}
+        {`Glas = (Seite − ${mm(regeln.regeln.luftWandende)} Luft je Wandende − ${mm(regeln.regeln.abzugEcke90)} je 90°-Ecke − Korrektur je Stoss − Paneele × 2 × ${mm(regeln.regeln.grpUeberstand)} Überstand GRP) / Paneele. Bestellt ab ${mm(regeln.regeln.glasRundung)} aufgerundet. GRP = Glas + ${mm(regeln.regeln.grpUeberstand)} je Ende; schräge Fuge Flügel/Nachbar ${eigenschaftText("grad", regeln.regeln.grpFluegelWinkel)}° +${mm(regeln.regeln.grpFluegelUeberstand)} / ${eigenschaftText("grad", 1800 - regeln.regeln.grpFluegelWinkel)}° +${mm(regeln.regeln.grpFluegelNachbarUeberstand)}. Element = Höhe − ${mm(regeln.regeln.abzugElementHoehe)}, Glas = Element − ${mm(regeln.regeln.abzugGlasHoehe)}.`}
       </p>
     </Karte>
   );

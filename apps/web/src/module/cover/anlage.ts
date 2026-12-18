@@ -1,10 +1,10 @@
-import { ABZUG_ECKE_90, ABZUG_ELEMENT_HOEHE, ABZUG_GLAS_HOEHE, GLAS_RUNDUNG, type GlasRegeln, GRP_UEBERSTAND, LUFT_WANDENDE, KORREKTUR_JE_STOSS, PANEEL_MAX_BREITE, anlageAusJson, leereAusfuehrung, zusatzArtikelIds, anlageKurztext, anlagePruefen, type AnlageEingabe, type AnlageRegeln } from "@sio/cover";
+import { GRP_FLUEGEL_NACHBAR_UEBERSTAND, GRP_FLUEGEL_UEBERSTAND, GRP_FLUEGEL_WINKEL, ABZUG_ECKE_90, ABZUG_ELEMENT_HOEHE, ABZUG_GLAS_HOEHE, GLAS_RUNDUNG, type GlasRegeln, GRP_UEBERSTAND, LUFT_WANDENDE, KORREKTUR_JE_STOSS, PANEEL_MAX_BREITE, anlageAusJson, leereAusfuehrung, zusatzArtikelIds, anlageKurztext, anlagePruefen, type AnlageEingabe, type AnlageRegeln } from "@sio/cover";
 import { coverAnlage, coverSystem, coverSystemGlas, coverTeil, protokoll, type Db } from "@sio/db";
 import { darf } from "@sio/rechte";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import type { Ausfuehrend, Ergebnis } from "../../lib/typen";
 import { artikelKurz, artikelNachNummer } from "../material/artikel";
-import { vorgabeMassLesen } from "../material/vorgaben";
+import { vorgabeMassLesen, vorgabeWinkelLesen } from "../material/vorgaben";
 import { projektLesen } from "../projekte/projekte";
 import { ausfuehrungAuswahlPruefen } from "./auswahl";
 import { systeme } from "./produktstamm";
@@ -94,7 +94,21 @@ export async function glasRegeln(db: Db): Promise<{ ok: true; regeln: GlasRegeln
   if (element === null) return { ok: false, fehlt: "Abzug Elementhöhe" };
   const glas = await lesen(ABZUG_GLAS_HOEHE);
   if (glas === null) return { ok: false, fehlt: "Abzug Glashöhe" };
-  return { ok: true, regeln: { ...r.regeln, glasRundung: rundung, abzugElementHoehe: element, abzugGlasHoehe: glas } };
+  const fluegel = await lesen(GRP_FLUEGEL_UEBERSTAND);
+  if (fluegel === null) return { ok: false, fehlt: "Überstand GRP am Flügel" };
+  const nachbar = await lesen(GRP_FLUEGEL_NACHBAR_UEBERSTAND);
+  if (nachbar === null) return { ok: false, fehlt: "Überstand GRP am Nachbarn des Flügels" };
+  let winkel: number | null;
+  try {
+    winkel = await vorgabeWinkelLesen(db, GRP_FLUEGEL_WINKEL);
+  } catch {
+    winkel = null;
+  }
+  if (winkel === null || winkel <= 0 || winkel >= 1800) return { ok: false, fehlt: "GRP-Schnitt am Flügel" };
+  return {
+    ok: true,
+    regeln: { ...r.regeln, glasRundung: rundung, abzugElementHoehe: element, abzugGlasHoehe: glas, grpFluegelWinkel: winkel, grpFluegelUeberstand: fluegel, grpFluegelNachbarUeberstand: nachbar },
+  };
 }
 
 export interface AnlageSpeichernEingabe {

@@ -86,11 +86,40 @@ export const COVER_VORGABEN: Ci40Vorgabewert[] = [
     herkunft: "Burak 18.12.2026 (R1 und R2: Element − 35, Glas 8 und 10 mm)",
     wert: "35",
   },
+  {
+    schluessel: "cover.grp_fluegel_winkel",
+    bezeichnung: "GRP-Schnitt am Öffnungsflügel zur schrägen Fuge (Nachbar = 180° minus Wert)",
+    bereich: "cover_technik",
+    einheit: "grad",
+    herkunft: "Burak 18.12.2026 (R2: alle Flügel 95°/85°)",
+    wert: "95",
+  },
+  {
+    schluessel: "cover.grp_fluegel_ueberstand",
+    bezeichnung: "Überstand GRP über das Glas am Flügel, Ende zur schrägen Fuge (innen gemessen)",
+    bereich: "cover_technik",
+    einheit: "mm",
+    herkunft: "Burak 18.12.2026 (R2: 1.74, auf 0.1 mm)",
+    wert: "1.7",
+  },
+  {
+    schluessel: "cover.grp_fluegel_nachbar_ueberstand",
+    bezeichnung: "Überstand GRP über das Glas am Nachbarn des Flügels, Ende zur schrägen Fuge (innen gemessen)",
+    bereich: "cover_technik",
+    einheit: "mm",
+    herkunft: "Burak 18.12.2026 (R2: 0.26, auf 0.1 mm)",
+    wert: "0.3",
+  },
 ];
 
 /** Schlüssel der Vorgaben für die Höhen: Element = Höhe − Abzug Element, Glas = Element − Abzug Glas. */
 export const ABZUG_ELEMENT_HOEHE = "cover.abzug_element_hoehe";
 export const ABZUG_GLAS_HOEHE = "cover.abzug_glas_hoehe";
+
+/** Schlüssel der Vorgaben für die schräge Fuge zwischen Öffnungsflügel und Nachbar. */
+export const GRP_FLUEGEL_WINKEL = "cover.grp_fluegel_winkel";
+export const GRP_FLUEGEL_UEBERSTAND = "cover.grp_fluegel_ueberstand";
+export const GRP_FLUEGEL_NACHBAR_UEBERSTAND = "cover.grp_fluegel_nachbar_ueberstand";
 
 /** Schlüssel der Vorgabe «Rundungswert Glas bestellt». */
 export const GLAS_RUNDUNG = "cover.glas_rundung";
