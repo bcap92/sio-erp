@@ -53,4 +53,7 @@ V1, V2: gerade Front mit 9 Paneelen, Öffnungsflügel links bzw. rechts. Glas 8 
 - Gerade Seiten V1/V2: Die Ci40-Formel (L − n · 2 · 1.5 − Korrektur 2.4) / n ergibt die Paneele zusammen 6.0 mm
   zu schmal (V1 6.03, V2 5.96). Ci40 rechnet an einem 90°-Ende keine Eckkorrektur. Woher die 6.0 mm kommen
   (z. B. je Wandende mit Flügel 3.0 mm = 2 × 1.5), ist offen.
-- Seiten mit Ecke: Für die Trennung von Ecke und Flügelende fehlen die Ci40-Eingaben von L1 (Korrekturwert je Seite).
+- Seiten mit Ecke, L1 (Ci40-Eingaben 17.12.: Seitenteil Korrektur 0.6, Front 2.4, Wand 0): nach Abzug von
+  n · 3 mm und Korrektur bleiben für Ecke + Flügelende beim Seitenteil 26.0 mm, bei der Front 19.96 mm.
+  An derselben 90°-Ecke unterscheiden sich die Seiten also um 6.0 mm, gleich viel wie die Abweichung der
+  geraden Seiten. Die Ci40-Eckkorrektur bei 45° ergibt 25.3 mm und passt zu keiner Seite genau.
