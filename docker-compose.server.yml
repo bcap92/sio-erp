@@ -1,0 +1,64 @@
+# SIO ERP auf dem eigenen Server (ADR 0009). Läuft in einer Linux-VM mit Docker.
+# Start: docker compose -f docker-compose.server.yml --env-file server.env up -d --build
+# Anleitung für die IT-Firma: docs/betrieb-server.md
+services:
+  datenbank:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: sio
+      POSTGRES_PASSWORD: ${SIO_DB_PASSWORT:?SIO_DB_PASSWORT in server.env setzen}
+      POSTGRES_DB: sio
+    volumes:
+      - datenbank:/var/lib/postgresql/data
+    restart: unless-stopped
+    # kein Port nach aussen: nur die App spricht mit der Datenbank
+
+  app:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+    depends_on:
+      - datenbank
+    env_file:
+      - path: server.env
+        required: true
+    environment:
+      DATABASE_URL: postgres://sio:${SIO_DB_PASSWORT}@datenbank:5432/sio
+      BETTER_AUTH_URL: https://${SIO_HOSTNAME:?SIO_HOSTNAME in server.env setzen}
+    volumes:
+      - daten:/daten
+    restart: unless-stopped
+    # nur über den Proxy erreichbar
+
+  proxy:
+    image: caddy:2
+    depends_on:
+      - app
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SIO_HOSTNAME: ${SIO_HOSTNAME}
+      SIO_TLS: ${SIO_TLS:-internal}
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+    restart: unless-stopped
+
+  sicherung:
+    image: postgres:16
+    depends_on:
+      - datenbank
+    environment:
+      PGPASSWORD: ${SIO_DB_PASSWORT}
+      SIO_SICHERUNG_TAGE: ${SIO_SICHERUNG_TAGE:-30}
+    volumes:
+      - ${SIO_SICHERUNG_ORDNER:-./sicherung}:/sicherung
+      - ./docker/sicherung.sh:/sicherung.sh:ro
+    entrypoint: ["sh", "/sicherung.sh"]
+    restart: unless-stopped
+
+volumes:
+  datenbank:
+  daten:
+  caddy:

@@ -1,0 +1,14 @@
+# HTTPS vor der App. SIO_TLS=internal: eigenes Zertifikat (Firmennetz, Browser zeigt einmal eine Warnung,
+# bis das Caddy-Stammzertifikat verteilt ist). SIO_TLS=E-Mail-Adresse: echtes Zertifikat (Let's Encrypt),
+# braucht einen öffentlichen DNS-Namen und Port 80/443 von aussen auf diese VM.
+{$SIO_HOSTNAME} {
+	tls {$SIO_TLS}
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy same-origin
+		-Server
+	}
+	reverse_proxy app:3000
+}
