@@ -54,7 +54,18 @@ export const COVER_VORGABEN: Ci40Vorgabewert[] = [
     herkunft: "Burak 18.12.2026 (wie Ci40; Glas-XML R2 V1/V2)",
     wert: "1.5",
   },
+  {
+    schluessel: "cover.abzug_ecke_90",
+    bezeichnung: "Abzug Glaslänge je Seite an einer 90°-Ecke (Knick nach innen)",
+    bereich: "cover_technik",
+    einheit: "mm",
+    herkunft: "Burak 18.12.2026 (Referenzanlage R2: alle 8 Seiten mit Ecke 27.46–27.51)",
+    wert: "27.5",
+  },
 ];
+
+/** Schlüssel der Vorgabe «Abzug Glas an 90°-Ecke» (je Seite). */
+export const ABZUG_ECKE_90 = "cover.abzug_ecke_90";
 
 /** Schlüssel der Vorgabe «Luft am Wandende» (je Ende einer Anlage, nicht an Ecken). */
 export const LUFT_WANDENDE = "cover.luft_wandende";

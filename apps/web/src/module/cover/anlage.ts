@@ -1,4 +1,4 @@
-import { GRP_UEBERSTAND, LUFT_WANDENDE, KORREKTUR_JE_STOSS, PANEEL_MAX_BREITE, anlageAusJson, leereAusfuehrung, zusatzArtikelIds, anlageKurztext, anlagePruefen, type AnlageEingabe, type AnlageRegeln } from "@sio/cover";
+import { ABZUG_ECKE_90, GRP_UEBERSTAND, LUFT_WANDENDE, KORREKTUR_JE_STOSS, PANEEL_MAX_BREITE, anlageAusJson, leereAusfuehrung, zusatzArtikelIds, anlageKurztext, anlagePruefen, type AnlageEingabe, type AnlageRegeln } from "@sio/cover";
 import { coverAnlage, coverSystem, coverSystemGlas, coverTeil, protokoll, type Db } from "@sio/db";
 import { darf } from "@sio/rechte";
 import { and, asc, eq, inArray } from "drizzle-orm";
@@ -61,7 +61,14 @@ export async function anlageRegeln(db: Db): Promise<{ ok: true; regeln: AnlageRe
     luft = null;
   }
   if (luft === null || luft < 0) return { ok: false, fehlt: "Luft am Wandende" };
-  return { ok: true, regeln: { paneelMaxBreite: max, korrekturJeStoss: korrektur, grpUeberstand: ueberstand, luftWandende: luft } };
+  let ecke: number | null;
+  try {
+    ecke = await vorgabeMassLesen(db, ABZUG_ECKE_90);
+  } catch {
+    ecke = null;
+  }
+  if (ecke === null || ecke < 0) return { ok: false, fehlt: "Abzug Glas an 90°-Ecke" };
+  return { ok: true, regeln: { paneelMaxBreite: max, korrekturJeStoss: korrektur, grpUeberstand: ueberstand, luftWandende: luft, abzugEcke90: ecke } };
 }
 
 export interface AnlageSpeichernEingabe {
