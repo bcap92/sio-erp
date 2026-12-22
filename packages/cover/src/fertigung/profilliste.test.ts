@@ -43,4 +43,19 @@ describe("Profilliste und Sägeliste", () => {
     expect(listen.find((l) => l.art === "oben")!.zuLang).toEqual(["S1 LO"]);
     expect(offen).toEqual(["Laufprofil oben: S1 LO länger als die Stange 6000 mm – Teillängen erfassen."]);
   });
+
+  it("Zweites Profil oben (R1 Front: ALP2 6405, AMP2 6407.17; MoLo 800.26 → 802.43), nur MoLo/Alu-Modul/Eckwinkel", () => {
+    // R1: Seitenteil 1293, Knick 65° (Gehrung 57.5°), Front 6405; ALP2 41 mm, AMP2 48 mm, Versatz 3.4
+    const r1 = { hoehe: 21900, ausfuehrung: leereAusfuehrung(), seiten: [seite(12930, { winkelNaechste: 650 }), seite(64050)] } as never;
+    const br = { unten: 410, oben: 410, oben2: { breite: 480, versatz: 34 } };
+    const b = [
+      { unten: [], oben: [], fluegel: [], offen: [] },
+      { unten: [], oben: [{ art: "montageloch" as const, x: 8003 }, { art: "modul" as const, x: 8403 }], fluegel: [], offen: [] },
+    ];
+    const { stuecke } = anlageProfilliste(r1, anlageZuschnitt(r1, br), br, b, null);
+    const lo2 = stuecke.filter((x) => x.art === "oben2");
+    expect(lo2.map((x) => [x.name, x.aussen])).toEqual([["S1 LO2", 12952], ["S2 LO2", 64072]]);
+    expect(lo2[1]!.bearbeitungen).toEqual([{ art: "montageloch", x: 8025 }]);
+    expect(saegelisten(stuecke, { oben2: 6600 }).listen.map((l) => l.art)).toEqual(["oben2"]);
+  });
 });

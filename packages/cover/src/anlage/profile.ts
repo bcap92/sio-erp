@@ -5,8 +5,9 @@
  * - Gehrung an einer Ecke = halber Winkel zwischen den Seiten = (180° − Knick) / 2 (R1: Knick 65° → 57.5°).
  * - Gerader Anschluss (Knick 0°), Wand mit 90° und freies Ende: Schnitt 90°.
  * - Innenlänge = Aussenlänge − Profilbreite / tan(Schnittwinkel) je Gehrungsende.
- * Nicht belegt und deshalb nicht gerechnet (offene Fragen 39, 43): Wandanschluss mit anderem Winkel als 90°,
- * Mehrlänge des Profils AMP2, Paneel- und Glasbreiten (Eckkorrektur).
+ * - Zweites Profil oben (AMP2 neben ALP2): an jedem Gehrungsende Versatz / tan(Gehrung) länger (R1, R2; Frage 44a),
+ *   innen wie oben mit seiner eigenen Breite.
+ * Nicht belegt und deshalb nicht gerechnet (offene Fragen 39, 43): Wandanschluss mit anderem Winkel als 90°.
  * Masse in Zehntelmillimetern, Winkel in Zehntelgrad (wie die Eingabe).
  */
 import type { AnlageEingabe } from "./index";
@@ -29,6 +30,8 @@ export interface ProfilZuschnitt {
 export interface SeiteZuschnitt {
   unten: ProfilZuschnitt | null;
   oben: ProfilZuschnitt | null;
+  /** zweites Profil oben; null = System ohne zweites Profil oder Breite fehlt */
+  oben2?: ProfilZuschnitt | null;
   /** Hinweise, warum etwas nicht gerechnet ist */
   offen: string[];
 }
@@ -37,6 +40,8 @@ export interface SeiteZuschnitt {
 export interface ProfilBreiten {
   unten: number | null;
   oben: number | null;
+  /** zweites Profil oben: Breite und Versatz aussen (Zehntelmillimeter); fehlt/null = keins */
+  oben2?: { breite: number | null; versatz: number | null } | null;
 }
 
 /** Schnittwinkel an einer Ecke aus dem Knick (Zehntelgrad): (1800 − |Knick|) / 2. */
@@ -96,9 +101,15 @@ export function anlageZuschnitt(a: AnlageEingabe, breiten: ProfilBreiten): Seite
     if (!rechts.ende) offen.push("Wand rechts nicht rechtwinklig: Schnitt noch ohne Regel (offene Frage 43).");
     if (breiten.unten === null) offen.push("Breite Laufprofil unten fehlt im COVER-System.");
     if (breiten.oben === null) offen.push("Breite Laufprofil oben fehlt im COVER-System.");
+    const o2 = breiten.oben2;
+    if (o2 && o2.breite === null) offen.push("Breite zweites Profil oben fehlt im COVER-System.");
+    if (o2 && o2.versatz === null) offen.push("Vorgabewert «Zweites Profil oben: Versatz aussen» fehlt.");
+    const zusOben = (s.zusLaengeObenLinks ?? 0) + (s.zusLaengeObenRechts ?? 0);
+    const mehr = (e: ReturnType<typeof ende>) => (e.ende?.art === "ecke" && o2?.versatz != null ? (e.innenKuerzer ? 1 : -1) * gehrungsAbzug(o2.versatz, e.ende.winkel) : 0);
     return {
       unten: breiten.unten === null ? null : profilZuschnitt(s.laenge, breiten.unten, links, rechts, (s.zusLaengeUntenLinks ?? 0) + (s.zusLaengeUntenRechts ?? 0)),
-      oben: breiten.oben === null ? null : profilZuschnitt(s.laenge, breiten.oben, links, rechts, (s.zusLaengeObenLinks ?? 0) + (s.zusLaengeObenRechts ?? 0)),
+      oben: breiten.oben === null ? null : profilZuschnitt(s.laenge, breiten.oben, links, rechts, zusOben),
+      ...(o2 ? { oben2: o2.breite === null || o2.versatz === null ? null : profilZuschnitt(s.laenge, o2.breite, links, rechts, zusOben + mehr(links) + mehr(rechts)) } : {}),
       offen,
     };
   });

@@ -4,7 +4,7 @@ import { darf, darfPreiseSehen } from "@sio/rechte";
 import type { Ausfuehrend, Ergebnis } from "../../lib/typen";
 import { belegeZuProjekt, offerteAnlegen, positionHinzufuegen } from "../belege/belege";
 import { aktuellerPreis, artikelLesen, heute } from "../material/artikel";
-import { anlageLesen, glasRegeln, systemeFuerAnlage } from "./anlage";
+import { anlageLesen, glasRegeln, profilBreiten, systemeFuerAnlage } from "./anlage";
 import { auswahlListe } from "./auswahl";
 import { systeme } from "./produktstamm";
 
@@ -54,10 +54,10 @@ export async function anlageVorkalkulation(db: Db, anlageId: string, stichtag: s
   const mengen = gr.ok
     ? anlageMengen({
         eingabe: a.eingabe,
-        zuschnitt: anlageZuschnitt(a.eingabe, { unten: m.untenBreite, oben: m.obenBreite }),
+        zuschnitt: anlageZuschnitt(a.eingabe, await profilBreiten(db, m)),
         glas: anlageGlas(a.eingabe, gr.regeln),
         glasHoehe: anlageHoehen(a.eingabe.hoehe, gr.regeln).glas,
-        artikel: { laufprofilUnten: s.laufprofilUnten.artikelId, laufprofilOben: s.laufprofilOben.artikelId, glasleiste: s.glasleiste.artikelId, glastyp: a.glastypId },
+        artikel: { laufprofilUnten: s.laufprofilUnten.artikelId, laufprofilOben: s.laufprofilOben.artikelId, laufprofilOben2: s.laufprofilOben2?.artikelId ?? null, glasleiste: s.glasleiste.artikelId, glastyp: a.glastypId },
         auswahlArtikel: (id) => nachId.get(id)?.artikel?.id ?? null,
         auswahlName: (id) => nachId.get(id)?.bezeichnung ?? "?",
       })

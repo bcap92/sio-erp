@@ -1,0 +1,2 @@
+ALTER TABLE "cover_system" ADD COLUMN "laufprofil_oben2_id" uuid;--> statement-breakpoint
+ALTER TABLE "cover_system" ADD CONSTRAINT "cover_system_laufprofil_oben2_id_artikel_id_fk" FOREIGN KEY ("laufprofil_oben2_id") REFERENCES "public"."artikel"("id") ON DELETE restrict ON UPDATE no action;

@@ -44,6 +44,20 @@ describe("Referenzanlage R2 (sechs Anlagen, 90°-Ecken und gerade)", () => {
     }
   });
 
+  it("Zweites Profil oben im Zuschnitt (Versatz 3.4, Breite 48): AMP2 von R2 L1–L4 aussen und innen auf 0.1 mm", () => {
+    for (const a of REFERENZ_R2.filter((x) => x.seiten.length === 2)) {
+      const e: AnlageEingabe = { hoehe: 22690, ausfuehrung: leereAusfuehrung(), seiten: [seite(z(a.seiten[0]!.laenge), 900, 900, null), seite(z(a.seiten[1]!.laenge), null, null, 900)] };
+      anlageZuschnitt(e, { unten: 410, oben: 410, oben2: { breite: 480, versatz: 34 } }).forEach((s, i) => {
+        expect(s.oben2!.aussen).toBe(z(a.seiten[i]!.amp2.aussen));
+        expect(s.oben2!.innen).toBe(z(a.seiten[i]!.amp2.innen));
+      });
+    }
+    // ohne zweites Profil kein Eintrag; Versatz fehlt → gemeldet
+    expect(anlageZuschnitt({ hoehe: 22690, ausfuehrung: leereAusfuehrung(), seiten: [seite(16250, null, 900, 900)] }, { unten: 410, oben: 410 })[0]!.oben2).toBeUndefined();
+    const ohne = anlageZuschnitt({ hoehe: 22690, ausfuehrung: leereAusfuehrung(), seiten: [seite(16250, null, 900, 900)] }, { unten: 410, oben: 410, oben2: { breite: 480, versatz: null } })[0]!;
+    expect([ohne.oben2, ohne.offen.some((o) => o.includes("Versatz"))]).toEqual([null, true]);
+  });
+
   it("V1: Zusatzlänge oben rechts 8 mm verlängert nur die oberen Profile", () => {
     const v1 = REFERENZ_R2.find((a) => a.anlage === "V1")!.seiten[0]!;
     const e: AnlageEingabe = { hoehe: 22460, ausfuehrung: leereAusfuehrung(), seiten: [{ ...seite(z(v1.laenge), null, 900, 900), zusLaengeObenRechts: z(v1.zusOben!) }] };

@@ -17,17 +17,18 @@ export interface SystemWerte {
   glasleisteId: string;
   laufprofilUntenId: string;
   laufprofilObenId: string;
+  laufprofilOben2Id: string;
   glastypIds: string[];
 }
 
 const leer: CoverStatus = {};
 
-function Auswahl({ name, titel, teile, wert }: { name: string; titel: string; teile: Teil[]; wert: string }) {
+function Auswahl({ name, titel, teile, wert, frei }: { name: string; titel: string; teile: Teil[]; wert: string; frei?: string }) {
   return (
     <label className="flex flex-col gap-1 text-sm">
       {titel}
-      <select name={name} defaultValue={wert} required className="w-64">
-        <option value="">wählen</option>
+      <select name={name} defaultValue={wert} required={!frei} className="w-64">
+        <option value="">{frei ?? "wählen"}</option>
         {teile.map((t) => <option key={t.artikelId} value={t.artikelId}>{`${t.nummer} ${t.bezeichnung}`}</option>)}
       </select>
     </label>
@@ -46,6 +47,7 @@ export function SystemFormular({ s, glasleisten, laufprofile, glastypen }: { s: 
         <Auswahl name="glasleisteId" titel="Glasleistenprofil" teile={glasleisten} wert={w?.glasleisteId ?? s?.glasleisteId ?? ""} />
         <Auswahl name="laufprofilUntenId" titel="Laufprofil unten" teile={laufprofile} wert={w?.laufprofilUntenId ?? s?.laufprofilUntenId ?? ""} />
         <Auswahl name="laufprofilObenId" titel="Laufprofil oben" teile={laufprofile} wert={w?.laufprofilObenId ?? s?.laufprofilObenId ?? ""} />
+        <Auswahl name="laufprofilOben2Id" titel="Zweites Profil oben (z. B. AMP2)" teile={laufprofile} wert={w?.laufprofilOben2Id ?? s?.laufprofilOben2Id ?? ""} frei="keins" />
       </div>
       <fieldset className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
         <legend className="mb-1">Erlaubte Glastypen</legend>

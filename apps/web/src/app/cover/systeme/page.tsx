@@ -54,7 +54,7 @@ export default async function CoverSysteme() {
         <Karte key={s.id} titel={`${s.name}${s.aktiv ? "" : " (inaktiv)"}`} className="mb-4">
           {bearbeiten ? (
             <SystemFormular
-              s={{ id: s.id, name: s.name, aktiv: s.aktiv, glasleisteId: s.glasleiste.artikelId, laufprofilUntenId: s.laufprofilUnten.artikelId, laufprofilObenId: s.laufprofilOben.artikelId, glastypIds: s.glastypen.map((g) => g.artikelId) }}
+              s={{ id: s.id, name: s.name, aktiv: s.aktiv, glasleisteId: s.glasleiste.artikelId, laufprofilUntenId: s.laufprofilUnten.artikelId, laufprofilObenId: s.laufprofilOben.artikelId, laufprofilOben2Id: s.laufprofilOben2?.artikelId ?? "", glastypIds: s.glastypen.map((g) => g.artikelId) }}
               glasleisten={glasleisten}
               laufprofile={laufprofile}
               glastypen={glastypen}
@@ -64,6 +64,7 @@ export default async function CoverSysteme() {
               <dt className="text-neutral-500">Glasleistenprofil</dt><dd>{teil(s.glasleiste)}</dd>
               <dt className="text-neutral-500">Laufprofil unten</dt><dd>{teil(s.laufprofilUnten)}</dd>
               <dt className="text-neutral-500">Laufprofil oben</dt><dd>{teil(s.laufprofilOben)}</dd>
+              {s.laufprofilOben2 && <><dt className="text-neutral-500">Zweites Profil oben</dt><dd>{teil(s.laufprofilOben2)}</dd></>}
               <dt className="text-neutral-500">Glastypen</dt><dd>{s.glastypen.map((g) => `${g.nummer} ${g.bezeichnung}`).join(", ")}</dd>
             </dl>
           )}
