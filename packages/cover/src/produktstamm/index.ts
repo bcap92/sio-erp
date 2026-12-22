@@ -67,6 +67,7 @@ export const COVER_TEILARTEN: readonly TeilArtDefinition[] = [
       { schluessel: "versatz_z", bezeichnung: "Versatz Z", einheit: "mm", ci40: "OffsetZ" },
       { schluessel: "anschlag_gruppe", bezeichnung: "Gruppe mechanischer Anschlag", einheit: "zahl", ci40: "GroupMechanicalStop" },
       { schluessel: "gewicht", bezeichnung: "Gewicht pro Meter", einheit: "g_m", ci40: "WeightPerMeter" },
+      { schluessel: "emmegi_profil", bezeichnung: "Emmegi-Profilnummer (ohne A/C)", einheit: "zahl", ci40: "EMMEGI_3 / EMMEGI_1" },
     ],
   },
 ];

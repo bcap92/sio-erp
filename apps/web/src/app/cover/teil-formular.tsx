@@ -8,7 +8,7 @@ import { coverTeilSichern, type CoverStatus } from "@/module/cover/aktionen";
 const leer: CoverStatus = {};
 
 /** Technische COVER-Eigenschaften eines Artikels (Glastyp, Glasleiste, Laufprofil). */
-export function CoverTeilFormular({ artikelId, art, eigenschaften }: { artikelId: string; art: string | null; eigenschaften: Record<string, number> }) {
+export function CoverTeilFormular({ artikelId, art, eigenschaften, kurzname }: { artikelId: string; art: string | null; eigenschaften: Record<string, number>; kurzname?: string | null }) {
   const [status, aktion, laeuft] = useActionState(coverTeilSichern, leer);
   const w = status.werte;
   const [gewaehlt, setGewaehlt] = useState(w?.teilart ?? art ?? "");
@@ -23,6 +23,12 @@ export function CoverTeilFormular({ artikelId, art, eigenschaften }: { artikelId
           {COVER_TEILARTEN.map((t) => <option key={t.art} value={t.art}>{t.name}</option>)}
         </select>
       </label>
+      {def?.art === "laufprofil" && (
+        <label className="flex flex-col gap-1 text-sm">
+          <span>Kurzname für Maschinen (z. B. ALP2)</span>
+          <input name="kurzname" defaultValue={w?.kurzname ?? (gewaehlt === art ? (kurzname ?? "") : "")} maxLength={20} className="w-40" />
+        </label>
+      )}
       {def && (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {def.eigenschaften.map((e) => {

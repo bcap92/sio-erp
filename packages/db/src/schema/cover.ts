@@ -19,6 +19,8 @@ export const coverTeil = pgTable("cover_teil", {
   art: coverTeilArtEnum("art").notNull(),
   /** Schlüssel -> Ganzzahl; nur Schlüssel aus dem Katalog der Art */
   eigenschaften: jsonb("eigenschaften").$type<Record<string, number>>().notNull(),
+  /** Kurzname für Maschinen und Etiketten, z. B. ALP2 (Ci40 LpSf.Name); nur Laufprofile */
+  kurzname: text("kurzname"),
   geaendertVon: text("geaendert_von").references(() => user.id, { onDelete: "set null" }),
   geaendertAm: timestamp("geaendert_am", { withTimezone: true }).notNull().defaultNow(),
 });

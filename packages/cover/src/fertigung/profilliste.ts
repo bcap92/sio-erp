@@ -70,10 +70,19 @@ export function anlageProfilliste(
       const [mL, mR] = [mehr(enden.links), mehr(enden.rechts)];
       const tl = lage === "unten" ? s.teillaengenUnten : s.teillaengenOben;
       const teile = tl?.length ? tl.map((l, k) => l + (k === 0 ? mL : 0) + (k === tl.length - 1 ? mR : 0)) : [z.aussen];
+      // Eckwinkel im zweiten Profil oben: eigenes Mass ab dessen Ende an der Ecke (R2 AMP2 56.4, ALP2 53.1)
+      const ew = breiten.oben2?.eckwinkel ?? null;
+      const laenge2 = z.aussen;
+      const quelle = lage === "oben2" ? (bearbeitungen?.[i]?.oben ?? []).filter((b) => OBEN2_BEARBEITUNGEN.has(b.art)) : (bearbeitungen?.[i]?.[lage] ?? []);
+      if (lage === "oben2" && ew === null && quelle.some((b) => b.art === "eckwinkel")) offen.push(`Seite ${i + 1}: Vorgabe «Zweites Profil oben: Eckwinkel ab Ecke» fehlt, Eckwinkel im zweiten Profil oben fehlen.`);
       const bearb =
         lage === "oben2"
-          ? (bearbeitungen?.[i]?.oben ?? []).filter((b) => OBEN2_BEARBEITUNGEN.has(b.art)).map((b) => ({ ...b, x: b.x + mL }))
-          : (bearbeitungen?.[i]?.[lage] ?? []);
+          ? quelle.flatMap((b) => {
+              if (b.art !== "eckwinkel") return [{ ...b, x: b.x + mL }];
+              if (ew === null) return [];
+              return [{ ...b, x: b.x + mL < laenge2 / 2 ? ew : laenge2 - ew }];
+            })
+          : quelle;
       const abz = (e: typeof enden.links) => (e.ende ? (e.innenKuerzer ? 1 : -1) * gehrungsAbzug(breite, e.ende.winkel) : null);
       const [aL, aR] = [abz(enden.links), abz(enden.rechts)];
       let ab = 0;

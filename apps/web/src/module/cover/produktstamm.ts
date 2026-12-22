@@ -20,11 +20,13 @@ export function darfProduktstammBearbeiten(rollen: Ausfuehrend["rollen"]): boole
 export interface CoverTeilDaten {
   art: CoverTeilArt;
   eigenschaften: Record<string, number>;
+  /** Kurzname für Maschinen (z. B. ALP2), nur Laufprofile */
+  kurzname: string | null;
 }
 
 export async function coverTeilLesen(db: Db, artikelId: string): Promise<CoverTeilDaten | null> {
   if (!UUID.test(artikelId)) return null;
-  const [t] = await db.select({ art: coverTeil.art, eigenschaften: coverTeil.eigenschaften }).from(coverTeil).where(eq(coverTeil.artikelId, artikelId));
+  const [t] = await db.select({ art: coverTeil.art, eigenschaften: coverTeil.eigenschaften, kurzname: coverTeil.kurzname }).from(coverTeil).where(eq(coverTeil.artikelId, artikelId));
   return t ?? null;
 }
 
@@ -32,7 +34,7 @@ export async function coverTeilLesen(db: Db, artikelId: string): Promise<CoverTe
  * Technische Eigenschaften eines Artikels setzen. Nur Schlüssel aus dem Katalog der Art; leere Werte fehlen
  * einfach (keine Standardwerte). Art null = Artikel ist kein COVER-Teil mehr (nur wenn kein System ihn braucht).
  */
-export async function coverTeilSetzen(db: Db, wer: Ausfuehrend, artikelId: string, art: string | null, werte: Record<string, number>): Promise<Ergebnis<null>> {
+export async function coverTeilSetzen(db: Db, wer: Ausfuehrend, artikelId: string, art: string | null, werte: Record<string, number>, kurzname?: string | null): Promise<Ergebnis<null>> {
   if (!darfProduktstammBearbeiten(wer.rollen)) return KEIN_RECHT;
   if (!(await artikelKurz(db, [artikelId])).has(artikelId)) return { ok: false, fehler: "Artikel nicht gefunden." };
   const bisher = await coverTeilLesen(db, artikelId);
@@ -53,10 +55,12 @@ export async function coverTeilSetzen(db: Db, wer: Ausfuehrend, artikelId: strin
     if (!erlaubt.has(k)) return { ok: false, fehler: `Eigenschaft «${k}» gehört nicht zu ${def.name}.` };
     if (!Number.isSafeInteger(v)) return { ok: false, fehler: `Ungültiger Wert bei «${k}».` };
   }
-  const daten = { art: def.art, eigenschaften: werte, geaendertVon: wer.id, geaendertAm: new Date() };
+  const kurz = kurzname === undefined ? (bisher?.kurzname ?? null) : kurzname?.trim() || null;
+  if (kurz !== null && (def.art !== "laufprofil" || !/^[A-Za-z0-9+._-]{1,20}$/.test(kurz))) return { ok: false, fehler: def.art !== "laufprofil" ? "Kurzname nur bei Laufprofilen." : "Kurzname: höchstens 20 Zeichen, nur Buchstaben, Ziffern und + . _ -." };
+  const daten = { art: def.art, eigenschaften: werte, kurzname: kurz, geaendertVon: wer.id, geaendertAm: new Date() };
   await db.transaction(async (tx) => {
     await tx.insert(coverTeil).values({ artikelId, ...daten }).onConflictDoUpdate({ target: coverTeil.artikelId, set: daten });
-    await tx.insert(protokoll).values({ benutzerId: wer.id, aktion: "cover_teil_gesetzt", objektTyp: "artikel", objektId: artikelId, details: { art: def.art, eigenschaften: werte } });
+    await tx.insert(protokoll).values({ benutzerId: wer.id, aktion: "cover_teil_gesetzt", objektTyp: "artikel", objektId: artikelId, details: { art: def.art, eigenschaften: werte, kurzname: kurz } });
   });
   return { ok: true, wert: null };
 }
@@ -202,11 +206,20 @@ export async function ci40TeileUebernehmen(db: Db, wer: Ausfuehrend): Promise<Er
       id = neu.wert.id;
       r.angelegt.push(t.nummer);
     }
-    if (await coverTeilLesen(db, id)) {
-      if (da) r.unveraendert.push(t.nummer);
+    const bisher = await coverTeilLesen(db, id);
+    if (bisher) {
+      // Laufprofile von vor dem Emmegi-Job (ohne Kurzname): Kurzname und Emmegi-Profilnummer ergänzen, sonst nichts
+      const fehlend = Object.entries(t.eigenschaften).filter(([k]) => k === "emmegi_profil" && bisher.eigenschaften[k] === undefined);
+      if (bisher.art !== t.art || bisher.kurzname || !t.kurzname) {
+        if (da) r.unveraendert.push(t.nummer);
+        continue;
+      }
+      const g = await coverTeilSetzen(db, wer, id, t.art, { ...bisher.eigenschaften, ...Object.fromEntries(fehlend) }, t.kurzname);
+      if (!g.ok) return { ok: false, fehler: `${t.nummer}: ${g.fehler}` };
+      r.ergaenzt.push(t.nummer);
       continue;
     }
-    const gesetzt = await coverTeilSetzen(db, wer, id, t.art, { ...t.eigenschaften });
+    const gesetzt = await coverTeilSetzen(db, wer, id, t.art, { ...t.eigenschaften }, t.kurzname ?? null);
     if (!gesetzt.ok) return { ok: false, fehler: `${t.nummer}: ${gesetzt.fehler}` };
     if (da) r.ergaenzt.push(t.nummer);
   }

@@ -5,6 +5,7 @@ import type { CoverTeilArt } from "./index";
  * Ci40 ist nur Ideenquelle: Die Werte sind ein Startpunkt, den SIO prüft (offene Frage 37). Nicht übernommen:
  * kombinierte Leitprofile («AMP2+ALP2», «AMP2+ALP2+BP»), Testgläser. Werte feiner als 0,1 mm auf 0,1 mm gerundet
  * (Entscheid Burak 17.12.2026: GRP 2 Abstand hinten 3.13 -> 3.1, Mittellinie bis Glas innen 5.37 -> 5.4 mm).
+ * Emmegi-Profilnummer (Ci40 LpSf EMMEGI_3/EMMEGI_1, nicht im Export) aus dem Emmegi-Job R2 (100001A/C, 100002A, 100003A/C).
  * Masse der Eigenschaften in Zehntelmillimetern, Winkel in Zehntelgrad, Gewicht in g/m.
  */
 export interface Ci40Teil {
@@ -20,6 +21,8 @@ export interface Ci40Teil {
   lage: "unten" | "oben" | null;
   standard: boolean;
   glasstaerke?: number;
+  /** Kurzname für Maschinen und Etiketten (Ci40 LpSf.Name), nur Laufprofile */
+  kurzname?: string;
   eigenschaften: Record<string, number>;
   /** Werte in mm, die feiner als 0,1 mm sind und deshalb nicht übernommen werden */
   ungenau?: Record<string, number>;
@@ -38,7 +41,9 @@ export const CI40_TEILE: readonly Ci40Teil[] = [
     "abwicklungEloxiertMm": 205,
     "lage": "unten",
     "standard": true,
+    "kurzname": "LPB2",
     "eigenschaften": {
+      "emmegi_profil": 100003,
       "breite": 410,
       "breite2": 0,
       "hoehe": 580,
@@ -62,7 +67,9 @@ export const CI40_TEILE: readonly Ci40Teil[] = [
     "abwicklungEloxiertMm": 229,
     "lage": null,
     "standard": false,
+    "kurzname": "AMP2",
     "eigenschaften": {
+      "emmegi_profil": 100002,
       "breite": 480,
       "hoehe": 590,
       "hoehe2": 590,
@@ -84,7 +91,9 @@ export const CI40_TEILE: readonly Ci40Teil[] = [
     "abwicklungEloxiertMm": 269,
     "lage": "oben",
     "standard": false,
+    "kurzname": "ALP2",
     "eigenschaften": {
+      "emmegi_profil": 100001,
       "breite": 410,
       "breite2": 0,
       "hoehe": 920,
@@ -108,6 +117,7 @@ export const CI40_TEILE: readonly Ci40Teil[] = [
     "abwicklungEloxiertMm": 150,
     "lage": null,
     "standard": false,
+    "kurzname": "BP",
     "eigenschaften": {
       "breite": 120,
       "breite2": 0,

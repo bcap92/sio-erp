@@ -34,7 +34,11 @@ describe("COVER-Produktstamm", () => {
     expect((await coverTeilSetzen(db, ws, glas, "glastyp", { glasstaerke: 80 })).ok).toBe(false);
     expect((await coverTeilSetzen(db, avor, glas, "glastyp", { breite: 80 })).ok).toBe(false);
     ok(await coverTeilSetzen(db, avor, glas, "glastyp", { glasstaerke: 80, randabstand: 259 }));
-    expect(await coverTeilLesen(db, glas)).toEqual({ art: "glastyp", eigenschaften: { glasstaerke: 80, randabstand: 259 } });
+    expect(await coverTeilLesen(db, glas)).toEqual({ art: "glastyp", eigenschaften: { glasstaerke: 80, randabstand: 259 }, kurzname: null });
+    expect((await coverTeilSetzen(db, avor, glas, "glastyp", { glasstaerke: 80 }, "GL8")).ok).toBe(false); // Kurzname nur bei Laufprofilen
+    ok(await coverTeilSetzen(db, avor, lpU, "laufprofil", { emmegi_profil: 100003 }, " LPB2 "));
+    expect(await coverTeilLesen(db, lpU)).toEqual({ art: "laufprofil", eigenschaften: { emmegi_profil: 100003 }, kurzname: "LPB2" });
+    expect((await coverTeilSetzen(db, avor, lpU, "laufprofil", {}, "LP B2")).ok).toBe(false);
     ok(await coverTeilSetzen(db, avor, grp, "glasleiste", { breite: 300 }));
     expect((await teileDerArt(db, "glastyp")).map((t) => t.nummer)).toEqual(["GL-8"]);
   });
@@ -76,5 +80,10 @@ describe("COVER-Produktstamm", () => {
     expect(r2.angelegt).toEqual([]);
     expect(r2.unveraendert.length).toBe(CI40_TEILE.length);
     expect((await coverTeilLesen(db, lp))?.eigenschaften).toEqual({ breite: 411 });
+    // Laufprofil ohne Kurzname (vor dem Emmegi-Job angelegt): Kurzname und Emmegi-Profilnummer werden ergänzt
+    ok(await coverTeilSetzen(db, avor, lp, "laufprofil", { breite: 411 }, null));
+    const r3 = ok(await ci40TeileUebernehmen(db, avor));
+    expect(r3.ergaenzt).toEqual(["100003"]);
+    expect(await coverTeilLesen(db, lp)).toEqual({ art: "laufprofil", eigenschaften: { breite: 411, emmegi_profil: 100003 }, kurzname: "LPB2" });
   });
 });
