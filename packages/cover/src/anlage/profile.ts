@@ -41,7 +41,8 @@ export interface ProfilBreiten {
   unten: number | null;
   oben: number | null;
   /** zweites Profil oben: Breite und Versatz aussen (Zehntelmillimeter); fehlt/null = keins */
-  oben2?: { breite: number | null; versatz: number | null } | null;
+  /** zweites Profil oben: Breite, Versatz aussen (Vorgabe cover.oben2_versatz), Eckwinkel ab Profilende an der Ecke (Vorgabe cover.oben2_eckwinkel_abstand) */
+  oben2?: { breite: number | null; versatz: number | null; eckwinkel?: number | null } | null;
 }
 
 /** Schnittwinkel an einer Ecke aus dem Knick (Zehntelgrad): (1800 − |Knick|) / 2. */

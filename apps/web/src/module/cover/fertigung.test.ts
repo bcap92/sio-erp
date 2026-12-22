@@ -1,5 +1,6 @@
 import { COVER_VORGABEN } from "@sio/cover";
-import { user, type Db } from "@sio/db";
+import { artikel, user, type Db } from "@sio/db";
+import { eq } from "drizzle-orm";
 import { testDatenbank } from "@sio/db/test";
 import { beforeEach, describe, expect, it } from "vitest";
 import { MWST_SCHLUESSEL } from "../belege/belege";
@@ -7,11 +8,13 @@ import { kontaktAnlegen } from "../kontakte/kontakte";
 import { artikelAnlegen, preisSetzen } from "../material/artikel";
 import { vorgabenEinspielen, vorgabeSetzen } from "../material/vorgaben";
 import { projektAnlegen } from "../projekte/projekte";
-import { anlageSpeichern } from "./anlage";
+import { anlageLesen, anlageSpeichern } from "./anlage";
 import { coverTeilSetzen, systemSpeichern } from "./produktstamm";
 import { anlageFertigung } from "./fertigung";
 import { fertigungPdf } from "./fertigung-pdf";
 import { klebeanlageDatei } from "./klebeanlage";
+import { ci40BearbeitungsartenUebernehmen } from "./bearbeitungsarten";
+import { emmegiDatei } from "./emmegi";
 
 function ok<T>(e: { ok: true; wert: T } | { ok: false; fehler: string }): T {
   if (!e.ok) throw new Error(e.fehler);
@@ -77,5 +80,22 @@ describe("COVER-Fertigung (Profil- und Sägeliste)", () => {
     expect(d.dateiname).toMatch(/_Terrasse\.xml$/);
     expect(d.offen).toEqual(expect.arrayContaining(["Anlage 1: Glas noch nicht bestellt, Lieferant bleibt leer."]));
     expect(await klebeanlageDatei(db, projektId, ["00000000-0000-0000-0000-000000000000"])).toBeNull();
+  });
+
+  it("Emmegi-Job: fehlende Profildaten gemeldet; mit Kurzname, Profilnummer und Bearbeitungsstamm je Stück S/P-Zeilen und Makros", async () => {
+    const a = (await anlageLesen(db, anlageId))!;
+    ok(await anlageSpeichern(db, avor, { id: anlageId, projektId, bezeichnung: "Anlage 1", systemId: a.systemId, glastypId: glas, oberflaeche: "", bemerkung: "", eingabe: { ...a.eingabe, seiten: a.eingabe.seiten.map((x) => ({ ...x, paneele: x.paneele.map((q) => ({ ...q, bewegung: "rechts" as const })) })), ausfuehrung: { ...a.eingabe.ausfuehrung, montageloecherOben: true, montageloecherUnten: true } } }));
+    const leer = (await emmegiDatei(db, projektId))!;
+    expect(leer.offen).toEqual(expect.arrayContaining(["Laufprofil LP: Emmegi-Profilnummer, Kurzname fehlt im Produktstamm."]));
+    const [lp] = await db.select().from(artikel).where(eq(artikel.nummer, "LP"));
+    ok(await coverTeilSetzen(db, avor, lp!.id, "laufprofil", { breite: 500, hoehe: 300, emmegi_profil: 100009 }, "LPX"));
+    ok(await ci40BearbeitungsartenUebernehmen(db, avor));
+    const d = (await emmegiDatei(db, projektId))!;
+    expect(d.dateiname).toMatch(/^[0-9]{4}-[0-9]{4}-00_Emmegi\.txt$/);
+    expect(d.text.startsWith(";Datei für JOB erzeugt von SIO ERP\r\nC;Bearbeitungen;\r\n")).toBe(true);
+    expect(d.text).toMatch(/S;CI;100009A;;LPX;30;50;/);
+    expect(d.text).toMatch(/P;0[0-9]{6}01001;1;6387;90;90;/);
+    expect(d.text).toContain("M;LP - MoLo");
+    expect(d.offen).toEqual(expect.arrayContaining(["Anlage 1: Oberfläche der Laufprofile fehlt."]));
   });
 });

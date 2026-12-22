@@ -50,7 +50,7 @@ export async function coverTeilSichern(v: CoverStatus, form: FormData): Promise<
     if (z === null) return { fehler: `${e.bezeichnung}: ungültiger Wert «${roh}»${e.einheit === "mm" ? " (mm, höchstens eine Nachkommastelle)" : ""}.`, werte: werteAus(form), versuch };
     werte[e.schluessel] = z;
   }
-  const r = await coverTeilSetzen(db as unknown as Db, w, artikelId, def ? def.art : null, werte);
+  const r = await coverTeilSetzen(db as unknown as Db, w, artikelId, def ? def.art : null, werte, def?.art === "laufprofil" ? text(form, "kurzname") : null);
   revalidatePath(`/material/artikel/${artikelId}`);
   revalidatePath("/cover/systeme");
   return r.ok ? { meldung: "Gespeichert.", versuch } : { fehler: r.fehler, werte: werteAus(form), versuch };

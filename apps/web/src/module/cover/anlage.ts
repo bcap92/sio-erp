@@ -1,4 +1,4 @@
-import { ECKNIETE_ABSTAND, ECKWINKEL_ABSTAND, type EckRegeln, OEFFNUNG_ANSCHLAG_ABSTAND, SCHARNIER_BOHRUNG_ABSTAND, SCHARNIER_PANEELE_JE_BOHRUNG, type ScharnierRegeln, AUSSCHNITT_ABSTAND_GLASKANTE, DREHPUNKT_ABSTAND_ENDE, MODUL2_ABSTAND_DREHPUNKT, MODUL2_AB_PANEELE, MODUL3_ABSTAND_AUSSCHNITT, MODUL_ABSTAND_WANDENDE, MODUL_ABSTAND_ENDE, MODUL_ABSTAND_KANTE, MONTAGELOCH_VERSATZ, type ModulRegeln, WASSERSCHLITZ_ABSTAND_STOSS, WASSERSCHLITZ_ABSTAND_MAX, WASSERSCHLITZ_START, type WasserschlitzRegeln, GRP_SCHNITT_TIEFE, OBEN2_VERSATZ, type ProfilBreiten, GRP_ECKE_RUECKMASS, GRP_FLUEGEL_NACHBAR_UEBERSTAND, GRP_FLUEGEL_UEBERSTAND, GRP_FLUEGEL_WINKEL, ABZUG_ECKE_MASS, ECKE_GLASABSTAND, GLAS_FASE, ABZUG_ELEMENT_HOEHE, ABZUG_GLAS_HOEHE, GLAS_RUNDUNG, type GlasRegeln, GRP_UEBERSTAND, LUFT_WANDENDE, KORREKTUR_JE_STOSS, PANEEL_MAX_BREITE, anlageAusJson, leereAusfuehrung, zusatzArtikelIds, anlageKurztext, anlagePruefen, type AnlageEingabe, type AnlageRegeln } from "@sio/cover";
+import { ECKNIETE_ABSTAND, ECKWINKEL_ABSTAND, type EckRegeln, OEFFNUNG_ANSCHLAG_ABSTAND, SCHARNIER_BOHRUNG_ABSTAND, SCHARNIER_PANEELE_JE_BOHRUNG, type ScharnierRegeln, AUSSCHNITT_ABSTAND_GLASKANTE, DREHPUNKT_ABSTAND_ENDE, MODUL2_ABSTAND_DREHPUNKT, MODUL2_AB_PANEELE, MODUL3_ABSTAND_AUSSCHNITT, MODUL_ABSTAND_WANDENDE, MODUL_ABSTAND_ENDE, MODUL_ABSTAND_KANTE, MONTAGELOCH_VERSATZ, type ModulRegeln, WASSERSCHLITZ_ABSTAND_STOSS, WASSERSCHLITZ_ABSTAND_MAX, WASSERSCHLITZ_START, type WasserschlitzRegeln, GRP_SCHNITT_TIEFE, OBEN2_ECKWINKEL_ABSTAND, OBEN2_VERSATZ, type ProfilBreiten, GRP_ECKE_RUECKMASS, GRP_FLUEGEL_NACHBAR_UEBERSTAND, GRP_FLUEGEL_UEBERSTAND, GRP_FLUEGEL_WINKEL, ABZUG_ECKE_MASS, ECKE_GLASABSTAND, GLAS_FASE, ABZUG_ELEMENT_HOEHE, ABZUG_GLAS_HOEHE, GLAS_RUNDUNG, type GlasRegeln, GRP_UEBERSTAND, LUFT_WANDENDE, KORREKTUR_JE_STOSS, PANEEL_MAX_BREITE, anlageAusJson, leereAusfuehrung, zusatzArtikelIds, anlageKurztext, anlagePruefen, type AnlageEingabe, type AnlageRegeln } from "@sio/cover";
 import { coverAnlage, coverSystem, coverSystemGlas, coverTeil, protokoll, user, type Db } from "@sio/db";
 import { darf } from "@sio/rechte";
 import { and, asc, eq, inArray } from "drizzle-orm";
@@ -252,15 +252,16 @@ export async function systemeFuerAnlage(db: Db, mitInaktiv = false): Promise<Sys
 
 /** Profilbreiten für Zuschnitt und Bearbeitungen; beim zweiten Profil oben mit dem Versatz aus dem Vorgabestamm. */
 export async function profilBreiten(db: Db, m: SystemFuerAnlage | undefined): Promise<ProfilBreiten> {
-  let versatz: number | null = null;
-  if (m?.oben2) {
+  const lesen = async (k: string) => {
     try {
-      versatz = await vorgabeMassLesen(db, OBEN2_VERSATZ);
+      return await vorgabeMassLesen(db, k);
     } catch {
-      versatz = null;
+      return null;
     }
-  }
-  return { unten: m?.untenBreite ?? null, oben: m?.obenBreite ?? null, oben2: m?.oben2 ? { breite: m.oben2.breite, versatz } : null };
+  };
+  if (!m?.oben2) return { unten: m?.untenBreite ?? null, oben: m?.obenBreite ?? null, oben2: null };
+  const [versatz, eckwinkel] = await Promise.all([lesen(OBEN2_VERSATZ), lesen(OBEN2_ECKWINKEL_ABSTAND)]);
+  return { unten: m.untenBreite ?? null, oben: m.obenBreite ?? null, oben2: { breite: m.oben2.breite, versatz, eckwinkel } };
 }
 
 export async function anlageSpeichern(db: Db, wer: Ausfuehrend, e: AnlageSpeichernEingabe): Promise<Ergebnis<{ id: string; stand: string }>> {

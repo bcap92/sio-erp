@@ -143,6 +143,14 @@ export const COVER_VORGABEN: Ci40Vorgabewert[] = [
     wert: "3.4",
   },
   {
+    schluessel: "cover.oben2_eckwinkel_abstand",
+    bezeichnung: "Zweites Profil oben (AMP2), 90°-Ecke: Eckwinkel ab Profilende an der Ecke",
+    bereich: "cover_technik",
+    einheit: "mm",
+    herkunft: "R2 Emmegi-Job: AMP2 an allen 90°-Ecken 56.4 mm (ALP2 53.1); Ci40-Bearbeitungsart 33 «Eckwinkel» 56.4",
+    wert: "56.4",
+  },
+  {
     schluessel: "cover.grp_schnitt_tiefe",
     bezeichnung: "GRP: Tiefe am Gehrungsschnitt (Länge aussen = innen + Tiefe / tan Schnittwinkel)",
     bereich: "cover_technik",
@@ -330,6 +338,8 @@ export const GRP_ECKE_RUECKMASS = "cover.grp_ecke_rueckmass";
 
 /** Schlüssel der Vorgabe «Zweites Profil oben: Versatz aussen». */
 export const OBEN2_VERSATZ = "cover.oben2_versatz";
+/** Schlüssel der Vorgabe «Zweites Profil oben: Eckwinkel ab Ecke». */
+export const OBEN2_ECKWINKEL_ABSTAND = "cover.oben2_eckwinkel_abstand";
 
 /** Schlüssel der Vorgabe «GRP: Tiefe am Gehrungsschnitt» (Differenz aussen–innen bei 45°). */
 export const GRP_SCHNITT_TIEFE = "cover.grp_schnitt_tiefe";

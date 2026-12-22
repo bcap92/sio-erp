@@ -163,7 +163,7 @@ export default async function Artikel({ params }: { params: Promise<{ id: string
       {(bearbeiten || coverDef) && (
         <Karte className="mt-8" titel={coverDef ? `COVER: ${coverDef.name}` : "COVER"}>
           {bearbeiten ? (
-            <CoverTeilFormular artikelId={a.id} art={coverTeil?.art ?? null} eigenschaften={coverTeil?.eigenschaften ?? {}} />
+            <CoverTeilFormular artikelId={a.id} art={coverTeil?.art ?? null} eigenschaften={coverTeil?.eigenschaften ?? {}} kurzname={coverTeil?.kurzname ?? null} />
           ) : (
             <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[max-content_1fr]">
               {coverDef!.eigenschaften.filter((e) => coverTeil!.eigenschaften[e.schluessel] !== undefined).map((e) => (

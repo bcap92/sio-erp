@@ -1,0 +1,1 @@
+ALTER TABLE "cover_teil" ADD COLUMN "kurzname" text;

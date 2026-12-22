@@ -8,6 +8,7 @@ import { db } from "@/lib/db";
 import { aktuelleSitzung } from "@/lib/sitzung";
 import { darfAnlageLesen } from "@/module/cover/anlage";
 import { anlageFertigung } from "@/module/cover/fertigung";
+import { emmegiDatei } from "@/module/cover/emmegi";
 import { klebeanlageDatei } from "@/module/cover/klebeanlage";
 import { bearbeitungenText, endeText, mmText } from "@/module/cover/fertigung-text";
 
@@ -21,7 +22,7 @@ export default async function Fertigung({ params }: { params: Promise<{ id: stri
   const { id, anlageId } = await params;
   const f = await anlageFertigung(db as unknown as Db, anlageId);
   if (!f || f.projektId !== id) notFound();
-  const kleb = await klebeanlageDatei(db as unknown as Db, id, [anlageId]);
+  const [kleb, emm] = await Promise.all([klebeanlageDatei(db as unknown as Db, id, [anlageId]), emmegiDatei(db as unknown as Db, id, [anlageId])]);
   return (
     <Rahmen sitzung={sitzung}>
       <Seitenkopf
@@ -36,6 +37,20 @@ export default async function Fertigung({ params }: { params: Promise<{ id: stri
         </ul>
       )}
       <div className="flex flex-col gap-6">
+        {emm && (
+          <Karte titel="NC-Daten Emmegi (Laufprofile)">
+            <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+              <span>{emm.bloecke} Profilblöcke (Stück je Aufspannung A/C) · Datei {emm.dateiname}</span>
+              <a href={`/projekte/${id}/cover/emmegi?anlage=${anlageId}`} className="rounded-full border border-linie bg-white px-4 py-1.5 font-medium text-neutral-800 no-underline shadow-sm hover:bg-neutral-50">Emmegi-Job herunterladen</a>
+            </div>
+            <p className="mt-2 text-xs text-neutral-500">Makros und Aufspannung aus dem Bearbeitungsstamm (Emmegi-Vorlagen). Stopper und Führungsprofil folgen.</p>
+            {emm.offen.length > 0 && (
+              <ul className="mt-3 list-disc pl-6 text-sm text-amber-800">
+                {emm.offen.map((o) => <li key={o}>{o}</li>)}
+              </ul>
+            )}
+          </Karte>
+        )}
         {kleb && (
           <Karte titel="Glas-XML für die Klebeanlage">
             <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
