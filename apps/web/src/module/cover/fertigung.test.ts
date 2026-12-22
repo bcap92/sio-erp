@@ -11,6 +11,7 @@ import { anlageSpeichern } from "./anlage";
 import { coverTeilSetzen, systemSpeichern } from "./produktstamm";
 import { anlageFertigung } from "./fertigung";
 import { fertigungPdf } from "./fertigung-pdf";
+import { klebeanlageDatei } from "./klebeanlage";
 
 function ok<T>(e: { ok: true; wert: T } | { ok: false; fehler: string }): T {
   if (!e.ok) throw new Error(e.fehler);
@@ -27,6 +28,7 @@ describe("COVER-Fertigung (Profil- und Sägeliste)", () => {
   let anlageId = "";
   let glas = "";
   let grp = "";
+  let projektId = "";
 
   beforeEach(async () => {
     db = await testDatenbank();
@@ -35,7 +37,7 @@ describe("COVER-Fertigung (Profil- und Sägeliste)", () => {
     ok(await vorgabeSetzen(db, admin, MWST_SCHLUESSEL, "8.1", "2020-01-01"));
     const ek = ok(await kontaktAnlegen(db, avor, { art: "firma", name: "Kunde AG", rollen: ["endkunde"] }));
     const fp = ok(await kontaktAnlegen(db, avor, { art: "firma", name: "Partner AG", rollen: ["fachpartner"] }));
-    const projektId = ok(await projektAnlegen(db, avor, { bezeichnung: "Terrasse", kontakte: { endkunde: ek.id, besteller: fp.id } })).id;
+    projektId = ok(await projektAnlegen(db, avor, { bezeichnung: "Terrasse", kontakte: { endkunde: ek.id, besteller: fp.id } })).id;
     glas = ok(await artikelAnlegen(db, avor, { nummer: "GL-10", bezeichnung: "ESG 10 mm", einheit: "m²", beschaffung: "auftragsbezogen" })).id;
     grp = ok(await artikelAnlegen(db, avor, { nummer: "GRP-1", bezeichnung: "Glasleiste", einheit: "m", lagerlaengeMm: 6000 })).id;
     const lp = ok(await artikelAnlegen(db, avor, { nummer: "LP", bezeichnung: "Laufprofil", einheit: "m", lagerlaengeMm: 6000 })).id;
@@ -63,5 +65,17 @@ describe("COVER-Fertigung (Profil- und Sägeliste)", () => {
     expect(grp.stangen!.reduce((s, x) => s + x.teile.length, 0)).toBe(18);
     const pdf = await fertigungPdf(f, "22.12.26, 14:00");
     expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
+  });
+
+  it("Glas-XML für die Klebeanlage: Kopf aus dem Projekt, 9 Scheiben, Rollen als offen gemeldet", async () => {
+    const d = (await klebeanlageDatei(db, projektId))!;
+    expect(d.scheiben).toBe(9);
+    expect(d.xml).toContain("<customerName>Kunde AG</customerName>");
+    expect(d.xml).toContain("<glassThick>10</glassThick><width>");
+    expect(d.xml).toContain("<glassType>ESG 10 mm</glassType>");
+    expect(d.xml).toContain("<profile>Glasleiste</profile>");
+    expect(d.dateiname).toMatch(/_Terrasse\.xml$/);
+    expect(d.offen).toEqual(expect.arrayContaining(["Anlage 1: Glas noch nicht bestellt, Lieferant bleibt leer."]));
+    expect(await klebeanlageDatei(db, projektId, ["00000000-0000-0000-0000-000000000000"])).toBeNull();
   });
 });

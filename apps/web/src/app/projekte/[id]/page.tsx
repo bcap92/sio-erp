@@ -124,7 +124,12 @@ export default async function Projekt({ params }: { params: Promise<{ id: string
         <Karte
           titel="COVER-Anlagen"
           className="mt-6"
-          aktion={darfAnlageBearbeiten(sitzung.rollen) && <Link href={`/projekte/${p.id}/cover/neu`} className="rounded-full bg-sio-dunkel px-4 py-1.5 text-sm font-medium text-white no-underline shadow-sm hover:bg-sio-dunkel-hover hover:text-white">Neue Anlage</Link>}
+          aktion={
+            <div className="flex gap-2">
+              {anlagen.length > 0 && <a href={`/projekte/${p.id}/cover/klebeanlage`} className="rounded-full border border-linie bg-white px-4 py-1.5 text-sm font-medium text-neutral-800 no-underline shadow-sm hover:bg-neutral-50">Glas-XML alle Anlagen</a>}
+              {darfAnlageBearbeiten(sitzung.rollen) && <Link href={`/projekte/${p.id}/cover/neu`} className="rounded-full bg-sio-dunkel px-4 py-1.5 text-sm font-medium text-white no-underline shadow-sm hover:bg-sio-dunkel-hover hover:text-white">Neue Anlage</Link>}
+            </div>
+          }
         >
           {anlagen.length === 0 ? (
             <p className="text-sm text-neutral-500">Noch keine COVER-Anlage erfasst.</p>
