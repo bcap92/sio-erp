@@ -6,3 +6,4 @@ export * from "./produktstamm";
 export * from "./anlage";
 export * from "./bearbeitung";
 export * from "./einkauf";
+export * from "./fertigung/profilliste";

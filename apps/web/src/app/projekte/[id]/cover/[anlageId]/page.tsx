@@ -186,7 +186,10 @@ export default async function Anlage({ params }: { params: Promise<{ id: string;
 
   return (
     <Rahmen sitzung={sitzung}>
-      <Seitenkopf zurueck={<Link href={`/projekte/${p.id}`}>‹ {p.bezeichnung}</Link>} titel={a.bezeichnung} unter={<span><span className="font-mono">{p.nummer}</span> · {a.kurztext}</span>} />
+      <Seitenkopf zurueck={<Link href={`/projekte/${p.id}`}>‹ {p.bezeichnung}</Link>} titel={a.bezeichnung}
+        unter={<span><span className="font-mono">{p.nummer}</span> · {a.kurztext}</span>}
+        aktionen={<Link href={`/projekte/${p.id}/cover/${a.id}/fertigung`} className="rounded-full border border-linie bg-white px-4 py-1.5 text-sm font-medium text-neutral-800 no-underline shadow-sm hover:bg-neutral-50">Profil- und Sägeliste</Link>}
+      />
       {bestellt.length > 0 && (
         <p className="karte mb-6 text-sm text-amber-800">
           Schon bestellt:{" "}
