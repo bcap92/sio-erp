@@ -71,4 +71,10 @@ describe("Glas-XML Klebeanlage", () => {
     expect(klebeScheibenName([p("fest"), p("links")], 2, 0)).toBe("S2-P1");
     expect(klebeDateiname({ auftrag: "2026-0001-00", kunde: "", objekt: "MFH Haus 3/B." })).toBe("2026-0001-00_MFHHaus3_B.xml");
   });
+
+  it("Montagebilder nur für Scheiben mit Bohrungen, Nummer wie im XML (R2: Flügel 1R = Scheibe 12)", () => {
+    const a = { ...r2L1(), bohrungen: (seite: number, paneel: number) => (seite === 2 && paneel === 9 ? [{ nummer: "116", name: "Drehgriff", x: 750, z: 10000, kante: "rechts" as const }] : []) };
+    const { bilder } = klebeanlageXml({ auftrag: "1", kunde: "", objekt: "" }, [a]);
+    expect(bilder.map((b) => [b.nummer, b.name, b.scheibe.breite, b.scheibe.hoehe])).toEqual([[12, "L1 1R Seite 2", 6840, 22340]]);
+  });
 });

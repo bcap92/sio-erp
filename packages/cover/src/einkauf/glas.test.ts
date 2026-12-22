@@ -60,8 +60,8 @@ describe("Glasbestellung", () => {
     const a: AnlageEingabe = { ...v1, seiten: [seite(63870, [{ bewegung: "links", fixBreite: null, fluegel: true, oeffnet: "innen", verschluss: "arcos" }, ...Array(8).fill(fest)])] };
     const { scheiben, offen } = anlageScheiben(quelle(a));
     expect(offen).toEqual([]);
-    expect(scheiben[0]!.bohrungen).toEqual([{ nummer: "129", name: "Bohrung 129", x: 6000, z: 0 }]);
-    expect(scheiben[1]!.bohrungen).toEqual([{ nummer: "128", name: "Bohrung 128", x: 2200, z: 0 }]);
+    expect(scheiben[0]!.bohrungen).toEqual([{ nummer: "129", name: "Bohrung 129", x: 6000, z: 0, kante: "links" }]);
+    expect(scheiben[1]!.bohrungen).toEqual([{ nummer: "128", name: "Bohrung 128", x: 2200, z: 0, kante: "links" }]);
   });
 
   it("fehlende Griffposition wird gemeldet, Scheibe bleibt drin", () => {

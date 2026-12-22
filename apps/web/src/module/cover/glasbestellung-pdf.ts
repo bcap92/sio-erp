@@ -51,10 +51,10 @@ function zeichnung(doc: PDFKit.PDFDocument, p: GlasPosition, x0: number, y0: num
   const mx = gx - 5 * MM;
   doc.moveTo(mx, gy).lineTo(mx, gy + gh).moveTo(mx - 1.5 * MM, gy).lineTo(mx + 1.5 * MM, gy).moveTo(mx - 1.5 * MM, gy + gh).lineTo(mx + 1.5 * MM, gy + gh).stroke();
   doc.save().rotate(-90, { origin: [mx - 1.5 * MM, gy + gh / 2] }).text(mmText(p.hoehe), mx - 1.5 * MM - 15 * MM, gy + gh / 2 - 3 * MM, { width: 30 * MM, align: "center" }).restore();
-  // Bohrungen: Kreuz mit Kreis, Lage ab links / unten
+  // Bohrungen: Kreuz mit Kreis, Lage ab der Kante, zu der der Flügel schiebt, und ab unten
   p.bohrungen.forEach((bo, i) => {
     if (bo.x === null || bo.z === null) return;
-    const bx = gx + bo.x * f;
+    const bx = bo.kante === "rechts" ? gx + gb - bo.x * f : gx + bo.x * f;
     const by = gy + gh - bo.z * f;
     doc.circle(bx, by, 1.8 * MM).lineWidth(0.8).strokeColor(SIO_ROT).stroke();
     doc.moveTo(bx - 3 * MM, by).lineTo(bx + 3 * MM, by).moveTo(bx, by - 3 * MM).lineTo(bx, by + 3 * MM).lineWidth(0.3).stroke();
@@ -64,7 +64,7 @@ function zeichnung(doc: PDFKit.PDFDocument, p: GlasPosition, x0: number, y0: num
   let ly = my + 6 * MM;
   doc.fontSize(8).fillColor(SIO_SCHWARZ);
   p.bohrungen.forEach((bo, i) => {
-    doc.text(`${i + 1}  ${bo.name}: ${bo.x === null ? "?" : mmText(bo.x)} mm ab linker Kante, ${bo.z === null ? "?" : mmText(bo.z)} mm ab Unterkante`, x0, ly, { width: b });
+    doc.text(`${i + 1}  ${bo.name}: ${bo.x === null ? "?" : mmText(bo.x)} mm ab ${bo.kante === "rechts" ? "rechter" : "linker"} Kante, ${bo.z === null ? "?" : mmText(bo.z)} mm ab Unterkante`, x0, ly, { width: b });
     ly = doc.y;
   });
   doc.fontSize(7).fillColor("#666").text("Ansicht von innen. Masse in mm, Glasaussenmass.", x0, ly + 1 * MM, { width: b }).fillColor(SIO_SCHWARZ);

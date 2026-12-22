@@ -8,3 +8,4 @@ export * from "./bearbeitung";
 export * from "./einkauf";
 export * from "./fertigung/profilliste";
 export * from "./fertigung/klebeanlage";
+export * from "./fertigung/montagebild";

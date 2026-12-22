@@ -40,8 +40,24 @@ export default async function Fertigung({ params }: { params: Promise<{ id: stri
           <Karte titel="Glas-XML für die Klebeanlage">
             <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
               <span>{kleb.scheiben} Scheiben mit GRP oben und unten · Datei {kleb.dateiname}</span>
-              <a href={`/projekte/${id}/cover/klebeanlage?anlage=${anlageId}`} className="rounded-full border border-linie bg-white px-4 py-1.5 font-medium text-neutral-800 no-underline shadow-sm hover:bg-neutral-50">Glas-XML herunterladen</a>
+              <span className="flex gap-2">
+                <a href={`/projekte/${id}/cover/klebeanlage?anlage=${anlageId}`} className="rounded-full border border-linie bg-white px-4 py-1.5 font-medium text-neutral-800 no-underline shadow-sm hover:bg-neutral-50">Glas-XML herunterladen</a>
+                <a href={`/projekte/${id}/cover/klebeanlage?anlage=${anlageId}&zip=1`} className="rounded-full border border-linie bg-white px-4 py-1.5 font-medium text-neutral-800 no-underline shadow-sm hover:bg-neutral-50">XML mit Montagebildern (ZIP)</a>
+              </span>
             </div>
+            <p className="mt-3 text-sm">
+              Montagebilder (Scheiben mit Bohrungen):{" "}
+              {kleb.bilder.length === 0
+                ? "keine"
+                : kleb.bilder.map((b, i) => (
+                    <span key={b.nummer}>
+                      {i > 0 && " · "}
+                      <a href={`/projekte/${id}/cover/klebeanlage/bild/${b.nummer}?anlage=${anlageId}`} target="_blank" rel="noreferrer">
+                        {b.nummer} {b.name}
+                      </a>
+                    </span>
+                  ))}
+            </p>
             {kleb.offen.length > 0 && (
               <ul className="mt-3 list-disc pl-6 text-sm text-amber-800">
                 {kleb.offen.map((o) => <li key={o}>{o}</li>)}
