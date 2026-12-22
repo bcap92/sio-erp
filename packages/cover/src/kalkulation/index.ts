@@ -5,3 +5,4 @@ export * from "./glas";
 export * from "./teile";
 export * from "./stangen";
 export * from "./position";
+export * from "./mengen";

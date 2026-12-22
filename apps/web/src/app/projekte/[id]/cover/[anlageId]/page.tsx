@@ -10,6 +10,9 @@ import { eckRegeln, modulRegeln, scharnierRegeln, wasserschlitzRegeln, anlageLes
 import { auswahlFuerAnlage, auswahlTexte, entwaesserungMitWasserschlitzen } from "@/module/cover/auswahl";
 import { projektLesen } from "@/module/projekte/projekte";
 import { bestellungenZurAnlage } from "@/module/cover/verschlussbestellung";
+import { anlageVorkalkulation, darfVorkalkulationSehen } from "@/module/cover/vorkalkulation";
+import { darf } from "@sio/rechte";
+import { VorkalkKarte } from "../../../../cover/vorkalk-karte";
 import { AnlageFormular } from "../../../../cover/anlage-formular";
 import { Anlage3d } from "../../../../cover/anlage-3d";
 import { AnlageSkizze } from "../../../../cover/skizze";
@@ -46,6 +49,7 @@ export default async function Anlage({ params }: { params: Promise<{ id: string;
   if (!p || !a || a.projektId !== p.id) notFound();
   const bearbeiten = darfAnlageBearbeiten(sitzung.rollen);
   const bestellt = await bestellungenZurAnlage(db as unknown as Db, a.id);
+  const vorkalk = darfVorkalkulationSehen(sitzung.rollen) ? await anlageVorkalkulation(db as unknown as Db, a.id) : null;
   const anlageSystem = (await systemeFuerAnlage(db as unknown as Db, true)).find((s) => s.id === a.systemId);
   const breiten = { unten: anlageSystem?.untenBreite ?? null, oben: anlageSystem?.obenBreite ?? null };
   const glasstaerke = anlageSystem?.glastypen.find((g) => g.id === a.glastypId)?.glasstaerke ?? null;
@@ -197,6 +201,7 @@ export default async function Anlage({ params }: { params: Promise<{ id: string;
       )}
       {inhalt}
       <div className="mt-6 flex flex-col gap-6">
+        {vorkalk && <VorkalkKarte id={a.id} k={vorkalk} offerte={darf(sitzung.rollen, "belege", "bearbeiten")} />}
         <ZuschnittKarte eingabe={a.eingabe} breiten={breiten} namen={{ unten: "Laufprofil unten", oben: "Laufprofil oben" }} />
         <GlasKarte eingabe={a.eingabe} regeln={await glasRegeln(db as unknown as Db)} glasstaerke={glasstaerke} />
         <BearbeitungenKarte
