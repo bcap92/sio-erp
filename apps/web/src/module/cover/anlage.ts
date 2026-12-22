@@ -1,5 +1,5 @@
 import { ECKNIETE_ABSTAND, ECKWINKEL_ABSTAND, type EckRegeln, OEFFNUNG_ANSCHLAG_ABSTAND, SCHARNIER_BOHRUNG_ABSTAND, SCHARNIER_PANEELE_JE_BOHRUNG, type ScharnierRegeln, AUSSCHNITT_ABSTAND_GLASKANTE, DREHPUNKT_ABSTAND_ENDE, MODUL2_ABSTAND_DREHPUNKT, MODUL2_AB_PANEELE, MODUL3_ABSTAND_AUSSCHNITT, MODUL_ABSTAND_WANDENDE, MODUL_ABSTAND_ENDE, MODUL_ABSTAND_KANTE, MONTAGELOCH_VERSATZ, type ModulRegeln, WASSERSCHLITZ_ABSTAND_STOSS, WASSERSCHLITZ_ABSTAND_MAX, WASSERSCHLITZ_START, type WasserschlitzRegeln, GRP_SCHNITT_TIEFE, GRP_ECKE_RUECKMASS, GRP_FLUEGEL_NACHBAR_UEBERSTAND, GRP_FLUEGEL_UEBERSTAND, GRP_FLUEGEL_WINKEL, ABZUG_ECKE_MASS, ECKE_GLASABSTAND, GLAS_FASE, ABZUG_ELEMENT_HOEHE, ABZUG_GLAS_HOEHE, GLAS_RUNDUNG, type GlasRegeln, GRP_UEBERSTAND, LUFT_WANDENDE, KORREKTUR_JE_STOSS, PANEEL_MAX_BREITE, anlageAusJson, leereAusfuehrung, zusatzArtikelIds, anlageKurztext, anlagePruefen, type AnlageEingabe, type AnlageRegeln } from "@sio/cover";
-import { coverAnlage, coverSystem, coverSystemGlas, coverTeil, protokoll, type Db } from "@sio/db";
+import { coverAnlage, coverSystem, coverSystemGlas, coverTeil, protokoll, user, type Db } from "@sio/db";
 import { darf } from "@sio/rechte";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import type { Ausfuehrend, Ergebnis } from "../../lib/typen";
@@ -209,6 +209,11 @@ export interface AnlageSpeichernEingabe {
   oberflaeche: string;
   bemerkung: string;
   eingabe: unknown;
+  /**
+   * Änderungsstand beim Öffnen (geaendertAm als ISO-Text). Hat inzwischen jemand anderes gespeichert, wird
+   * abgewiesen statt überschrieben (ersetzt Ci40 «Sperren/Entsperren»: keine vergessenen Sperren).
+   */
+  stand?: string;
 }
 
 export interface SystemFuerAnlage {
@@ -242,7 +247,7 @@ export async function systemeFuerAnlage(db: Db, mitInaktiv = false): Promise<Sys
   }));
 }
 
-export async function anlageSpeichern(db: Db, wer: Ausfuehrend, e: AnlageSpeichernEingabe): Promise<Ergebnis<{ id: string }>> {
+export async function anlageSpeichern(db: Db, wer: Ausfuehrend, e: AnlageSpeichernEingabe): Promise<Ergebnis<{ id: string; stand: string }>> {
   if (!darfAnlageBearbeiten(wer.rollen)) return { ok: false, fehler: "Keine Berechtigung für COVER-Anlagen." };
   const bezeichnung = e.bezeichnung.trim();
   if (!bezeichnung || bezeichnung.length > 120) return { ok: false, fehler: "Bezeichnung angeben (z. B. «Wintergarten Süd»)." };
@@ -293,6 +298,13 @@ export async function anlageSpeichern(db: Db, wer: Ausfuehrend, e: AnlageSpeiche
   };
   return db.transaction(async (tx) => {
     let id = e.id;
+    if (id && e.stand !== undefined) {
+      const [jetzt] = await tx.select({ am: coverAnlage.geaendertAm, von: coverAnlage.geaendertVon }).from(coverAnlage).where(eq(coverAnlage.id, id)).for("update");
+      if (jetzt && jetzt.am.toISOString() !== e.stand) {
+        const [u] = jetzt.von ? await tx.select({ name: user.name }).from(user).where(eq(user.id, jetzt.von)) : [];
+        return { ok: false, fehler: `Die Anlage wurde inzwischen von ${u?.name ?? "jemand anderem"} geändert (${zeitText(jetzt.am)}). Seite neu laden und die Änderung nochmals eingeben.` } as const;
+      }
+    }
     if (id) await tx.update(coverAnlage).set(werte).where(eq(coverAnlage.id, id));
     else id = (await tx.insert(coverAnlage).values(werte).returning({ id: coverAnlage.id }))[0]!.id;
     await tx.insert(protokoll).values({
@@ -302,7 +314,31 @@ export async function anlageSpeichern(db: Db, wer: Ausfuehrend, e: AnlageSpeiche
       objektId: id,
       details: { projektId: e.projektId, bezeichnung, systemId: sys.id, glastypId: e.glastypId, eingabe },
     });
-    return { ok: true, wert: { id: id! } } as const;
+    return { ok: true, wert: { id: id!, stand: werte.geaendertAm.toISOString() } } as const;
+  });
+}
+
+const zeitText = (d: Date) =>
+  new Intl.DateTimeFormat("de-CH", { timeZone: "Europe/Zurich", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(d);
+
+/**
+ * Kopiert eine Anlage (Ci40 «Auftragsposition kopieren») ins selbe oder ein anderes Projekt. Bestellungen und
+ * Änderungsstand werden nicht mitkopiert; die Kopie heisst «… (Kopie)», wenn keine Bezeichnung angegeben ist.
+ */
+export async function anlageKopieren(db: Db, wer: Ausfuehrend, id: string, ziel?: { projektId?: string; bezeichnung?: string }): Promise<Ergebnis<{ id: string; projektId: string }>> {
+  if (!darfAnlageBearbeiten(wer.rollen)) return { ok: false, fehler: "Keine Berechtigung für COVER-Anlagen." };
+  const a = UUID.test(id) ? await anlageZeile(db, id) : null;
+  if (!a) return { ok: false, fehler: "Anlage nicht gefunden." };
+  const projektId = ziel?.projektId || a.projektId;
+  if (!UUID.test(projektId) || !(await projektLesen(db, projektId))) return { ok: false, fehler: "Projekt nicht gefunden." };
+  const bezeichnung = (ziel?.bezeichnung?.trim() || `${a.bezeichnung} (Kopie)`).slice(0, 120);
+  return db.transaction(async (tx) => {
+    const [neu] = await tx
+      .insert(coverAnlage)
+      .values({ projektId, bezeichnung, systemId: a.systemId, glastypId: a.glastypId, hoehe: a.hoehe, oberflaeche: a.oberflaeche, bemerkung: a.bemerkung, eingabe: a.eingabe, geaendertVon: wer.id, geaendertAm: new Date() })
+      .returning({ id: coverAnlage.id });
+    await tx.insert(protokoll).values({ benutzerId: wer.id, aktion: "cover_anlage_kopiert", objektTyp: "cover_anlage", objektId: neu!.id, details: { von: id, projektId, bezeichnung } });
+    return { ok: true, wert: { id: neu!.id, projektId } } as const;
   });
 }
 
@@ -355,6 +391,7 @@ export interface AnlageDaten {
   eingabe: AnlageEingabe;
   kurztext: string;
   geaendertAm: Date;
+  geaendertVon: string | null;
 }
 
 function daten(a: typeof coverAnlage.$inferSelect, systemName: string, glastyp: string): AnlageDaten {
@@ -372,6 +409,7 @@ function daten(a: typeof coverAnlage.$inferSelect, systemName: string, glastyp: 
     eingabe,
     kurztext: anlageKurztext(eingabe),
     geaendertAm: a.geaendertAm,
+    geaendertVon: a.geaendertVon,
   };
 }
 

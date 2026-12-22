@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { aktuelleSitzung } from "@/lib/sitzung";
-import { anlageLoeschen, anlageSpeichern } from "./anlage";
+import { anlageKopieren, anlageLoeschen, anlageSpeichern } from "./anlage";
 import { auswahlSpeichern, verschlussBearbeitungenSpeichern, verschlussEinkaufSpeichern } from "./auswahl";
 import { bearbeitungsartSpeichern, ci40BearbeitungsartenUebernehmen } from "./bearbeitungsarten";
 import { ci40TeileUebernehmen, coverTeilSetzen, systemSpeichern } from "./produktstamm";
@@ -16,6 +16,8 @@ export interface CoverStatus {
   fehler?: string;
   werte?: Record<string, string>;
   versuch?: number;
+  /** Änderungsstand der gespeicherten Anlage */
+  stand?: string;
 }
 
 const text = (f: FormData, n: string) => String(f.get(n) ?? "");
@@ -93,12 +95,22 @@ export async function anlageSichern(v: CoverStatus, form: FormData): Promise<Cov
     oberflaeche: text(form, "oberflaeche"),
     bemerkung: text(form, "bemerkung"),
     eingabe,
+    ...(id ? { stand: text(form, "stand") } : {}),
   });
   if (!r.ok) return { fehler: r.fehler, werte: werteAus(form), versuch };
   revalidatePath(`/projekte/${projektId}`);
   if (!id) redirect(`/projekte/${projektId}/cover/${r.wert.id}`);
   revalidatePath(`/projekte/${projektId}/cover/${id}`);
-  return { meldung: "Gespeichert.", werte: werteAus(form), versuch };
+  return { meldung: "Gespeichert.", werte: werteAus(form), versuch, stand: r.wert.stand };
+}
+
+export async function anlageKopierenSichern(v: CoverStatus, form: FormData): Promise<CoverStatus> {
+  const w = await wer();
+  if (!w) return { fehler: "Nicht angemeldet." };
+  const r = await anlageKopieren(db as unknown as Db, w, text(form, "id"), { bezeichnung: text(form, "kopieName") });
+  if (!r.ok) return { fehler: r.fehler, versuch: (v.versuch ?? 0) + 1 };
+  revalidatePath(`/projekte/${r.wert.projektId}`);
+  redirect(`/projekte/${r.wert.projektId}/cover/${r.wert.id}`);
 }
 
 export async function anlageEntfernen(v: CoverStatus, form: FormData): Promise<CoverStatus> {

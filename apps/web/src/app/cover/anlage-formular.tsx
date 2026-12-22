@@ -39,7 +39,7 @@ import {
 import Link from "next/link";
 import { useActionState, useMemo, useState } from "react";
 import { Status } from "@/components/status";
-import { anlageEntfernen, anlageSichern, type CoverStatus } from "@/module/cover/aktionen";
+import { anlageEntfernen, anlageKopierenSichern, anlageSichern, type CoverStatus } from "@/module/cover/aktionen";
 import { Anlage3d, type Auswahl } from "./anlage-3d";
 
 const leer: CoverStatus = {};
@@ -62,6 +62,8 @@ export interface AnlageStart {
   oberflaeche: string;
   bemerkung: string;
   eingabe: AnlageEingabe;
+  /** Änderungsstand beim Öffnen (Schutz gegen Überschreiben) */
+  stand: string;
 }
 
 /** Eintrag einer Auswahlliste, wie ihn das Formular braucht (aktive und die bei dieser Anlage schon gewählten). */
@@ -329,6 +331,7 @@ export function AnlageFormular({
 }) {
   const [status, aktion, laeuft] = useActionState(anlageSichern, leer);
   const [loeschStatus, loeschen, loeschLaeuft] = useActionState(anlageEntfernen, leer);
+  const [kopieStatus, kopieren, kopieLaeuft] = useActionState(anlageKopierenSichern, leer);
   const [systemId, setSystemId] = useState(start?.systemId ?? (systeme.length === 1 ? systeme[0]!.id : ""));
   const [glastypId, setGlastypId] = useState(start?.glastypId ?? "");
   // Alle Felder gesteuert: React setzt ein Formular nach dem Absenden zurück, auch wenn der Server einen Fehler meldet.
@@ -414,6 +417,7 @@ export function AnlageFormular({
   return (
     <form action={aktion} className="flex flex-col gap-6">
       {start && <input type="hidden" name="id" value={start.id} />}
+      {start && <input type="hidden" name="stand" value={status.stand ?? start.stand} />}
       <input type="hidden" name="projektId" value={projektId} />
       <input type="hidden" name="eingabe" value={JSON.stringify(eingabe)} />
 
@@ -748,7 +752,21 @@ export function AnlageFormular({
         <button type="submit" disabled={laeuft}>{start ? "Speichern" : "Anlage anlegen"}</button>
         <Status s={status} />
         {start && (
-          <button type="submit" formAction={loeschen} formNoValidate data-neutral disabled={loeschLaeuft} className="ml-auto text-sm">
+          <button
+            type="submit"
+            formAction={kopieren}
+            formNoValidate
+            data-neutral
+            disabled={kopieLaeuft}
+            className="ml-auto text-sm"
+            title="Legt eine Kopie im selben Projekt an (wie gespeichert, ohne ungespeicherte Änderungen) und öffnet sie."
+          >
+            Anlage kopieren
+          </button>
+        )}
+        <Status s={kopieStatus} />
+        {start && (
+          <button type="submit" formAction={loeschen} formNoValidate data-neutral disabled={loeschLaeuft} className="text-sm">
             Anlage löschen
           </button>
         )}
