@@ -14,7 +14,7 @@ import type { AnlageEingabe } from "./index";
 export interface ProfilEnde {
   /** Schnittwinkel zur Profilachse in Zehntelgrad (900 = rechtwinklig) */
   winkel: number;
-  art: "ecke" | "gerade" | "wand" | "frei";
+  art: "ecke" | "gerade" | "wand" | "frei" | "stoss";
 }
 
 export interface ProfilZuschnitt {
@@ -59,7 +59,7 @@ function ende(knick: number | null, wand: number | null): { ende: ProfilEnde | n
 }
 
 /** Abzug (oder Zuschlag) an einem Gehrungsende: Breite / tan(Winkel), auf Zehntelmillimeter gerundet. */
-function gehrungsAbzug(breite: number, winkel: number): number {
+export function gehrungsAbzug(breite: number, winkel: number): number {
   return winkel === 900 ? 0 : Math.round(breite / Math.tan((winkel / 10) * (Math.PI / 180)));
 }
 
@@ -70,6 +70,19 @@ export function profilZuschnitt(aussen: number, breite: number, links: ReturnTyp
       ? aussen - (links.innenKuerzer ? 1 : -1) * gehrungsAbzug(breite, links.ende.winkel) - (rechts.innenKuerzer ? 1 : -1) * gehrungsAbzug(breite, rechts.ende.winkel)
       : null;
   return { aussen, innen, links: links.ende, rechts: rechts.ende };
+}
+
+/**
+ * Enden der Seite i (wie im Zuschnitt): Schnitt und ob die Innenkante dort kürzer ist. Für das Aufteilen in
+ * Teillängen, bei denen nur das erste und das letzte Stück die Enden der Seite tragen.
+ */
+export function seiteEnden(a: AnlageEingabe, i: number) {
+  const s = a.seiten[i]!;
+  const vorher = i > 0 ? a.seiten[i - 1]! : null;
+  return {
+    links: ende(vorher ? vorher.winkelNaechste : null, i === 0 ? s.wandLinks : null),
+    rechts: ende(i < a.seiten.length - 1 ? s.winkelNaechste : null, i === a.seiten.length - 1 ? s.wandRechts : null),
+  };
 }
 
 /** Zuschnitt der Laufprofile unten und oben für jede Seite der Anlage. */

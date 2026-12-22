@@ -2,7 +2,7 @@ import { anlageZuschnitt, eigenschaftText, type AnlageEingabe, type ProfilBreite
 import { Karte } from "@/components/ui";
 
 const mm = (v: number | null) => (v === null ? "–" : eigenschaftText("mm", v));
-const ENDE: Record<ProfilEnde["art"], string> = { ecke: "Ecke", gerade: "gerade", wand: "Wand", frei: "frei" };
+const ENDE: Record<ProfilEnde["art"], string> = { ecke: "Ecke", gerade: "gerade", wand: "Wand", frei: "frei", stoss: "Stoss" };
 const ende = (e: ProfilEnde | null) => (e ? `${eigenschaftText("grad", e.winkel)}° ${ENDE[e.art]}` : "offen");
 
 /** Zuschnitt der Laufprofile je Seite (C3, nur Regeln, die durch Referenzanlagen belegt sind). */
