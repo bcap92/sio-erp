@@ -6,7 +6,7 @@ const ENDE: Record<ProfilEnde["art"], string> = { ecke: "Ecke", gerade: "gerade"
 const ende = (e: ProfilEnde | null) => (e ? `${eigenschaftText("grad", e.winkel)}° ${ENDE[e.art]}` : "offen");
 
 /** Zuschnitt der Laufprofile je Seite (C3, nur Regeln, die durch Referenzanlagen belegt sind). */
-export function ZuschnittKarte({ eingabe, breiten, namen }: { eingabe: AnlageEingabe; breiten: ProfilBreiten; namen: { unten: string; oben: string } }) {
+export function ZuschnittKarte({ eingabe, breiten, namen }: { eingabe: AnlageEingabe; breiten: ProfilBreiten; namen: { unten: string; oben: string; oben2?: string } }) {
   const z = anlageZuschnitt(eingabe, breiten);
   const zeile = (seite: number, name: string, p: ProfilZuschnitt | null) => (
     <tr key={`${seite}-${name}`}>
@@ -32,7 +32,7 @@ export function ZuschnittKarte({ eingabe, breiten, namen }: { eingabe: AnlageEin
             <th>Schnitt rechts</th>
           </tr>
         </thead>
-        <tbody>{z.flatMap((s, i) => [zeile(i + 1, namen.unten, s.unten), zeile(i + 1, namen.oben, s.oben)])}</tbody>
+        <tbody>{z.flatMap((s, i) => [zeile(i + 1, namen.unten, s.unten), zeile(i + 1, namen.oben, s.oben), ...(s.oben2 !== undefined ? [zeile(i + 1, namen.oben2 ?? "Zweites Profil oben", s.oben2)] : [])])}</tbody>
       </table>
       {offen.length > 0 && (
         <ul className="mt-2 text-xs text-amber-700">

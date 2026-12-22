@@ -65,7 +65,7 @@ async function systemeMitTeil(db: Db, artikelId: string): Promise<string[]> {
   const alle = await db.select().from(coverSystem);
   const glas = await db.select({ systemId: coverSystemGlas.systemId }).from(coverSystemGlas).where(eq(coverSystemGlas.glastypId, artikelId));
   const ids = new Set(glas.map((g) => g.systemId));
-  return alle.filter((s) => s.glasleisteId === artikelId || s.laufprofilUntenId === artikelId || s.laufprofilObenId === artikelId || ids.has(s.id)).map((s) => s.name);
+  return alle.filter((s) => s.glasleisteId === artikelId || s.laufprofilUntenId === artikelId || s.laufprofilObenId === artikelId || s.laufprofilOben2Id === artikelId || ids.has(s.id)).map((s) => s.name);
 }
 
 export interface TeilAuswahl {
@@ -92,6 +92,8 @@ export interface SystemEingabe {
   glasleisteId: string;
   laufprofilUntenId: string;
   laufprofilObenId: string;
+  /** zweites Profil oben (z. B. AMP2 neben ALP2); leer = keins */
+  laufprofilOben2Id?: string | null;
   glastypIds: string[];
   aktiv: boolean;
 }
@@ -108,13 +110,15 @@ export async function systemSpeichern(db: Db, wer: Ausfuehrend, e: SystemEingabe
   if (!(await artPruefen(db, e.glasleisteId, "glasleiste"))) return { ok: false, fehler: "Glasleistenprofil wählen." };
   if (!(await artPruefen(db, e.laufprofilUntenId, "laufprofil"))) return { ok: false, fehler: "Laufprofil unten wählen." };
   if (!(await artPruefen(db, e.laufprofilObenId, "laufprofil"))) return { ok: false, fehler: "Laufprofil oben wählen." };
+  const oben2 = e.laufprofilOben2Id || null;
+  if (oben2 && (oben2 === e.laufprofilObenId || !(await artPruefen(db, oben2, "laufprofil")))) return { ok: false, fehler: "Zweites Laufprofil oben: ein anderes Laufprofil wählen oder leer lassen." };
   const glas = [...new Set(e.glastypIds)];
   if (glas.length === 0) return { ok: false, fehler: "Mindestens einen Glastyp wählen." };
   for (const g of glas) if (!(await artPruefen(db, g, "glastyp"))) return { ok: false, fehler: "Ungültiger Glastyp." };
   if (e.id && !UUID.test(e.id)) return { ok: false, fehler: "System nicht gefunden." };
   const [gleich] = await db.select({ id: coverSystem.id }).from(coverSystem).where(eq(coverSystem.name, name));
   if (gleich && gleich.id !== e.id) return { ok: false, fehler: "Ein System mit diesem Namen gibt es schon." };
-  const werte = { name, glasleisteId: e.glasleisteId, laufprofilUntenId: e.laufprofilUntenId, laufprofilObenId: e.laufprofilObenId, aktiv: e.aktiv, geaendertVon: wer.id, geaendertAm: new Date() };
+  const werte = { name, glasleisteId: e.glasleisteId, laufprofilUntenId: e.laufprofilUntenId, laufprofilObenId: e.laufprofilObenId, laufprofilOben2Id: oben2, aktiv: e.aktiv, geaendertVon: wer.id, geaendertAm: new Date() };
   return db.transaction(async (tx) => {
     let id = e.id;
     if (id) {
@@ -138,6 +142,7 @@ export interface SystemZeile {
   glasleiste: TeilAuswahl;
   laufprofilUnten: TeilAuswahl;
   laufprofilOben: TeilAuswahl;
+  laufprofilOben2: TeilAuswahl | null;
   glastypen: TeilAuswahl[];
 }
 
@@ -145,7 +150,7 @@ export async function systeme(db: Db): Promise<SystemZeile[]> {
   const s = await db.select().from(coverSystem).orderBy(asc(coverSystem.name));
   if (s.length === 0) return [];
   const glas = await db.select().from(coverSystemGlas).where(inArray(coverSystemGlas.systemId, s.map((x) => x.id)));
-  const ids = [...new Set([...s.flatMap((x) => [x.glasleisteId, x.laufprofilUntenId, x.laufprofilObenId]), ...glas.map((g) => g.glastypId)])];
+  const ids = [...new Set([...s.flatMap((x) => [x.glasleisteId, x.laufprofilUntenId, x.laufprofilObenId, ...(x.laufprofilOben2Id ? [x.laufprofilOben2Id] : [])]), ...glas.map((g) => g.glastypId)])];
   const kurz = await artikelKurz(db, ids);
   const teil = (id: string): TeilAuswahl => ({ artikelId: id, nummer: kurz.get(id)?.nummer ?? "?", bezeichnung: kurz.get(id)?.bezeichnung ?? "" });
   return s.map((x) => ({
@@ -155,6 +160,7 @@ export async function systeme(db: Db): Promise<SystemZeile[]> {
     glasleiste: teil(x.glasleisteId),
     laufprofilUnten: teil(x.laufprofilUntenId),
     laufprofilOben: teil(x.laufprofilObenId),
+    laufprofilOben2: x.laufprofilOben2Id ? teil(x.laufprofilOben2Id) : null,
     glastypen: glas.filter((g) => g.systemId === x.id).map((g) => teil(g.glastypId)).sort((a, b) => a.nummer.localeCompare(b.nummer, "de-CH", { numeric: true })),
   }));
 }

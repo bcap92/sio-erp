@@ -36,6 +36,11 @@ export const coverSystem = pgTable("cover_system", {
   laufprofilObenId: uuid("laufprofil_oben_id")
     .notNull()
     .references(() => artikel.id, { onDelete: "restrict" }),
+  /**
+   * zweites Profil oben (Ci40 kombiniertes Leitprofil «AMP2+ALP2»: AMP2 aussen neben ALP2); null = nur ein Profil.
+   * Wird getrennt zugeschnitten, bearbeitet und kalkuliert.
+   */
+  laufprofilOben2Id: uuid("laufprofil_oben2_id").references(() => artikel.id, { onDelete: "restrict" }),
   aktiv: boolean("aktiv").notNull().default(true),
   geaendertVon: text("geaendert_von").references(() => user.id, { onDelete: "set null" }),
   geaendertAm: timestamp("geaendert_am", { withTimezone: true }).notNull().defaultNow(),

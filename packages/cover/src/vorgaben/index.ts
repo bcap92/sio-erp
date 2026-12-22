@@ -135,6 +135,14 @@ export const COVER_VORGABEN: Ci40Vorgabewert[] = [
     wert: "4.3",
   },
   {
+    schluessel: "cover.oben2_versatz",
+    bezeichnung: "Zweites Profil oben (AMP2): Versatz aussen vor dem Laufprofil oben (Länge aussen + Versatz / tan Gehrung je Gehrungsende)",
+    bereich: "cover_technik",
+    einheit: "mm",
+    herkunft: "Ci40-Zuschnitt R1/R2: AMP2 an der Gehrung 3.4 / tan(Gehrung) länger als ALP2 (R1 57.5°: +2.17, R2 45°: +3.4); offene Frage 44a",
+    wert: "3.4",
+  },
+  {
     schluessel: "cover.grp_schnitt_tiefe",
     bezeichnung: "GRP: Tiefe am Gehrungsschnitt (Länge aussen = innen + Tiefe / tan Schnittwinkel)",
     bereich: "cover_technik",
@@ -319,6 +327,9 @@ export const GRP_FLUEGEL_NACHBAR_UEBERSTAND = "cover.grp_fluegel_nachbar_ueberst
 /** Schlüssel der Vorgaben «GRP an der Ecke»: Glasabstand und Rückmass für das Ende innen bei beliebiger Gehrung. */
 export const ECKE_GLASABSTAND = "cover.ecke_glasabstand";
 export const GRP_ECKE_RUECKMASS = "cover.grp_ecke_rueckmass";
+
+/** Schlüssel der Vorgabe «Zweites Profil oben: Versatz aussen». */
+export const OBEN2_VERSATZ = "cover.oben2_versatz";
 
 /** Schlüssel der Vorgabe «GRP: Tiefe am Gehrungsschnitt» (Differenz aussen–innen bei 45°). */
 export const GRP_SCHNITT_TIEFE = "cover.grp_schnitt_tiefe";

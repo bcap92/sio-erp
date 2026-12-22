@@ -1,4 +1,4 @@
-import { ECKNIETE_ABSTAND, ECKWINKEL_ABSTAND, type EckRegeln, OEFFNUNG_ANSCHLAG_ABSTAND, SCHARNIER_BOHRUNG_ABSTAND, SCHARNIER_PANEELE_JE_BOHRUNG, type ScharnierRegeln, AUSSCHNITT_ABSTAND_GLASKANTE, DREHPUNKT_ABSTAND_ENDE, MODUL2_ABSTAND_DREHPUNKT, MODUL2_AB_PANEELE, MODUL3_ABSTAND_AUSSCHNITT, MODUL_ABSTAND_WANDENDE, MODUL_ABSTAND_ENDE, MODUL_ABSTAND_KANTE, MONTAGELOCH_VERSATZ, type ModulRegeln, WASSERSCHLITZ_ABSTAND_STOSS, WASSERSCHLITZ_ABSTAND_MAX, WASSERSCHLITZ_START, type WasserschlitzRegeln, GRP_SCHNITT_TIEFE, GRP_ECKE_RUECKMASS, GRP_FLUEGEL_NACHBAR_UEBERSTAND, GRP_FLUEGEL_UEBERSTAND, GRP_FLUEGEL_WINKEL, ABZUG_ECKE_MASS, ECKE_GLASABSTAND, GLAS_FASE, ABZUG_ELEMENT_HOEHE, ABZUG_GLAS_HOEHE, GLAS_RUNDUNG, type GlasRegeln, GRP_UEBERSTAND, LUFT_WANDENDE, KORREKTUR_JE_STOSS, PANEEL_MAX_BREITE, anlageAusJson, leereAusfuehrung, zusatzArtikelIds, anlageKurztext, anlagePruefen, type AnlageEingabe, type AnlageRegeln } from "@sio/cover";
+import { ECKNIETE_ABSTAND, ECKWINKEL_ABSTAND, type EckRegeln, OEFFNUNG_ANSCHLAG_ABSTAND, SCHARNIER_BOHRUNG_ABSTAND, SCHARNIER_PANEELE_JE_BOHRUNG, type ScharnierRegeln, AUSSCHNITT_ABSTAND_GLASKANTE, DREHPUNKT_ABSTAND_ENDE, MODUL2_ABSTAND_DREHPUNKT, MODUL2_AB_PANEELE, MODUL3_ABSTAND_AUSSCHNITT, MODUL_ABSTAND_WANDENDE, MODUL_ABSTAND_ENDE, MODUL_ABSTAND_KANTE, MONTAGELOCH_VERSATZ, type ModulRegeln, WASSERSCHLITZ_ABSTAND_STOSS, WASSERSCHLITZ_ABSTAND_MAX, WASSERSCHLITZ_START, type WasserschlitzRegeln, GRP_SCHNITT_TIEFE, OBEN2_VERSATZ, type ProfilBreiten, GRP_ECKE_RUECKMASS, GRP_FLUEGEL_NACHBAR_UEBERSTAND, GRP_FLUEGEL_UEBERSTAND, GRP_FLUEGEL_WINKEL, ABZUG_ECKE_MASS, ECKE_GLASABSTAND, GLAS_FASE, ABZUG_ELEMENT_HOEHE, ABZUG_GLAS_HOEHE, GLAS_RUNDUNG, type GlasRegeln, GRP_UEBERSTAND, LUFT_WANDENDE, KORREKTUR_JE_STOSS, PANEEL_MAX_BREITE, anlageAusJson, leereAusfuehrung, zusatzArtikelIds, anlageKurztext, anlagePruefen, type AnlageEingabe, type AnlageRegeln } from "@sio/cover";
 import { coverAnlage, coverSystem, coverSystemGlas, coverTeil, protokoll, user, type Db } from "@sio/db";
 import { darf } from "@sio/rechte";
 import { and, asc, eq, inArray } from "drizzle-orm";
@@ -226,12 +226,14 @@ export interface SystemFuerAnlage {
   untenHoehe: number | null;
   obenBreite: number | null;
   obenHoehe: number | null;
+  /** zweites Profil oben (z. B. AMP2): Breite; null = System ohne zweites Profil */
+  oben2: { breite: number | null } | null;
 }
 
 /** Aktive Systeme (mit inaktiv = auch die inaktiven) mit erlaubten Glastypen und Profilmassen. */
 export async function systemeFuerAnlage(db: Db, mitInaktiv = false): Promise<SystemFuerAnlage[]> {
   const liste = (await systeme(db)).filter((s) => mitInaktiv || s.aktiv);
-  const ids = [...new Set(liste.flatMap((s) => [s.laufprofilUnten.artikelId, s.laufprofilOben.artikelId, ...s.glastypen.map((g) => g.artikelId)]))];
+  const ids = [...new Set(liste.flatMap((s) => [s.laufprofilUnten.artikelId, s.laufprofilOben.artikelId, ...(s.laufprofilOben2 ? [s.laufprofilOben2.artikelId] : []), ...s.glastypen.map((g) => g.artikelId)]))];
   const teile = ids.length ? await db.select({ id: coverTeil.artikelId, e: coverTeil.eigenschaften }).from(coverTeil).where(inArray(coverTeil.artikelId, ids)) : [];
   const e = new Map(teile.map((t) => [t.id, t.e]));
   const wert = (id: string, k: string) => e.get(id)?.[k] ?? null;
@@ -244,7 +246,21 @@ export async function systemeFuerAnlage(db: Db, mitInaktiv = false): Promise<Sys
     untenHoehe: wert(s.laufprofilUnten.artikelId, "hoehe"),
     obenBreite: wert(s.laufprofilOben.artikelId, "breite"),
     obenHoehe: wert(s.laufprofilOben.artikelId, "hoehe"),
+    oben2: s.laufprofilOben2 ? { breite: wert(s.laufprofilOben2.artikelId, "breite") } : null,
   }));
+}
+
+/** Profilbreiten für Zuschnitt und Bearbeitungen; beim zweiten Profil oben mit dem Versatz aus dem Vorgabestamm. */
+export async function profilBreiten(db: Db, m: SystemFuerAnlage | undefined): Promise<ProfilBreiten> {
+  let versatz: number | null = null;
+  if (m?.oben2) {
+    try {
+      versatz = await vorgabeMassLesen(db, OBEN2_VERSATZ);
+    } catch {
+      versatz = null;
+    }
+  }
+  return { unten: m?.untenBreite ?? null, oben: m?.obenBreite ?? null, oben2: m?.oben2 ? { breite: m.oben2.breite, versatz } : null };
 }
 
 export async function anlageSpeichern(db: Db, wer: Ausfuehrend, e: AnlageSpeichernEingabe): Promise<Ergebnis<{ id: string; stand: string }>> {

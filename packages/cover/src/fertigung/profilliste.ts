@@ -14,8 +14,11 @@ import { zuschnittOptimieren, type ZuschnittStange } from "../zuschnitt/optimier
  * Ohne Teillängen ist das Laufprofil ein Stück; ist es länger als die Stange, wird das gemeldet (offene Frage 42).
  */
 
-export type ProfilArt = "unten" | "oben" | "grp";
-export const PROFIL_ART_TEXT: Record<ProfilArt, string> = { unten: "Laufprofil unten", oben: "Laufprofil oben", grp: "GRP" };
+export type ProfilArt = "unten" | "oben" | "oben2" | "grp";
+export const PROFIL_ART_TEXT: Record<ProfilArt, string> = { unten: "Laufprofil unten", oben: "Laufprofil oben", oben2: "Zweites Profil oben", grp: "GRP" };
+
+/** Bearbeitungen des Laufprofils oben, die auch das zweite Profil oben bekommt (R1/R2: AMP2 MoLo, Alu-Modul, Eckwinkel). */
+export const OBEN2_BEARBEITUNGEN: ReadonlySet<string> = new Set(["montageloch", "alu_modul", "eckwinkel"]);
 
 export interface ProfilStueck {
   art: ProfilArt;
@@ -39,7 +42,7 @@ export interface ProfilStueck {
 }
 
 const STOSS: ProfilEnde = { winkel: 900, art: "stoss" };
-const KURZ: Record<"unten" | "oben", string> = { unten: "LU", oben: "LO" };
+const KURZ: Record<"unten" | "oben" | "oben2", string> = { unten: "LU", oben: "LO", oben2: "LO2" };
 
 export function anlageProfilliste(
   a: AnlageEingabe,
@@ -53,15 +56,24 @@ export function anlageProfilliste(
   const offen: string[] = [];
   a.seiten.forEach((s, i) => {
     const enden = seiteEnden(a, i);
-    for (const lage of ["oben", "unten"] as const) {
+    for (const lage of ["oben", "oben2", "unten"] as const) {
+      if (lage === "oben2" && !breiten.oben2) continue;
       const z = zuschnitt[i]?.[lage];
-      const breite = breiten[lage];
+      const breite = lage === "oben2" ? (breiten.oben2?.breite ?? null) : breiten[lage];
       if (!z || breite === null) {
         offen.push(`Seite ${i + 1}: ${PROFIL_ART_TEXT[lage]} ohne Zuschnitt.`);
         continue;
       }
-      const teile = (lage === "unten" ? s.teillaengenUnten : s.teillaengenOben)?.length ? (lage === "unten" ? s.teillaengenUnten! : s.teillaengenOben!) : [z.aussen];
-      const bearb = bearbeitungen?.[i]?.[lage] ?? [];
+      // zweites Profil oben: an Gehrungsenden um Versatz / tan länger, Bearbeitungen um das Mehr links verschoben
+      const mehr = (e: typeof enden.links) =>
+        lage === "oben2" && e.ende?.art === "ecke" ? (e.innenKuerzer ? 1 : -1) * gehrungsAbzug(breiten.oben2?.versatz ?? 0, e.ende.winkel) : 0;
+      const [mL, mR] = [mehr(enden.links), mehr(enden.rechts)];
+      const tl = lage === "unten" ? s.teillaengenUnten : s.teillaengenOben;
+      const teile = tl?.length ? tl.map((l, k) => l + (k === 0 ? mL : 0) + (k === tl.length - 1 ? mR : 0)) : [z.aussen];
+      const bearb =
+        lage === "oben2"
+          ? (bearbeitungen?.[i]?.oben ?? []).filter((b) => OBEN2_BEARBEITUNGEN.has(b.art)).map((b) => ({ ...b, x: b.x + mL }))
+          : (bearbeitungen?.[i]?.[lage] ?? []);
       const abz = (e: typeof enden.links) => (e.ende ? (e.innenKuerzer ? 1 : -1) * gehrungsAbzug(breite, e.ende.winkel) : null);
       const [aL, aR] = [abz(enden.links), abz(enden.rechts)];
       let ab = 0;
@@ -124,13 +136,13 @@ export interface SaegeListe {
 }
 
 /** Sägeliste je Profilart mit der empfohlenen Lösung der Zuschnittoptimierung (Ci40 CuttingSolver). */
-export function saegelisten(stuecke: ProfilStueck[], stangeMm: Record<ProfilArt, number | null>, zeitlimitMs = 2000): { listen: SaegeListe[]; offen: string[] } {
+export function saegelisten(stuecke: ProfilStueck[], stangeMm: Partial<Record<ProfilArt, number | null>>, zeitlimitMs = 2000): { listen: SaegeListe[]; offen: string[] } {
   const offen: string[] = [];
   const listen: SaegeListe[] = [];
-  for (const art of ["unten", "oben", "grp"] as const) {
+  for (const art of ["unten", "oben", "oben2", "grp"] as const) {
     const teile = stuecke.filter((s) => s.art === art);
     if (!teile.length) continue;
-    const stange = stangeMm[art];
+    const stange = stangeMm[art] ?? null;
     if (!stange) {
       offen.push(`${PROFIL_ART_TEXT[art]}: Stangenlänge (Lagerlänge) fehlt im Artikelstamm.`);
       continue;

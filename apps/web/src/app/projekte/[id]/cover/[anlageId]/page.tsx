@@ -6,7 +6,7 @@ import { Rahmen } from "@/components/rahmen";
 import { Felder, Karte, Seitenkopf } from "@/components/ui";
 import { db } from "@/lib/db";
 import { aktuelleSitzung } from "@/lib/sitzung";
-import { eckRegeln, modulRegeln, scharnierRegeln, wasserschlitzRegeln, anlageLesen, anlageRegeln, darfAnlageBearbeiten, glasRegeln, darfAnlageLesen, systemeFuerAnlage, zusatzArtikelTexte } from "@/module/cover/anlage";
+import { eckRegeln, modulRegeln, scharnierRegeln, wasserschlitzRegeln, anlageLesen, anlageRegeln, darfAnlageBearbeiten, glasRegeln, darfAnlageLesen, profilBreiten, systemeFuerAnlage, zusatzArtikelTexte } from "@/module/cover/anlage";
 import { auswahlFuerAnlage, auswahlTexte, entwaesserungMitWasserschlitzen } from "@/module/cover/auswahl";
 import { projektLesen } from "@/module/projekte/projekte";
 import { bestellungenZurAnlage } from "@/module/cover/verschlussbestellung";
@@ -51,7 +51,7 @@ export default async function Anlage({ params }: { params: Promise<{ id: string;
   const bestellt = await bestellungenZurAnlage(db as unknown as Db, a.id);
   const vorkalk = darfVorkalkulationSehen(sitzung.rollen) ? await anlageVorkalkulation(db as unknown as Db, a.id) : null;
   const anlageSystem = (await systemeFuerAnlage(db as unknown as Db, true)).find((s) => s.id === a.systemId);
-  const breiten = { unten: anlageSystem?.untenBreite ?? null, oben: anlageSystem?.obenBreite ?? null };
+  const breiten = await profilBreiten(db as unknown as Db, anlageSystem);
   const glasstaerke = anlageSystem?.glastypen.find((g) => g.id === a.glastypId)?.glasstaerke ?? null;
 
   let inhalt: React.ReactNode;

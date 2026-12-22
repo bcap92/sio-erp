@@ -67,6 +67,7 @@ export async function systemSichern(v: CoverStatus, form: FormData): Promise<Cov
     glasleisteId: text(form, "glasleisteId"),
     laufprofilUntenId: text(form, "laufprofilUntenId"),
     laufprofilObenId: text(form, "laufprofilObenId"),
+    laufprofilOben2Id: text(form, "laufprofilOben2Id") || null,
     glastypIds: form.getAll("glastyp").map(String),
     aktiv: id ? form.get("aktiv") === "1" : true,
   });

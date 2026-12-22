@@ -33,7 +33,7 @@ export interface MengenQuelle {
   glas: SeiteGlas[];
   /** Glashöhe in Zehntelmillimetern */
   glasHoehe: number;
-  artikel: { laufprofilUnten: string; laufprofilOben: string; glasleiste: string; glastyp: string };
+  artikel: { laufprofilUnten: string; laufprofilOben: string; laufprofilOben2?: string | null; glasleiste: string; glastyp: string };
   /** Artikel eines Auswahllisten-Eintrags (Verschluss, Arretierung, Einlaufwinkel, Dichtungen); null = ohne Artikel */
   auswahlArtikel: (id: string) => string | null;
   /** Bezeichnung eines Auswahl-Eintrags für Meldungen */
@@ -63,12 +63,14 @@ export function anlageMengen(q: MengenQuelle): { zeilen: MengenZeile[]; offen: s
 
   let lpUnten = 0;
   let lpOben = 0;
+  let lpOben2 = 0;
   let grp = 0;
   let glasMm2x100 = 0;
   q.zuschnitt.forEach((s, i) => {
     if (s.unten) lpUnten += s.unten.aussen;
     if (s.oben) lpOben += s.oben.aussen;
-    if (!s.unten || !s.oben) offen.push(`Seite ${i + 1}: Laufprofil nicht gerechnet.`);
+    if (s.oben2) lpOben2 += s.oben2.aussen;
+    if (!s.unten || !s.oben || (q.artikel.laufprofilOben2 && !s.oben2)) offen.push(`Seite ${i + 1}: Laufprofil nicht gerechnet.`);
   });
   q.glas.forEach((s, i) => {
     if (!s.paneele) {
@@ -86,6 +88,7 @@ export function anlageMengen(q: MengenQuelle): { zeilen: MengenZeile[]; offen: s
   const lp = (z: number, artikelId: string, was: string) => add({ gruppe: "profil", artikelId, was, einheit: "m", menge: mmTausendstelMeter(z) * n });
   lp(lpUnten, q.artikel.laufprofilUnten, "Laufprofil unten");
   lp(lpOben, q.artikel.laufprofilOben, "Laufprofil oben");
+  if (q.artikel.laufprofilOben2) lp(lpOben2, q.artikel.laufprofilOben2, "Zweites Profil oben");
   lp(grp, q.artikel.glasleiste, "Glasrahmenprofil (GRP)");
   // Zehntelmillimeter² → m²-Tausendstel: / 100 (mm²) / 1000 (Tausendstel m² = 1000 mm²)
   add({ gruppe: "glas", artikelId: q.artikel.glastyp, was: "Glas", einheit: "m2", menge: Math.round(glasMm2x100 / 100_000) * n });

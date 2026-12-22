@@ -232,6 +232,13 @@
       "when": 1797943888496,
       "tag": "0032_cover_verschluss_einkauf",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797947451176,
+      "tag": "0033_cover_oben2",
+      "breakpoints": true
     }
   ]
 }
