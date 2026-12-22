@@ -7,3 +7,4 @@ export * from "./anlage";
 export * from "./bearbeitung";
 export * from "./einkauf";
 export * from "./fertigung/profilliste";
+export * from "./fertigung/klebeanlage";
