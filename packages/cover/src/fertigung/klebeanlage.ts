@@ -11,7 +11,8 @@
 import type { PaneelEingabe, SeiteEingabe } from "../anlage/index";
 import type { GrpEnde, SeiteGlas } from "../anlage/glas";
 import { glasBestellt } from "../anlage/glas";
-import { scheibenName } from "../einkauf/glas";
+import { scheibenName, type GlasBohrung } from "../einkauf/glas";
+import { brauchtMontagebild, type MontageScheibe } from "./montagebild";
 
 export interface KlebeKopf {
   /** Projektnummer (Ci40 orderID) */
@@ -41,6 +42,8 @@ export interface KlebeAnlage {
   grpProfil: string;
   oberflaecheGrpOben: string;
   oberflaecheGrpUnten: string;
+  /** Bohrungen im Glas je Seite und Paneel (1-basiert), aus der Glasberechnung der Glasbestellung */
+  bohrungen?: (seite: number, paneel: number) => GlasBohrung[];
 }
 
 /** Zehntel → mm-Text mit Punkt, ohne unnötige Nachkommastelle (5298 → «529.8», 22340 → «2234»). */
@@ -85,8 +88,12 @@ function grpXml(z: Zaehler, a: KlebeAnlage, breite: number, grp: number, links: 
 const ROLLEN = ["bottom left", "bottom right", "top left", "top right"];
 
 /** Glas-XML für eine oder mehrere Anlagen eines Projekts. Gibt den Text (UTF-8) und offene Punkte zurück. */
-export function klebeanlageXml(kopf: KlebeKopf, anlagen: KlebeAnlage[]): { xml: string; offen: string[]; scheiben: number } {
+export function klebeanlageXml(
+  kopf: KlebeKopf,
+  anlagen: KlebeAnlage[],
+): { xml: string; offen: string[]; scheiben: number; bilder: { nummer: number; name: string; scheibe: MontageScheibe }[] } {
   const offen: string[] = [];
+  const bilder: { nummer: number; name: string; scheibe: MontageScheibe }[] = [];
   const z: Zaehler = { scheibe: 1, grp: 1 };
   const f = (t: string, v: string) => `<${t}>${esc(v)}</${t}>`;
   let body = "";
@@ -101,6 +108,8 @@ export function klebeanlageXml(kopf: KlebeKopf, anlagen: KlebeAnlage[]): { xml: 
       }
       s.paneele.forEach((p, k) => {
         const name = `${klebeScheibenName(a.seiten[i]!.paneele, i + 1, k)} Seite ${i + 1}`;
+        const ms: MontageScheibe = { breite: p.bestellt, hoehe: glasBestellt(a.hoehe.glas, a.glasRundung), bohrungen: a.bohrungen?.(i + 1, k + 1) ?? [] };
+        if (brauchtMontagebild(ms)) bilder.push({ nummer: z.scheibe, name: `${a.name} ${name}`, scheibe: ms });
         let x =
           `<Item itemTypeID="29995">${f("item_number", String(z.scheibe++))}${f("itemName", name)}` +
           `${f("glassThick", a.glasstaerke === null ? "" : mm(a.glasstaerke))}${f("width", mm(p.bestellt))}` +
@@ -123,7 +132,7 @@ export function klebeanlageXml(kopf: KlebeKopf, anlagen: KlebeAnlage[]): { xml: 
   const xml =
     `<?xml version="1.0" encoding="utf-8"?>\n<Items>${f("orderID", kopf.auftrag)}${f("customerName", kopf.kunde)}${f("objectName", kopf.objekt)}` +
     `${f("quantity", "1")}${body}</Items>`;
-  return { xml, offen, scheiben: z.scheibe - 1 };
+  return { xml, offen, scheiben: z.scheibe - 1, bilder };
 }
 
 /** Dateiname wie Ci40: Auftrag_Objekt.xml ohne Leer-, Doppel- und Sonderzeichen. */

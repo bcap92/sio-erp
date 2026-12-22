@@ -14,8 +14,13 @@ export interface GlasBohrung {
   /** Nummer der Bearbeitungsart (Ziel Glas) */
   nummer: string;
   name: string;
-  /** ab linker Glaskante bzw. Unterkante, Zehntelmillimeter; null = Mass fehlt (z. B. Griff X nicht erfasst) */
+  /**
+   * Abstand ab der Glaskante «kante» bzw. ab Unterkante Glas, Zehntelmillimeter; null = Mass fehlt (z. B. Griff X nicht
+   * erfasst). Kante = Seite, zu der der Flügel schiebt (Ci40-Montagebilder R2: 1L ab linker, 1R 75 mm ab rechter Kante,
+   * Höhe 1000 ab Unterkante Glas).
+   */
   x: number | null;
+  kante: "links" | "rechts";
   z: number | null;
 }
 
@@ -81,7 +86,7 @@ export function anlageScheiben(q: ScheibenQuelle): { scheiben: GlasScheibe[]; of
         const z = b.z === "null" ? 0 : (p.griffZ ?? null);
         if (x === null || z === null) offen.push(`${scheibenName(i + 1, k + 1)}: Griff X/Z fehlt für ${q.bearbeitungName(b.nummer)}.`);
         const e = bohr.get(ziel) ?? { verschluss: v.name, liste: [] };
-        e.liste.push({ nummer: b.nummer, name: q.bearbeitungName(b.nummer), x, z });
+        e.liste.push({ nummer: b.nummer, name: q.bearbeitungName(b.nummer), x, z, kante: p.bewegung === "rechts" ? "rechts" : "links" });
         bohr.set(ziel, e);
       }
     });
@@ -124,7 +129,7 @@ export interface GlasPosition {
 
 const bohrSchluessel = (b: GlasBohrung[]) =>
   b
-    .map((x) => `${x.nummer}@${x.x ?? "?"}/${x.z ?? "?"}`)
+    .map((x) => `${x.nummer}@${x.kante}${x.x ?? "?"}/${x.z ?? "?"}`)
     .sort()
     .join(";");
 

@@ -18,7 +18,7 @@ describe("Glasbestellung-PDF", () => {
     lieferant: ["Glas Muster AG", "Industriestrasse 5", "4600 Olten"],
     positionen: [
       { pos: 1, breite: 7070, hoehe: 22030, glastyp: "GL-10 ESG 10 mm", glasstaerke: 100, waermebehandlung: "Heat Soak", bohrungen: [], scheiben: [2, 3, 4, 5, 6, 7, 8, 9].map(scheibe) },
-      { pos: 2, breite: 7070, hoehe: 22030, glastyp: "GL-10 ESG 10 mm", glasstaerke: 100, waermebehandlung: "Heat Soak", bohrungen: [{ nummer: "129", name: "Bohrbild ARCOS", x: 600, z: 10000 }], scheiben: [scheibe(1)] },
+      { pos: 2, breite: 7070, hoehe: 22030, glastyp: "GL-10 ESG 10 mm", glasstaerke: 100, waermebehandlung: "Heat Soak", bohrungen: [{ nummer: "129", name: "Bohrbild ARCOS", x: 600, z: 10000, kante: "links" as const }], scheiben: [scheibe(1)] },
     ],
   };
 
