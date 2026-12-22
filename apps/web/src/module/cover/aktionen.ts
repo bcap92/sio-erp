@@ -7,7 +7,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { aktuelleSitzung } from "@/lib/sitzung";
 import { anlageLoeschen, anlageSpeichern } from "./anlage";
-import { auswahlSpeichern, verschlussBearbeitungenSpeichern } from "./auswahl";
+import { auswahlSpeichern, verschlussBearbeitungenSpeichern, verschlussEinkaufSpeichern } from "./auswahl";
 import { bearbeitungsartSpeichern, ci40BearbeitungsartenUebernehmen } from "./bearbeitungsarten";
 import { ci40TeileUebernehmen, coverTeilSetzen, systemSpeichern } from "./produktstamm";
 
@@ -163,6 +163,28 @@ export async function verschlussBearbeitungenSichern(v: CoverStatus, form: FormD
   revalidatePath(`/cover/auswahl/verschluss/${id}`);
   if (!r.ok) return { fehler: r.fehler, versuch };
   return { meldung: `Gespeichert (${r.wert.anzahl} Bohrbilder).`, versuch };
+}
+
+export async function verschlussEinkaufSichern(v: CoverStatus, form: FormData): Promise<CoverStatus> {
+  const w = await wer();
+  if (!w) return { fehler: "Nicht angemeldet." };
+  const versuch = (v.versuch ?? 0) + 1;
+  const mm = (n: string) => {
+    const t = text(form, n).trim().replace(",", ".");
+    return t === "" ? 0 : /^\d+(\.\d)?$/.test(t) ? Math.round(Number(t) * 10) : Number.NaN;
+  };
+  const id = text(form, "id");
+  const r = await verschlussEinkaufSpeichern(db as unknown as Db, w, id, {
+    gruppe: text(form, "gruppe"),
+    seil: Number(text(form, "seil") || "0"),
+    korrektur: mm("korrektur"),
+    korrekturOben: mm("korrekturOben"),
+    korrekturUnten: mm("korrekturUnten"),
+    korrekturKnopf: mm("korrekturKnopf"),
+  });
+  revalidatePath("/cover/auswahl");
+  revalidatePath(`/cover/auswahl/verschluss/${id}`);
+  return r.ok ? { meldung: "Gespeichert.", versuch } : { fehler: r.fehler, versuch };
 }
 
 /** Bearbeitungsarten aus Ci40 übernehmen (vorhandene bleiben). */
