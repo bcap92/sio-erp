@@ -21,6 +21,12 @@ async function wer() {
   return s ? { id: s.benutzerId, rollen: s.rollen } : null;
 }
 
+/** Rücksprung in die COVER-Maske (Bereich Einkauf), sonst zur Bestellung. */
+function zurueck(form: FormData): string | null {
+  const z = text(form, "zurueck");
+  return /^\/projekte\/[0-9a-f-]{36}\/cover\/[0-9a-f-]{36}\?bereich=einkauf$/.test(z) ? z : null;
+}
+
 export async function glasbestellungSichern(v: GlasMeldung, form: FormData): Promise<GlasMeldung> {
   const w = await wer();
   if (!w) return { fehler: "Nicht angemeldet." };
@@ -33,7 +39,7 @@ export async function glasbestellungSichern(v: GlasMeldung, form: FormData): Pro
   });
   if (!r.ok) return { fehler: r.fehler, versuch };
   revalidatePath("/cover/glasbestellungen");
-  redirect(`/cover/glasbestellungen/${r.wert.id}`);
+  redirect(zurueck(form) ?? `/cover/glasbestellungen/${r.wert.id}`);
 }
 
 export async function glasStatusSichern(v: GlasMeldung, form: FormData): Promise<GlasMeldung> {
@@ -62,7 +68,7 @@ export async function verschlussbestellungSichern(v: GlasMeldung, form: FormData
   });
   if (!r.ok) return { fehler: r.fehler, versuch };
   revalidatePath("/cover/verschlussbestellungen");
-  redirect(`/cover/verschlussbestellungen/${r.wert.id}`);
+  redirect(zurueck(form) ?? `/cover/verschlussbestellungen/${r.wert.id}`);
 }
 
 export async function verschlussStatusSichern(v: GlasMeldung, form: FormData): Promise<GlasMeldung> {

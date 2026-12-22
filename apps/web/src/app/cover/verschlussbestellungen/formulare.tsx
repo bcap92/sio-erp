@@ -15,11 +15,11 @@ export interface VerschlussAnlageZeile {
 }
 
 /** Neue Bestellung Seil oder Drehgriff: Gruppe, Lieferant und Anlagen wählen; es kommen alle noch nicht bestellten Teile. */
-export function NeueVerschlussbestellung({ lieferanten, anlagen }: { lieferanten: { id: string; name: string }[]; anlagen: VerschlussAnlageZeile[] }) {
+export function NeueVerschlussbestellung({ lieferanten, anlagen, zurueck, vorwahl = [] }: { lieferanten: { id: string; name: string }[]; anlagen: VerschlussAnlageZeile[]; zurueck?: string; /** vorgewählte Anlagen (COVER-Maske: die offene Anlage) */ vorwahl?: string[] }) {
   const [status, aktion, laeuft] = useActionState(verschlussbestellungSichern, leer);
   const [gruppe, setGruppe] = useState<"seil" | "drehgriff">("seil");
   const [lieferant, setLieferant] = useState("");
-  const [gewaehlt, setGewaehlt] = useState<string[]>([]);
+  const [gewaehlt, setGewaehlt] = useState<string[]>(() => anlagen.filter((a) => vorwahl.includes(a.id) && a.offen.length === 0).map((a) => a.id));
   const [termin, setTermin] = useState("");
   const [bemerkung, setBemerkung] = useState("");
   const umschalten = (id: string) => setGewaehlt((g) => (g.includes(id) ? g.filter((x) => x !== id) : [...g, id]));
@@ -27,6 +27,7 @@ export function NeueVerschlussbestellung({ lieferanten, anlagen }: { lieferanten
   const anzahl = anlagen.filter((a) => gewaehlt.includes(a.id) && moeglich(a)).reduce((s, a) => s + a.rest[gruppe], 0);
   return (
     <form action={aktion} className="space-y-4">
+      {zurueck && <input type="hidden" name="zurueck" value={zurueck} />}
       <div className="flex gap-2" role="radiogroup" aria-label="Was bestellen">
         {(["seil", "drehgriff"] as const).map((g) => (
           <label key={g} className="flex items-center gap-1 text-sm">

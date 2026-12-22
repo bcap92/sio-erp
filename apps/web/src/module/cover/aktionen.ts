@@ -121,7 +121,7 @@ export async function anlageEntfernen(v: CoverStatus, form: FormData): Promise<C
   const r = await anlageLoeschen(db as unknown as Db, w, text(form, "id"));
   if (!r.ok) return { fehler: r.fehler };
   revalidatePath(`/projekte/${r.wert.projektId}`);
-  redirect(`/projekte/${r.wert.projektId}`);
+  redirect(`/projekte/${r.wert.projektId}/cover`);
 }
 
 /** Laufprofile, Glasleisten und Glastypen aus den Ci40-Stammdaten übernehmen (fehlende Artikel anlegen). */

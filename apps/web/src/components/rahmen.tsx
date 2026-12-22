@@ -4,7 +4,8 @@ import type { Sitzung } from "@/lib/sitzung";
 import { Abmelden } from "./abmelden";
 import { Navigation } from "./navigation";
 
-export function Rahmen({ sitzung, children }: { sitzung: Sitzung; children: ReactNode }) {
+/** breit: volle Breite für Arbeitsmasken (COVER-Innovator), sonst Inhalt mittig bis 6xl. */
+export function Rahmen({ sitzung, children, breit = false }: { sitzung: Sitzung; children: ReactNode; breit?: boolean }) {
   const initialen = sitzung.name
     .split(/\s+/)
     .map((t) => t[0])
@@ -31,8 +32,8 @@ export function Rahmen({ sitzung, children }: { sitzung: Sitzung; children: Reac
           <Abmelden />
         </div>
       </aside>
-      <main className="min-w-0 px-10 py-8">
-        <div className="mx-auto max-w-6xl">{children}</div>
+      <main className={breit ? "min-w-0 px-6 py-6" : "min-w-0 px-10 py-8"}>
+        <div className={breit ? "mx-auto max-w-[1800px]" : "mx-auto max-w-6xl"}>{children}</div>
       </main>
     </div>
   );
