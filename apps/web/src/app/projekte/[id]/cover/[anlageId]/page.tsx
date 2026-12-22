@@ -3,10 +3,10 @@ import type { Db } from "@sio/db";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Rahmen } from "@/components/rahmen";
-import { Felder, Karte, Seitenkopf } from "@/components/ui";
+import { Felder, Karte } from "@/components/ui";
 import { db } from "@/lib/db";
 import { aktuelleSitzung } from "@/lib/sitzung";
-import { eckRegeln, modulRegeln, scharnierRegeln, wasserschlitzRegeln, anlageLesen, anlageRegeln, darfAnlageBearbeiten, glasRegeln, darfAnlageLesen, profilBreiten, systemeFuerAnlage, zusatzArtikelTexte } from "@/module/cover/anlage";
+import { anlagenZuProjekt, eckRegeln, modulRegeln, scharnierRegeln, wasserschlitzRegeln, anlageLesen, anlageRegeln, darfAnlageBearbeiten, glasRegeln, darfAnlageLesen, profilBreiten, systemeFuerAnlage, zusatzArtikelTexte } from "@/module/cover/anlage";
 import { auswahlFuerAnlage, auswahlTexte, entwaesserungMitWasserschlitzen } from "@/module/cover/auswahl";
 import { projektLesen } from "@/module/projekte/projekte";
 import { bestellungenZurAnlage } from "@/module/cover/verschlussbestellung";
@@ -19,6 +19,10 @@ import { AnlageSkizze } from "../../../../cover/skizze";
 import { ZuschnittKarte } from "../../../../cover/zuschnitt-karte";
 import { GlasKarte } from "../../../../cover/glas-karte";
 import { BearbeitungenKarte } from "../../../../cover/bearbeitungen-karte";
+import { CoverMaske, coverBereich } from "../../../../cover/maske";
+import { EinkaufInhalt } from "../../../../cover/einkauf-inhalt";
+import { FertigungInhalt } from "../../../../cover/fertigung-inhalt";
+import { darfGlasBestellen } from "@/module/cover/glasbestellung";
 
 export const dynamic = "force-dynamic";
 
@@ -40,12 +44,13 @@ const zusatzKurz = (b: Zusatzbauteil, artikel: Record<string, { nummer: string; 
 const BESTELLT_ART = { glas: "Glas", seil: "Seil", drehgriff: "Drehgriff" } as const;
 const BEWEGUNG = { fest: "fest", links: "← links", rechts: "→ rechts" } as const;
 
-export default async function Anlage({ params }: { params: Promise<{ id: string; anlageId: string }> }) {
+export default async function Anlage({ params, searchParams }: { params: Promise<{ id: string; anlageId: string }>; searchParams: Promise<{ bereich?: string }> }) {
   const sitzung = await aktuelleSitzung();
   if (!sitzung) redirect("/anmelden");
   if (!darfAnlageLesen(sitzung.rollen)) redirect("/");
   const { id, anlageId } = await params;
-  const [p, a] = await Promise.all([projektLesen(db as unknown as Db, id), anlageLesen(db as unknown as Db, anlageId)]);
+  const bereich = coverBereich((await searchParams).bereich);
+  const [p, a, alleAnlagen] = await Promise.all([projektLesen(db as unknown as Db, id), anlageLesen(db as unknown as Db, anlageId), anlagenZuProjekt(db as unknown as Db, id)]);
   if (!p || !a || a.projektId !== p.id) notFound();
   const bearbeiten = darfAnlageBearbeiten(sitzung.rollen);
   const bestellt = await bestellungenZurAnlage(db as unknown as Db, a.id);
@@ -54,8 +59,10 @@ export default async function Anlage({ params }: { params: Promise<{ id: string;
   const breiten = await profilBreiten(db as unknown as Db, anlageSystem);
   const glasstaerke = anlageSystem?.glastypen.find((g) => g.id === a.glastypId)?.glasstaerke ?? null;
 
-  let inhalt: React.ReactNode;
-  if (bearbeiten) {
+  let inhalt: React.ReactNode = null;
+  if (bereich !== "konfiguration") {
+    // andere Bereiche unten
+  } else if (bearbeiten) {
     // Ein inzwischen inaktives System bleibt für diese Anlage wählbar.
     const [alle, r, auswahl, artikel] = await Promise.all([
       systemeFuerAnlage(db as unknown as Db, true),
@@ -184,41 +191,45 @@ export default async function Anlage({ params }: { params: Promise<{ id: string;
     );
   }
 
+  const maskeAnlagen = alleAnlagen.map((x) => ({ id: x.id, bezeichnung: x.bezeichnung, kurztext: x.kurztext }));
   return (
-    <Rahmen sitzung={sitzung}>
-      <Seitenkopf zurueck={<Link href={`/projekte/${p.id}`}>‹ {p.bezeichnung}</Link>} titel={a.bezeichnung}
-        unter={<span><span className="font-mono">{p.nummer}</span> · {a.kurztext}</span>}
-        aktionen={<Link href={`/projekte/${p.id}/cover/${a.id}/fertigung`} className="rounded-full border border-linie bg-white px-4 py-1.5 text-sm font-medium text-neutral-800 no-underline shadow-sm hover:bg-neutral-50">Profil- und Sägeliste</Link>}
-      />
-      {bestellt.length > 0 && (
-        <p className="karte mb-6 text-sm text-amber-800">
-          Schon bestellt:{" "}
-          {bestellt.map((b, i) => (
-            <span key={b.id}>
-              {i > 0 && ", "}
-              <Link href={b.art === "glas" ? `/cover/glasbestellungen/${b.id}` : `/cover/verschlussbestellungen/${b.id}`}>{BESTELLT_ART[b.art]} {b.nummer}</Link>
-            </span>
-          ))}
-          . Änderungen an Massen, Glas oder Verschlüssen ändern diese Bestellungen nicht; bei Bedarf stornieren und neu bestellen.
-        </p>
-      )}
-      {inhalt}
-      <div className="mt-6 flex flex-col gap-6">
-        {vorkalk && <VorkalkKarte id={a.id} k={vorkalk} offerte={darf(sitzung.rollen, "belege", "bearbeiten")} />}
-        <ZuschnittKarte eingabe={a.eingabe} breiten={breiten} namen={{ unten: "Laufprofil unten", oben: "Laufprofil oben" }} />
-        <GlasKarte eingabe={a.eingabe} regeln={await glasRegeln(db as unknown as Db)} glasstaerke={glasstaerke} />
-        <BearbeitungenKarte
-          eingabe={a.eingabe}
-          breiten={breiten}
-          regeln={await wasserschlitzRegeln(db as unknown as Db)}
-          mitWasserschlitzen={[...(await entwaesserungMitWasserschlitzen(db as unknown as Db))]}
-          module={await (async () => {
-            const [r, m] = [await anlageRegeln(db as unknown as Db), await modulRegeln(db as unknown as Db)];
-            return r.ok && m ? { regeln: { ...r.regeln, glasstaerke }, modul: m, scharnier: await scharnierRegeln(db as unknown as Db) } : null;
-          })()}
-          ecken={await eckRegeln(db as unknown as Db)}
-        />
-      </div>
+    <Rahmen sitzung={sitzung} breit>
+      <CoverMaske projekt={{ id: p.id, nummer: p.nummer, bezeichnung: p.bezeichnung }} anlagen={maskeAnlagen} aktiv={a.id} bereich={bereich} neuErlaubt={bearbeiten}>
+        {bestellt.length > 0 && bereich !== "einkauf" && (
+          <p className="karte mb-5 text-sm text-amber-800">
+            Schon bestellt:{" "}
+            {bestellt.map((b, i) => (
+              <span key={b.id}>
+                {i > 0 && ", "}
+                <Link href={b.art === "glas" ? `/cover/glasbestellungen/${b.id}` : `/cover/verschlussbestellungen/${b.id}`}>{BESTELLT_ART[b.art]} {b.nummer}</Link>
+              </span>
+            ))}
+            . Änderungen an Massen, Glas oder Verschlüssen ändern diese Bestellungen nicht; bei Bedarf stornieren und neu bestellen.
+          </p>
+        )}
+        {bereich === "konfiguration" && inhalt}
+        {bereich === "bearbeitungen" && (
+          <div className="flex flex-col gap-6">
+            <ZuschnittKarte eingabe={a.eingabe} breiten={breiten} namen={{ unten: "Laufprofil unten", oben: "Laufprofil oben" }} />
+            <GlasKarte eingabe={a.eingabe} regeln={await glasRegeln(db as unknown as Db)} glasstaerke={glasstaerke} />
+            <BearbeitungenKarte
+              eingabe={a.eingabe}
+              breiten={breiten}
+              regeln={await wasserschlitzRegeln(db as unknown as Db)}
+              mitWasserschlitzen={[...(await entwaesserungMitWasserschlitzen(db as unknown as Db))]}
+              module={await (async () => {
+                const [r, m] = [await anlageRegeln(db as unknown as Db), await modulRegeln(db as unknown as Db)];
+                return r.ok && m ? { regeln: { ...r.regeln, glasstaerke }, modul: m, scharnier: await scharnierRegeln(db as unknown as Db) } : null;
+              })()}
+              ecken={await eckRegeln(db as unknown as Db)}
+            />
+          </div>
+        )}
+        {bereich === "preise" &&
+          (vorkalk ? <VorkalkKarte id={a.id} k={vorkalk} offerte={darf(sitzung.rollen, "belege", "bearbeiten")} /> : <p className="text-sm text-neutral-600">Preise sieht nur, wer Finanzen lesen darf.</p>)}
+        {bereich === "einkauf" && <EinkaufInhalt projektId={p.id} anlageId={a.id} anlagen={maskeAnlagen} bestellen={darfGlasBestellen(sitzung.rollen)} />}
+        {bereich === "fertigung" && <FertigungInhalt projektId={p.id} anlageId={a.id} />}
+      </CoverMaske>
     </Rahmen>
   );
 }

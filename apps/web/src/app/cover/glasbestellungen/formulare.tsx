@@ -17,16 +17,17 @@ export interface AnlageZeile {
 }
 
 /** Neue Glasbestellung: Lieferant und Anlagen wählen; es kommen alle noch nicht bestellten Scheiben. */
-export function NeueGlasbestellung({ lieferanten, anlagen }: { lieferanten: { id: string; name: string }[]; anlagen: AnlageZeile[] }) {
+export function NeueGlasbestellung({ lieferanten, anlagen, zurueck, vorwahl = [] }: { lieferanten: { id: string; name: string }[]; anlagen: AnlageZeile[]; zurueck?: string; /** vorgewählte Anlagen (COVER-Maske: die offene Anlage) */ vorwahl?: string[] }) {
   const [status, aktion, laeuft] = useActionState(glasbestellungSichern, leer);
   const [lieferant, setLieferant] = useState("");
-  const [gewaehlt, setGewaehlt] = useState<string[]>([]);
+  const [gewaehlt, setGewaehlt] = useState<string[]>(() => anlagen.filter((a) => vorwahl.includes(a.id) && a.offen.length === 0).map((a) => a.id));
   const [termin, setTermin] = useState("");
   const [bemerkung, setBemerkung] = useState("");
   const umschalten = (id: string) => setGewaehlt((g) => (g.includes(id) ? g.filter((x) => x !== id) : [...g, id]));
   const anzahl = anlagen.filter((a) => gewaehlt.includes(a.id)).reduce((s, a) => s + a.scheiben - a.bestellt, 0);
   return (
     <form action={aktion} className="space-y-4">
+      {zurueck && <input type="hidden" name="zurueck" value={zurueck} />}
       <div className="karte overflow-x-auto p-0">
         <table className="w-full text-sm">
           <thead>
