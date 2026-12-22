@@ -7,6 +7,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { aktuelleSitzung } from "@/lib/sitzung";
 import { anlageKopieren, anlageLoeschen, anlageSpeichern } from "./anlage";
+import { vorkalkulationInOfferte } from "./vorkalkulation";
 import { auswahlSpeichern, verschlussBearbeitungenSpeichern, verschlussEinkaufSpeichern } from "./auswahl";
 import { bearbeitungsartSpeichern, ci40BearbeitungsartenUebernehmen } from "./bearbeitungsarten";
 import { ci40TeileUebernehmen, coverTeilSetzen, systemSpeichern } from "./produktstamm";
@@ -221,4 +222,13 @@ export async function bearbeitungsartSichern(v: CoverStatus, form: FormData): Pr
   revalidatePath("/cover/bearbeitungsarten");
   if (!r.ok) return { fehler: r.fehler, versuch };
   return { meldung: "Gespeichert.", versuch };
+}
+
+export async function vorkalkulationUebernehmen(v: CoverStatus, form: FormData): Promise<CoverStatus> {
+  const w = await wer();
+  if (!w) return { fehler: "Nicht angemeldet." };
+  const r = await vorkalkulationInOfferte(db as unknown as Db, w, text(form, "id"));
+  if (!r.ok) return { fehler: r.fehler, versuch: (v.versuch ?? 0) + 1 };
+  revalidatePath(`/belege/${r.wert.belegId}`);
+  redirect(`/belege/${r.wert.belegId}`);
 }
