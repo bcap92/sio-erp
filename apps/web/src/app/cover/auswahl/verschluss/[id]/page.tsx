@@ -1,4 +1,4 @@
-import { CI40_VERSCHLUSS_VORLAGEN } from "@sio/cover";
+import { CI40_VERSCHLUSS_EINKAUF, CI40_VERSCHLUSS_VORLAGEN } from "@sio/cover";
 import type { Db } from "@sio/db";
 import { darf } from "@sio/rechte";
 import Link from "next/link";
@@ -10,6 +10,7 @@ import { aktuelleSitzung } from "@/lib/sitzung";
 import { auswahlListe } from "@/module/cover/auswahl";
 import { bearbeitungsarten } from "@/module/cover/bearbeitungsarten";
 import { darfProduktstammBearbeiten } from "@/module/cover/produktstamm";
+import { VerschlussEinkaufFormular } from "./einkauf";
 import { VerschlussBearbeitungen } from "./formular";
 
 export const dynamic = "force-dynamic";
@@ -26,7 +27,7 @@ export default async function VerschlussSeite({ params }: { params: Promise<{ id
     <Rahmen sitzung={sitzung}>
       <Seitenkopf
         titel={`Verschluss: ${v.bezeichnung}`}
-        unter="Bohrbilder im Glas, die dieser Verschluss verlangt (am Öffnungsflügel oder am 2. Flügel). Sie kommen mit Zeichnung in die Glasbestellung. Vorlage aus Ci40 übernehmen und anpassen."
+        unter="Bohrbilder im Glas (für die Glasbestellung) und Einkauf Seil oder Drehgriff je Öffnungsflügel. Vorlagen aus Ci40 übernehmen und anpassen."
       />
       <p className="mb-4 text-sm">
         <Link href="/cover/auswahl">← Auswahllisten</Link>
@@ -48,6 +49,14 @@ export default async function VerschlussSeite({ params }: { params: Promise<{ id
         <p className="mt-2 text-xs text-neutral-500">
           Die Bohrbilder macht der Glaslieferant; sie kommen mit Zeichnung in die Glasbestellung. Die Ausschnitte im Laufprofil sind verschlussunabhängig und kommen immer beim Öffnungsflügel. Die Lagen werden noch nicht gerechnet (offene Frage 49).
         </p>
+      </Karte>
+      <Karte titel="Einkauf Seil und Drehgriff" className="mt-6">
+        <VerschlussEinkaufFormular
+          id={v.id}
+          wert={v.einkauf}
+          vorlagen={CI40_VERSCHLUSS_EINKAUF.map((x) => ({ id: x.ci40Id, name: `${x.kurz}: ${x.name}${x.aktiv ? "" : " (inaktiv)"}`, einkauf: x.einkauf }))}
+          bearbeiten={darfProduktstammBearbeiten(sitzung.rollen)}
+        />
       </Karte>
     </Rahmen>
   );

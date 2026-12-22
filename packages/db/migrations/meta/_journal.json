@@ -225,6 +225,13 @@
       "when": 1797607904286,
       "tag": "0031_cover_glasbestellung",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1797943888496,
+      "tag": "0032_cover_verschluss_einkauf",
+      "breakpoints": true
     }
   ]
 }

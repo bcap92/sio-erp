@@ -1,0 +1,226 @@
+[
+ {
+  "ci40Id": 1,
+  "name": "Verschluss Typ h, Bed m Drehknopf 2-seitig",
+  "kurz": "h",
+  "aktiv": true,
+  "einkauf": {
+   "gruppe": "seil",
+   "seil": 2,
+   "korrektur": 0,
+   "korrekturOben": 115,
+   "korrekturUnten": 115,
+   "korrekturKnopf": 240
+  }
+ },
+ {
+  "ci40Id": 2,
+  "name": "Verschluss Typ f ARCOS Studio Alu Drückerpaar",
+  "kurz": "fa",
+  "aktiv": true,
+  "einkauf": {
+   "gruppe": "drehgriff",
+   "seil": 0,
+   "korrektur": 0,
+   "korrekturOben": 0,
+   "korrekturUnten": 0,
+   "korrekturKnopf": 0
+  }
+ },
+ {
+  "ci40Id": 3,
+  "name": "Verschluss Typ a, Bed m INOX-Seil",
+  "kurz": "a",
+  "aktiv": true,
+  "einkauf": {
+   "gruppe": "seil",
+   "seil": 1,
+   "korrektur": 340,
+   "korrekturOben": 0,
+   "korrekturUnten": 0,
+   "korrekturKnopf": 0
+  }
+ },
+ {
+  "ci40Id": 4,
+  "name": "Verschluss Typ b, Bed m INOX Seil",
+  "kurz": "b",
+  "aktiv": true,
+  "einkauf": {
+   "gruppe": "seil",
+   "seil": 1,
+   "korrektur": 340,
+   "korrekturOben": 0,
+   "korrekturUnten": 0,
+   "korrekturKnopf": 0
+  }
+ },
+ {
+  "ci40Id": 5,
+  "name": "Verschluss Typ m, CNS-Verschl unten m Druckfeder",
+  "kurz": "m",
+  "aktiv": false,
+  "einkauf": {
+   "gruppe": "keine",
+   "seil": 0,
+   "korrektur": 0,
+   "korrekturOben": 0,
+   "korrekturUnten": 0,
+   "korrekturKnopf": 0
+  }
+ },
+ {
+  "ci40Id": 6,
+  "name": "Verschluss Typ f ARCOS Studio Alu Drückerpaar",
+  "kurz": "f",
+  "aktiv": true,
+  "einkauf": {
+   "gruppe": "drehgriff",
+   "seil": 0,
+   "korrektur": 0,
+   "korrekturOben": 0,
+   "korrekturUnten": 0,
+   "korrekturKnopf": 0
+  }
+ },
+ {
+  "ci40Id": 7,
+  "name": "Verschluss Typ d, Bed m Drehknopf 2-seitig",
+  "kurz": "d",
+  "aktiv": true,
+  "einkauf": {
+   "gruppe": "seil",
+   "seil": 2,
+   "korrektur": 0,
+   "korrekturOben": 115,
+   "korrekturUnten": 115,
+   "korrekturKnopf": 240
+  }
+ },
+ {
+  "ci40Id": 8,
+  "name": "Verschluss Typ e JuniorOffice, Alu-Drückerpaar",
+  "kurz": "e",
+  "aktiv": true,
+  "einkauf": {
+   "gruppe": "drehgriff",
+   "seil": 0,
+   "korrektur": 0,
+   "korrekturOben": 0,
+   "korrekturUnten": 0,
+   "korrekturKnopf": 0
+  }
+ },
+ {
+  "ci40Id": 9,
+  "name": "ohne",
+  "kurz": "-",
+  "aktiv": true,
+  "einkauf": {
+   "gruppe": "keine",
+   "seil": 0,
+   "korrektur": 0,
+   "korrekturOben": 0,
+   "korrekturUnten": 0,
+   "korrekturKnopf": 0
+  }
+ },
+ {
+  "ci40Id": 10,
+  "name": "Verschluss Typ l, CNS-Verschl unten m Druckfeder",
+  "kurz": "l",
+  "aktiv": true,
+  "einkauf": {
+   "gruppe": "keine",
+   "seil": 0,
+   "korrektur": 0,
+   "korrekturOben": 0,
+   "korrekturUnten": 0,
+   "korrekturKnopf": 0
+  }
+ },
+ {
+  "ci40Id": 11,
+  "name": "Verschluss Typ i, oben m Schnur, unten m Riegel",
+  "kurz": "i",
+  "aktiv": false,
+  "einkauf": {
+   "gruppe": "seil",
+   "seil": 0,
+   "korrektur": 0,
+   "korrekturOben": 0,
+   "korrekturUnten": 0,
+   "korrekturKnopf": 0
+  }
+ },
+ {
+  "ci40Id": 12,
+  "name": "Verschluss Typ g, Bed m Drehknopf 1-seitig",
+  "kurz": "g",
+  "aktiv": true,
+  "einkauf": {
+   "gruppe": "seil",
+   "seil": 2,
+   "korrektur": 0,
+   "korrekturOben": 115,
+   "korrekturUnten": 115,
+   "korrekturKnopf": 240
+  }
+ },
+ {
+  "ci40Id": 13,
+  "name": "Verschluss Typ c, Bed m Drehknopf 1-seitig",
+  "kurz": "c",
+  "aktiv": true,
+  "einkauf": {
+   "gruppe": "seil",
+   "seil": 2,
+   "korrektur": 0,
+   "korrekturOben": 115,
+   "korrekturUnten": 115,
+   "korrekturKnopf": 240
+  }
+ },
+ {
+  "ci40Id": 14,
+  "name": "Verschluss Typ k JuniorOffice, Alu-Drückerpaar",
+  "kurz": "k",
+  "aktiv": true,
+  "einkauf": {
+   "gruppe": "drehgriff",
+   "seil": 0,
+   "korrektur": 0,
+   "korrekturOben": 0,
+   "korrekturUnten": 0,
+   "korrekturKnopf": 0
+  }
+ },
+ {
+  "ci40Id": 15,
+  "name": "Verschluss Typ c für Verschluss f",
+  "kurz": "c für f",
+  "aktiv": false,
+  "einkauf": {
+   "gruppe": "seil",
+   "seil": 2,
+   "korrektur": 0,
+   "korrekturOben": 35,
+   "korrekturUnten": 235,
+   "korrekturKnopf": 0
+  }
+ },
+ {
+  "ci40Id": 16,
+  "name": "Verschluss Typ l, CNS-Verschl unten m Druckfeder",
+  "kurz": "la",
+  "aktiv": true,
+  "einkauf": {
+   "gruppe": "keine",
+   "seil": 0,
+   "korrektur": 0,
+   "korrekturOben": 0,
+   "korrekturUnten": 0,
+   "korrekturKnopf": 0
+  }
+ }
+]

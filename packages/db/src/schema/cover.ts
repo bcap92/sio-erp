@@ -119,6 +119,8 @@ export const coverAuswahl = pgTable(
     wasserschlitze: boolean("wasserschlitze").notNull().default(false),
     /** nur Verschluss: Bohrbilder im Glas am Öffnungsflügel / 2. Flügel (VerschlussBearbeitung[], für die Glasbestellung) */
     bearbeitungen: jsonb("bearbeitungen").notNull().default([]),
+    /** nur Verschluss: Einkauf Seil/Drehgriff (VerschlussEinkauf aus @sio/cover); null = noch nicht erfasst */
+    einkauf: jsonb("einkauf"),
     geaendertVon: text("geaendert_von").references(() => user.id, { onDelete: "set null" }),
     geaendertAm: timestamp("geaendert_am", { withTimezone: true }).notNull().defaultNow(),
   },
@@ -195,5 +197,52 @@ export const coverGlasbestellungScheibe = pgTable(
     uniqueIndex("cover_glasbestellung_scheibe_idx").on(t.bestellungId, t.anlageId, t.seite, t.paneel),
     index("cover_glasbestellung_scheibe_anlage_idx").on(t.anlageId),
     check("cover_glasbestellung_scheibe_werte", sql`${t.seite} > 0 and ${t.paneel} > 0 and ${t.breite} > 0 and ${t.hoehe} > 0`),
+  ],
+);
+
+/**
+ * Bestellung Seil und Drehgriff (Ci40 «Einkauf → Seil / Drehgriff»): je Öffnungsflügel ein Teil mit Seillänge
+ * bzw. Schieberichtung, an einen Lieferanten. Nummer aus der Belegfolge, Status wie Materialbestellung.
+ */
+export const coverVerschlussbestellung = pgTable(
+  "cover_verschlussbestellung",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    nummer: integer("nummer").notNull().unique().default(sql`nextval('beleg_nummer_seq')`),
+    lieferantId: uuid("lieferant_id")
+      .notNull()
+      .references(() => kontakt.id, { onDelete: "restrict" }),
+    /** seil oder drehgriff */
+    gruppe: text("gruppe").notNull(),
+    status: bestellStatusEnum("status").notNull().default("entwurf"),
+    datum: date("datum").notNull(),
+    liefertermin: date("liefertermin"),
+    bemerkung: text("bemerkung"),
+    erstelltVon: text("erstellt_von").references(() => user.id, { onDelete: "set null" }),
+    erstelltAm: timestamp("erstellt_am", { withTimezone: true }).notNull().defaultNow(),
+    bestelltAm: timestamp("bestellt_am", { withTimezone: true }),
+  },
+  (t) => [index("cover_verschlussbestellung_status_idx").on(t.status), check("cover_verschlussbestellung_gruppe", sql`${t.gruppe} in ('seil', 'drehgriff')`)],
+);
+
+/** Bestellte Teile je Öffnungsflügel; daten = VerschlussTeil aus @sio/cover plus Anlage-Text (Stand bei Bestellung). */
+export const coverVerschlussbestellungTeil = pgTable(
+  "cover_verschlussbestellung_teil",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    bestellungId: uuid("bestellung_id")
+      .notNull()
+      .references(() => coverVerschlussbestellung.id, { onDelete: "cascade" }),
+    anlageId: uuid("anlage_id")
+      .notNull()
+      .references(() => coverAnlage.id, { onDelete: "restrict" }),
+    seite: integer("seite").notNull(),
+    paneel: integer("paneel").notNull(),
+    daten: jsonb("daten").notNull(),
+  },
+  (t) => [
+    uniqueIndex("cover_verschlussbestellung_teil_idx").on(t.bestellungId, t.anlageId, t.seite, t.paneel),
+    index("cover_verschlussbestellung_teil_anlage_idx").on(t.anlageId),
+    check("cover_verschlussbestellung_teil_werte", sql`${t.seite} > 0 and ${t.paneel} > 0`),
   ],
 );

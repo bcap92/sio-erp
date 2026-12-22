@@ -1,4 +1,4 @@
-import { anlageAuswahlIds, auswahlKategorie, verschlussBearbeitungenPruefen, type AnlageEingabe, type AuswahlKategorie, type VerschlussBearbeitung } from "@sio/cover";
+import { anlageAuswahlIds, auswahlKategorie, verschlussBearbeitungenPruefen, verschlussEinkaufPruefen, type AnlageEingabe, type AuswahlKategorie, type VerschlussBearbeitung, type VerschlussEinkauf } from "@sio/cover";
 import { coverAuswahl, protokoll, type Db } from "@sio/db";
 import { and, asc, eq, inArray, ne } from "drizzle-orm";
 import type { Ausfuehrend, Ergebnis } from "../../lib/typen";
@@ -30,6 +30,8 @@ export interface AuswahlEintrag {
   wasserschlitze: boolean;
   /** nur Verschluss: Bohrbilder im Glas am Öffnungsflügel / 2. Flügel (für die Glasbestellung) */
   bearbeitungen: VerschlussBearbeitung[];
+  /** nur Verschluss: Einkauf Seil/Drehgriff; null = noch nicht erfasst */
+  einkauf: VerschlussEinkauf | null;
 }
 
 /** Alle Einträge (auch inaktive), nach Kategorie, Reihenfolge und Bezeichnung. */
@@ -48,6 +50,7 @@ export async function auswahlListe(db: Db): Promise<AuswahlEintrag[]> {
       standard: e.standard,
       wasserschlitze: e.wasserschlitze,
       bearbeitungen: (e.bearbeitungen as VerschlussBearbeitung[] | null) ?? [],
+      einkauf: (e.einkauf as VerschlussEinkauf | null) ?? null,
     };
   });
 }
@@ -75,6 +78,21 @@ export async function verschlussBearbeitungenSpeichern(db: Db, wer: Ausfuehrend,
     });
   });
   return { ok: true, wert: { anzahl: p.liste.length } };
+}
+
+/** Einkaufsangaben eines Verschlusses speichern (Gruppe Seil/Drehgriff, Seilkorrekturen wie Ci40 LockSfProperties). */
+export async function verschlussEinkaufSpeichern(db: Db, wer: Ausfuehrend, id: string, roh: unknown): Promise<Ergebnis<null>> {
+  if (!darfProduktstammBearbeiten(wer.rollen)) return KEIN_RECHT;
+  if (!UUID.test(id)) return { ok: false, fehler: "Verschluss nicht gefunden." };
+  const [alt] = await db.select().from(coverAuswahl).where(eq(coverAuswahl.id, id));
+  if (!alt || alt.kategorie !== "verschluss") return { ok: false, fehler: "Verschluss nicht gefunden." };
+  const p = verschlussEinkaufPruefen(roh);
+  if (!p.ok) return { ok: false, fehler: p.fehler.join(" ") };
+  await db.transaction(async (tx) => {
+    await tx.update(coverAuswahl).set({ einkauf: p.wert, geaendertVon: wer.id, geaendertAm: new Date() }).where(eq(coverAuswahl.id, id));
+    await tx.insert(protokoll).values({ benutzerId: wer.id, aktion: "cover_verschluss_einkauf", objektTyp: "cover_auswahl", objektId: id, details: { bezeichnung: alt.bezeichnung, einkauf: p.wert } });
+  });
+  return { ok: true, wert: null };
 }
 
 export interface AuswahlEingabe {
