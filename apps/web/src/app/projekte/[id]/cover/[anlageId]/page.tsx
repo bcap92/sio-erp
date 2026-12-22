@@ -9,6 +9,7 @@ import { aktuelleSitzung } from "@/lib/sitzung";
 import { eckRegeln, modulRegeln, scharnierRegeln, wasserschlitzRegeln, anlageLesen, anlageRegeln, darfAnlageBearbeiten, glasRegeln, darfAnlageLesen, systemeFuerAnlage, zusatzArtikelTexte } from "@/module/cover/anlage";
 import { auswahlFuerAnlage, auswahlTexte, entwaesserungMitWasserschlitzen } from "@/module/cover/auswahl";
 import { projektLesen } from "@/module/projekte/projekte";
+import { bestellungenZurAnlage } from "@/module/cover/verschlussbestellung";
 import { AnlageFormular } from "../../../../cover/anlage-formular";
 import { Anlage3d } from "../../../../cover/anlage-3d";
 import { AnlageSkizze } from "../../../../cover/skizze";
@@ -33,6 +34,7 @@ const zusatzKurz = (b: Zusatzbauteil, artikel: Record<string, { nummer: string; 
   const lage = ZUSATZ_LAGEN.find((l) => l.lage === b.lage)?.text ?? b.lage;
   return `${b.menge} × ${art ? `${art.nummer} ${art.bezeichnung}` : "?"} (${[lage, b.positionX !== null && `bei ${mm(b.positionX)}`, b.laenge !== null && `Länge ${mm(b.laenge)}`].filter(Boolean).join(", ")})`;
 };
+const BESTELLT_ART = { glas: "Glas", seil: "Seil", drehgriff: "Drehgriff" } as const;
 const BEWEGUNG = { fest: "fest", links: "← links", rechts: "→ rechts" } as const;
 
 export default async function Anlage({ params }: { params: Promise<{ id: string; anlageId: string }> }) {
@@ -43,6 +45,7 @@ export default async function Anlage({ params }: { params: Promise<{ id: string;
   const [p, a] = await Promise.all([projektLesen(db as unknown as Db, id), anlageLesen(db as unknown as Db, anlageId)]);
   if (!p || !a || a.projektId !== p.id) notFound();
   const bearbeiten = darfAnlageBearbeiten(sitzung.rollen);
+  const bestellt = await bestellungenZurAnlage(db as unknown as Db, a.id);
   const anlageSystem = (await systemeFuerAnlage(db as unknown as Db, true)).find((s) => s.id === a.systemId);
   const breiten = { unten: anlageSystem?.untenBreite ?? null, oben: anlageSystem?.obenBreite ?? null };
   const glasstaerke = anlageSystem?.glastypen.find((g) => g.id === a.glastypId)?.glasstaerke ?? null;
@@ -64,7 +67,7 @@ export default async function Anlage({ params }: { params: Promise<{ id: string;
       <AnlageFormular
         projektId={p.id}
         systeme={systeme}
-        start={{ id: a.id, bezeichnung: a.bezeichnung, systemId: a.systemId, glastypId: a.glastypId, oberflaeche: a.oberflaeche ?? "", bemerkung: a.bemerkung ?? "", eingabe: a.eingabe }}
+        start={{ id: a.id, bezeichnung: a.bezeichnung, systemId: a.systemId, glastypId: a.glastypId, oberflaeche: a.oberflaeche ?? "", bemerkung: a.bemerkung ?? "", eingabe: a.eingabe, stand: a.geaendertAm.toISOString() }}
         regeln={r.regeln}
         auswahl={auswahl}
         artikel={artikel}
@@ -180,6 +183,18 @@ export default async function Anlage({ params }: { params: Promise<{ id: string;
   return (
     <Rahmen sitzung={sitzung}>
       <Seitenkopf zurueck={<Link href={`/projekte/${p.id}`}>‹ {p.bezeichnung}</Link>} titel={a.bezeichnung} unter={<span><span className="font-mono">{p.nummer}</span> · {a.kurztext}</span>} />
+      {bestellt.length > 0 && (
+        <p className="karte mb-6 text-sm text-amber-800">
+          Schon bestellt:{" "}
+          {bestellt.map((b, i) => (
+            <span key={b.id}>
+              {i > 0 && ", "}
+              <Link href={b.art === "glas" ? `/cover/glasbestellungen/${b.id}` : `/cover/verschlussbestellungen/${b.id}`}>{BESTELLT_ART[b.art]} {b.nummer}</Link>
+            </span>
+          ))}
+          . Änderungen an Massen, Glas oder Verschlüssen ändern diese Bestellungen nicht; bei Bedarf stornieren und neu bestellen.
+        </p>
+      )}
       {inhalt}
       <div className="mt-6 flex flex-col gap-6">
         <ZuschnittKarte eingabe={a.eingabe} breiten={breiten} namen={{ unten: "Laufprofil unten", oben: "Laufprofil oben" }} />

@@ -1,5 +1,5 @@
 import { anlageAusJson, anlageHoehen, anlageVerschlussTeile, leereAusfuehrung, verschlussPositionen, type VerschlussEintrag, type VerschlussPosition, type VerschlussTeil } from "@sio/cover";
-import { coverAnlage, coverVerschlussbestellung, coverVerschlussbestellungTeil, projekt, protokoll, type Db } from "@sio/db";
+import { coverAnlage, coverGlasbestellung, coverGlasbestellungScheibe, coverVerschlussbestellung, coverVerschlussbestellungTeil, projekt, protokoll, type Db } from "@sio/db";
 import { and, asc, desc, eq, inArray, ne, sql } from "drizzle-orm";
 import type { Ausfuehrend, Ergebnis } from "../../lib/typen";
 import { istLieferant, kontaktNamen } from "../kontakte/kontakte";
@@ -196,4 +196,22 @@ export async function verschlussbestellungenListe(db: Db) {
     .limit(200);
   const namen = await kontaktNamen(db, [...new Set(r.map((x) => x.lieferantId))]);
   return r.map((x) => ({ ...x, gruppe: x.gruppe as VerschlussGruppe, lieferant: namen.get(x.lieferantId)?.name ?? "" }));
+}
+
+/** Nicht stornierte Glas-, Seil- und Drehgriff-Bestellungen einer Anlage (Hinweis beim Ändern). */
+export async function bestellungenZurAnlage(db: Db, anlageId: string): Promise<{ id: string; art: "glas" | VerschlussGruppe; nummer: number; status: BestellStatus }[]> {
+  if (!UUID.test(anlageId)) return [];
+  const [glas, verschluss] = await Promise.all([
+    db
+      .selectDistinct({ id: coverGlasbestellung.id, nummer: coverGlasbestellung.nummer, status: coverGlasbestellung.status })
+      .from(coverGlasbestellungScheibe)
+      .innerJoin(coverGlasbestellung, eq(coverGlasbestellung.id, coverGlasbestellungScheibe.bestellungId))
+      .where(and(eq(coverGlasbestellungScheibe.anlageId, anlageId), ne(coverGlasbestellung.status, "storniert"))),
+    db
+      .selectDistinct({ id: coverVerschlussbestellung.id, nummer: coverVerschlussbestellung.nummer, status: coverVerschlussbestellung.status, gruppe: coverVerschlussbestellung.gruppe })
+      .from(coverVerschlussbestellungTeil)
+      .innerJoin(coverVerschlussbestellung, eq(coverVerschlussbestellung.id, coverVerschlussbestellungTeil.bestellungId))
+      .where(and(eq(coverVerschlussbestellungTeil.anlageId, anlageId), ne(coverVerschlussbestellung.status, "storniert"))),
+  ]);
+  return [...glas.map((g) => ({ ...g, art: "glas" as const })), ...verschluss.map(({ gruppe, ...v }) => ({ ...v, art: gruppe as VerschlussGruppe }))].sort((x, y) => x.nummer - y.nummer);
 }

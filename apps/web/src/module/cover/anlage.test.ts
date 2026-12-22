@@ -6,7 +6,7 @@ import { kontaktAnlegen } from "../kontakte/kontakte";
 import { artikelAnlegen } from "../material/artikel";
 import { projektAnlegen } from "../projekte/projekte";
 import { vorgabenEinspielen } from "../material/vorgaben";
-import { anlageLesen, anlageLoeschen, anlageSpeichern, anlagenZuProjekt, systemeFuerAnlage, zusatzArtikelTexte } from "./anlage";
+import { anlageKopieren, anlageLesen, anlageLoeschen, anlageSpeichern, anlagenZuProjekt, systemeFuerAnlage, zusatzArtikelTexte } from "./anlage";
 import { auswahlFuerAnlage, auswahlListe, auswahlSpeichern, auswahlTexte, entwaesserungMitWasserschlitzen } from "./auswahl";
 import { coverTeilSetzen, systemSpeichern } from "./produktstamm";
 
@@ -84,6 +84,27 @@ describe("COVER-Anlage", () => {
     expect((await anlageLoeschen(db, ws, id)).ok).toBe(false);
     ok(await anlageLoeschen(db, avor, id));
     expect(await anlagenZuProjekt(db, projektId)).toEqual([]);
+  });
+
+  it("weist Speichern über einen fremden neueren Stand ab (statt Ci40-Sperre)", async () => {
+    const { id, stand } = ok(await anlageSpeichern(db, avor, basis()));
+    const zweiter = { id: "admin", rollen: ["administrator"] as const };
+    const neu = ok(await anlageSpeichern(db, zweiter, { ...basis(), id, stand, bezeichnung: "Wintergarten West" }));
+    const r = await anlageSpeichern(db, avor, { ...basis(), id, stand, bezeichnung: "Wintergarten Nord" });
+    expect(r).toMatchObject({ ok: false, fehler: expect.stringMatching(/inzwischen von Person admin geändert/) });
+    expect((await anlageLesen(db, id))!.bezeichnung).toBe("Wintergarten West");
+    ok(await anlageSpeichern(db, avor, { ...basis(), id, stand: neu.stand, bezeichnung: "Wintergarten Nord" }));
+  });
+
+  it("kopiert eine Anlage (Ci40 Auftragsposition kopieren)", async () => {
+    const { id } = ok(await anlageSpeichern(db, avor, basis()));
+    expect((await anlageKopieren(db, ws, id)).ok).toBe(false);
+    const k = ok(await anlageKopieren(db, avor, id));
+    const [a, b] = [(await anlageLesen(db, id))!, (await anlageLesen(db, k.id))!];
+    expect(b).toMatchObject({ projektId, bezeichnung: "Wintergarten Süd (Kopie)", systemId, glastypId: glas, eingabe: a.eingabe });
+    expect(ok(await anlageKopieren(db, avor, id, { bezeichnung: "Variante B" })).projektId).toBe(projektId);
+    expect((await anlagenZuProjekt(db, projektId)).map((x) => x.bezeichnung)).toEqual(["Wintergarten Süd", "Wintergarten Süd (Kopie)", "Variante B"]);
+    ok(await anlageSpeichern(db, avor, { ...basis(), id: k.id, stand: b.geaendertAm.toISOString(), bezeichnung: "Kopie geändert" }));
   });
 
   describe("Ausführung und Auswahllisten", () => {
